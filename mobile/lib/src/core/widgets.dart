@@ -6,10 +6,14 @@ import 'package:go_router/go_router.dart';
 
 import 'app_settings.dart';
 import 'design_system.dart';
+import 'customer_navigation.dart';
+export 'customer_navigation.dart';
 import 'localized_text.dart';
 import 'models.dart';
 import 'providers.dart';
 import 'strings.dart';
+import '../presentation/v2/navigation.dart';
+import '../features/home/home_feed.dart';
 
 class AsyncMessage extends StatelessWidget {
   const AsyncMessage({required this.message, required this.onRetry, super.key});
@@ -111,13 +115,13 @@ class EmptyMessage extends StatelessWidget {
 class MainScaffold extends ConsumerStatefulWidget {
   const MainScaffold({
     required this.child,
-    required this.index,
+    required this.destination,
     this.fallbackPath,
     super.key,
   });
 
   final Widget child;
-  final int index;
+  final CustomerDestination destination;
   final String? fallbackPath;
 
   @override
@@ -126,6 +130,61 @@ class MainScaffold extends ConsumerStatefulWidget {
 
 class _MainScaffoldState extends ConsumerState<MainScaffold> {
   DateTime? _lastBackPress;
+
+  bool _noticeQueued = false;
+
+  void _queueOfflineNotice() {
+    if (_noticeQueued) return;
+    _noticeQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _noticeQueued = false;
+      if (!mounted ||
+          !ref.read(offlineBannerVisibleProvider) ||
+          !ref.read(offlineProvider)) {
+        return;
+      }
+      // Consume the notification, not offline state: cached cards remain safe.
+      ref.read(offlineBannerVisibleProvider.notifier).dismiss();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 8),
+          persist: false,
+          showCloseIcon: true,
+          actionOverflowThreshold: .45,
+          content: Text(
+            DariStrings.t(
+              'اتصال اینترنت قطع است. قیمت و موجودی زنده در دسترس نیست.',
+              'You’re offline. Live price and stock are unavailable.',
+            ),
+            style: const TextStyle(fontSize: 13, height: 1.45),
+          ),
+          action: SnackBarAction(
+            label: DariStrings.t('تلاش', 'Retry'),
+            onPressed: _retryConnection,
+          ),
+        ),
+      );
+    });
+  }
+
+  Future<void> _retryConnection() async {
+    await ref.read(apiEndpointManagerProvider).retryAndDiscover();
+    if (!mounted) return;
+    ref.invalidate(categoriesProvider);
+    ref.invalidate(promotionalBannersProvider);
+    ref.invalidate(manufacturersProvider);
+    ref.invalidate(healthArticlesProvider);
+    ref.invalidate(
+      medicinesProvider(const CatalogueQuery(category: 'dietary-supplement')),
+    );
+    ref.invalidate(
+      medicinesProvider(const CatalogueQuery(prescriptionRequired: false)),
+    );
+    await ref.read(homeFeedProvider.notifier).refresh();
+    if (!mounted) return;
+    ref.invalidate(medicinesProvider(const CatalogueQuery()));
+  }
 
   void _handleBack(bool didPop, Object? result) {
     if (didPop) return;
@@ -137,7 +196,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
       context.go(widget.fallbackPath!);
       return;
     }
-    if (widget.index != 2) {
+    if (widget.destination != CustomerDestination.home) {
       context.go('/catalogue');
       return;
     }
@@ -160,137 +219,25 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   Widget build(BuildContext context) {
     final languageCode =
         ref.watch(appSettingsProvider).value?.languageCode ?? 'fa';
-    final offline = ref.watch(offlineProvider);
-    final showOfflineBanner = ref.watch(offlineBannerVisibleProvider);
+    ref.listen(offlineBannerVisibleProvider, (_, visible) {
+      if (visible) _queueOfflineNotice();
+    });
+    if (ref.read(offlineBannerVisibleProvider)) _queueOfflineNotice();
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: _handleBack,
       child: Scaffold(
-        body: Column(
-          children: [
-            if (offline && showOfflineBanner)
-              SafeArea(
-                bottom: false,
-                child: Semantics(
-                  liveRegion: true,
-                  label: DariStrings.translate(
-                    'آفلاین. قیمت و موجودی تا اتصال دوباره نمایش داده نمی‌شود.',
-                  ),
-                  child: Container(
-                    width: double.infinity,
-                    color: const Color(0xFFFFF4D8),
-                    padding: const EdgeInsetsDirectional.only(
-                      start: 12,
-                      end: 4,
-                      top: 3,
-                      bottom: 3,
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.cloud_off_outlined,
-                          size: 19,
-                          color: Color(0xFF9B6813),
-                        ),
-                        const SizedBox(width: 7),
-                        const Expanded(
-                          child: Text(
-                            'آفلاین؛ قیمت و موجودی زنده در دسترس نیست.',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Color(0xFF79510D),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () async {
-                            await ref
-                                .read(apiEndpointManagerProvider)
-                                .retryAndDiscover();
-                            if (ref
-                                .read(apiEndpointManagerProvider)
-                                .snapshot
-                                .healthy) {
-                              ref.read(offlineProvider.notifier).markOnline();
-                            }
-                            ref.invalidate(categoriesProvider);
-                            ref.invalidate(promotionalBannersProvider);
-                            ref.invalidate(
-                              medicinesProvider(const CatalogueQuery()),
-                            );
-                          },
-                          child: const Text('تلاش'),
-                        ),
-                        IconButton(
-                          tooltip: DariStrings.translate('بستن پیام آفلاین'),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => ref
-                              .read(offlineBannerVisibleProvider.notifier)
-                              .dismiss(),
-                          icon: const Icon(Icons.close_rounded, size: 19),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            Expanded(child: widget.child),
-          ],
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: widget.index,
-          onDestinationSelected: (value) {
-            const routes = [
-              '/categories',
-              '/orders',
-              '/catalogue',
-              '/cart',
-              '/settings',
-            ];
-            context.go(routes[value]);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.grid_view_outlined),
-              selectedIcon: const Icon(Icons.grid_view_rounded),
-              label: DariStrings.tForLanguage(
-                languageCode,
-                'دسته‌بندی',
-                'Categories',
-              ),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.receipt_long_outlined),
-              selectedIcon: const Icon(Icons.receipt_long_rounded),
-              label: DariStrings.tForLanguage(
-                languageCode,
-                'سفارش‌های من',
-                'My orders',
-              ),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: DariStrings.tForLanguage(languageCode, 'خانه', 'Home'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.shopping_cart_outlined),
-              selectedIcon: const Icon(Icons.shopping_cart_rounded),
-              label: DariStrings.tForLanguage(languageCode, 'سبد خرید', 'Cart'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.settings_outlined),
-              selectedIcon: const Icon(Icons.settings_rounded),
-              label: DariStrings.tForLanguage(
-                languageCode,
-                'تنظیمات',
-                'Settings',
-              ),
-            ),
-          ],
+        body: widget.child,
+        bottomNavigationBar: V2Navigation(
+          destination: widget.destination,
+          languageCode: languageCode,
+          cartCount:
+              ref
+                  .watch(cartProvider)
+                  .value
+                  ?.items
+                  .fold<int>(0, (total, item) => total + item.quantity) ??
+              0,
         ),
       ),
     );
@@ -391,12 +338,16 @@ class MedicineImage extends StatelessWidget {
   const MedicineImage({
     required this.medicine,
     this.fit = BoxFit.contain,
+    this.backgroundColor = DarmaltonColors.mint,
+    this.compactFallback = false,
     this.padding = const EdgeInsets.all(12),
     super.key,
   });
 
   final Medicine medicine;
   final BoxFit fit;
+  final Color backgroundColor;
+  final bool compactFallback;
   final EdgeInsetsGeometry padding;
 
   bool get _usesFallback {
@@ -405,23 +356,35 @@ class MedicineImage extends StatelessWidget {
     return uri?.path.endsWith('/static/medicine-fallback.svg') ?? false;
   }
 
+  Widget _fallback() => compactFallback
+      ? Semantics(
+          image: true,
+          label: DariStrings.t('تصویر عمومی دوا', 'Generic medicine image'),
+          child: const Icon(
+            Icons.medication_outlined,
+            size: 48,
+            color: DarmaltonColors.teal,
+          ),
+        )
+      : const _MedicineFallback();
+
   Widget _buildImage(bool cacheThumbnails) => Container(
-    color: DarmaltonColors.mint,
+    color: backgroundColor,
     padding: padding,
     alignment: Alignment.center,
     child: _usesFallback
-        ? const _MedicineFallback()
+        ? _fallback()
         : cacheThumbnails
         ? CachedNetworkImage(
             imageUrl: medicine.imageUrl,
             width: double.infinity,
             height: double.infinity,
             fit: fit,
-            fadeInDuration: const Duration(milliseconds: 180),
+            fadeInDuration: Duration.zero,
             memCacheWidth: 800,
             maxWidthDiskCache: 1600,
             placeholder: (_, _) => const SkeletonBox(),
-            errorWidget: (_, _, _) => const _MedicineFallback(),
+            errorWidget: (_, _, _) => _fallback(),
           )
         : Image.network(
             medicine.imageUrl,
@@ -431,7 +394,7 @@ class MedicineImage extends StatelessWidget {
             cacheWidth: 800,
             loadingBuilder: (context, child, progress) =>
                 progress == null ? child : const SkeletonBox(),
-            errorBuilder: (_, _, _) => const _MedicineFallback(),
+            errorBuilder: (_, _, _) => _fallback(),
           ),
   );
 
@@ -713,7 +676,7 @@ class CategoryTile extends StatelessWidget {
                     width: double.infinity,
                     height: double.infinity,
                     fit: BoxFit.contain,
-                    fadeInDuration: const Duration(milliseconds: 180),
+                    fadeInDuration: Duration.zero,
                     placeholder: (_, _) => const SkeletonBox(),
                     errorWidget: (_, _, _) => Icon(
                       categoryIcon(category.slug),

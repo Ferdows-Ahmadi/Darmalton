@@ -1,4 +1,5 @@
 import 'package:darmalton_pharmacy/src/core/providers.dart';
+import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/core/widgets.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +14,7 @@ Widget navigationHarness({required String initialLocation}) {
       GoRoute(
         path: '/catalogue',
         builder: (_, _) => MainScaffold(
-          index: 2,
+          destination: CustomerDestination.home,
           child: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -27,14 +28,14 @@ Widget navigationHarness({required String initialLocation}) {
       GoRoute(
         path: '/orders',
         builder: (_, _) => const MainScaffold(
-          index: 1,
+          destination: CustomerDestination.account,
           child: Scaffold(body: Text('سفارش‌ها')),
         ),
       ),
       GoRoute(
         path: '/medicines/:id',
         builder: (_, _) => const MainScaffold(
-          index: 2,
+          destination: CustomerDestination.home,
           fallbackPath: '/catalogue',
           child: Scaffold(body: Text('جزئیات محصول')),
         ),
@@ -44,9 +45,17 @@ Widget navigationHarness({required String initialLocation}) {
   return ProviderScope(child: MaterialApp.router(routerConfig: router));
 }
 
+class EmptyTestCart extends CartController {
+  @override
+  Future<Cart> build() async =>
+      const Cart(id: 'guest', items: [], subtotal: '0.00');
+}
+
 void main() {
   test('offline banner dismissal lasts until a new outage', () {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [cartProvider.overrideWith(EmptyTestCart.new)],
+    );
     addTearDown(container.dispose);
 
     container.read(offlineProvider.notifier).markOffline();
@@ -62,12 +71,14 @@ void main() {
     expect(container.read(offlineBannerVisibleProvider), isTrue);
   });
 
-  testWidgets('offline banner and exit guidance localize in English', (
+  testWidgets('offline floating notice localizes without moving content', (
     tester,
   ) async {
     DariStrings.configure('en');
     addTearDown(() => DariStrings.configure('fa'));
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [cartProvider.overrideWith(EmptyTestCart.new)],
+    );
     addTearDown(container.dispose);
     container.read(offlineProvider.notifier).markOffline();
     final router = GoRouter(
@@ -76,7 +87,7 @@ void main() {
         GoRoute(
           path: '/catalogue',
           builder: (_, _) => const MainScaffold(
-            index: 2,
+            destination: CustomerDestination.home,
             child: Scaffold(body: Text('HOME_BODY')),
           ),
         ),
@@ -93,11 +104,24 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text('Offline; live price and stock are unavailable.'),
+      find.text('You’re offline. Live price and stock are unavailable.'),
       findsOneWidget,
     );
     expect(find.text('Retry'), findsOneWidget);
-    expect(find.byTooltip('Dismiss offline message'), findsOneWidget);
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
+    expect(
+      tester.widget<SnackBar>(find.byType(SnackBar)).behavior,
+      SnackBarBehavior.floating,
+    );
+    expect(tester.getTopLeft(find.text('HOME_BODY')).dy, 0);
+    final messenger = tester.state<ScaffoldMessengerState>(
+      find.byType(ScaffoldMessenger),
+    );
+    messenger.removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+    container.read(offlineProvider.notifier).markOffline();
+    await tester.pump();
+    expect(find.byType(SnackBar), findsNothing);
 
     await tester.binding.handlePopRoute();
     await tester.pump();

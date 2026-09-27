@@ -17,7 +17,7 @@ class OrderDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(orderProvider(id));
     return MainScaffold(
-      index: 1,
+      destination: CustomerDestination.account,
       fallbackPath: '/orders',
       child: Scaffold(
         appBar: AppBar(title: const Text('پیگیری سفارش')),

@@ -78,7 +78,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
     return MainScaffold(
-      index: 4,
+      destination: CustomerDestination.account,
       child: Scaffold(
         appBar: AppBar(title: const Text('تنظیمات')),
         body: settings.when(
@@ -157,23 +157,6 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                       trailing: const Icon(Icons.chevron_left_rounded),
                       onTap: () => _selectLanguage(context, ref, current),
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      secondary: const Icon(
-                        Icons.text_increase_rounded,
-                        color: DarmaltonColors.teal,
-                      ),
-                      title: const Text('متن بزرگ‌تر'),
-                      subtitle: const Text(
-                        'خوانایی متن‌های اصلی را افزایش می‌دهد.',
-                      ),
-                      value: current.largerText,
-                      onChanged: (value) => _update(
-                        ref,
-                        current,
-                        current.copyWith(largerText: value),
-                      ),
                     ),
                     const Divider(height: 1),
                     SwitchListTile(

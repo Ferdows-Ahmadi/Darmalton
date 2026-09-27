@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'design_system.dart';
 import 'localized_text.dart';
 import 'providers.dart';
+import 'widgets.dart';
 
 String safeReturnLocation(String? value) {
   if (value == null || value.isEmpty || !value.startsWith('/')) {
@@ -44,13 +45,18 @@ class ProtectedRoute extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authProvider);
-    return auth.when(
+    final content = auth.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (_, _) => _AuthenticationRequired(destination: destination),
       data: (user) => user == null
           ? _AuthenticationRequired(destination: destination)
           : child,
+    );
+    if (auth.value != null) return content;
+    return MainScaffold(
+      destination: CustomerDestination.forPath(destination),
+      child: content,
     );
   }
 }

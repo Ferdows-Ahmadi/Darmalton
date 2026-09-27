@@ -18,7 +18,7 @@ class MedicineDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final medicine = ref.watch(medicineProvider(id));
     return MainScaffold(
-      index: 2,
+      destination: CustomerDestination.categories,
       fallbackPath: '/catalogue',
       child: medicine.when(
         loading: () => Scaffold(

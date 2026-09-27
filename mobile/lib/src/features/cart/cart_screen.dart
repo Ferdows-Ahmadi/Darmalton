@@ -17,7 +17,7 @@ class CartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartProvider);
     return MainScaffold(
-      index: 3,
+      destination: CustomerDestination.cart,
       child: Scaffold(
         appBar: AppBar(title: Text(DariStrings.cart)),
         body: cart.when(

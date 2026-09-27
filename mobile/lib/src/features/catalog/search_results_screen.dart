@@ -17,12 +17,14 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
     this.initialCategory = '',
     this.initialQuery = '',
     this.initialManufacturer = '',
+    this.initialPrescriptionRequired,
     super.key,
   });
 
   final String initialCategory;
   final String initialQuery;
   final String initialManufacturer;
+  final bool? initialPrescriptionRequired;
 
   @override
   ConsumerState<SearchResultsScreen> createState() =>
@@ -34,7 +36,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late String _category = widget.initialCategory;
   _SortMode _sort = _SortMode.name;
   bool _inStockOnly = false;
-  bool? _prescriptionFilter;
+  late bool? _prescriptionFilter = widget.initialPrescriptionRequired;
   late String _manufacturer = widget.initialManufacturer;
   double? _minPrice;
   double? _maxPrice;

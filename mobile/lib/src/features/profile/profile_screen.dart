@@ -42,77 +42,90 @@ class ProfileScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider);
     final orders = ref.watch(ordersProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(DariStrings.profile)),
-      body: auth.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => AsyncMessage(
-          message: '$error',
-          onRetry: () => ref.invalidate(authProvider),
-        ),
-        data: (user) => user == null
-            ? EmptyMessage(
-                'از حساب خارج شده‌اید',
-                'برای مشاهده حساب کاربری دوباره وارد شوید.',
-                icon: Icons.person_off_outlined,
-                actionLabel: 'ورود',
-                onAction: () => context.go('/login'),
-              )
-            : RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(authProvider);
-                  ref.invalidate(ordersProvider);
-                  ref.invalidate(addressesProvider);
-                },
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                  children: [
-                    _ProfileHeader(
-                      user: user,
-                      onEdit: () => context.push('/settings/profile'),
-                    ),
-                    const SizedBox(height: 14),
-                    _AccountStats(orders: orders),
-                    const SizedBox(height: 14),
-                    _ProfileRow(
-                      icon: Icons.location_on_outlined,
-                      label: 'آدرس‌های من',
-                      onTap: () => showAddressSelector(context, ref),
-                    ),
-                    _ProfileRow(
-                      icon: Icons.receipt_long_outlined,
-                      label: 'نسخه‌های من',
-                      onTap: () => context.push('/prescription'),
-                    ),
-                    _ProfileRow(
-                      icon: Icons.support_agent_rounded,
-                      label: 'مرکز کمک',
-                      onTap: () => context.push('/settings/help'),
-                    ),
-                    _ProfileRow(
-                      icon: Icons.info_outline_rounded,
-                      label: 'درباره درملتون',
-                      onTap: () => showAboutDialog(
-                        context: context,
-                        applicationName: DariStrings.appName,
-                        applicationVersion: '1.0.0',
-                        children: const [
-                          Text(
-                            'فروشگاه آنلاین دوا با قیمت و موجودی کنترل‌شده توسط سرور.',
-                          ),
-                        ],
+    return MainScaffold(
+      destination: CustomerDestination.account,
+      child: Scaffold(
+        appBar: AppBar(title: Text(DariStrings.profile)),
+        body: auth.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => AsyncMessage(
+            message: '$error',
+            onRetry: () => ref.invalidate(authProvider),
+          ),
+          data: (user) => user == null
+              ? EmptyMessage(
+                  'از حساب خارج شده‌اید',
+                  'برای مشاهده حساب کاربری دوباره وارد شوید.',
+                  icon: Icons.person_off_outlined,
+                  actionLabel: 'ورود',
+                  onAction: () => context.go('/login'),
+                )
+              : RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(authProvider);
+                    ref.invalidate(ordersProvider);
+                    ref.invalidate(addressesProvider);
+                  },
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                    children: [
+                      _ProfileRow(
+                        icon: Icons.settings_outlined,
+                        label: DariStrings.t('تنظیمات', 'Settings'),
+                        onTap: () => context.push('/settings'),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    _ProfileRow(
-                      icon: Icons.logout_rounded,
-                      label: 'خروج',
-                      danger: true,
-                      onTap: () => _logout(context, ref),
-                    ),
-                  ],
+                      _ProfileRow(
+                        icon: Icons.receipt_long_outlined,
+                        label: DariStrings.t('سفارش‌های من', 'My orders'),
+                        onTap: () => context.push('/orders'),
+                      ),
+                      _ProfileHeader(
+                        user: user,
+                        onEdit: () => context.push('/settings/profile'),
+                      ),
+                      const SizedBox(height: 14),
+                      _AccountStats(orders: orders),
+                      const SizedBox(height: 14),
+                      _ProfileRow(
+                        icon: Icons.location_on_outlined,
+                        label: 'آدرس‌های من',
+                        onTap: () => showAddressSelector(context, ref),
+                      ),
+                      _ProfileRow(
+                        icon: Icons.receipt_long_outlined,
+                        label: 'نسخه‌های من',
+                        onTap: () => context.push('/prescription'),
+                      ),
+                      _ProfileRow(
+                        icon: Icons.support_agent_rounded,
+                        label: 'مرکز کمک',
+                        onTap: () => context.push('/settings/help'),
+                      ),
+                      _ProfileRow(
+                        icon: Icons.info_outline_rounded,
+                        label: 'درباره درملتون',
+                        onTap: () => showAboutDialog(
+                          context: context,
+                          applicationName: DariStrings.appName,
+                          applicationVersion: '1.0.0',
+                          children: const [
+                            Text(
+                              'فروشگاه آنلاین دوا با قیمت و موجودی کنترل‌شده توسط سرور.',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _ProfileRow(
+                        icon: Icons.logout_rounded,
+                        label: 'خروج',
+                        danger: true,
+                        onTap: () => _logout(context, ref),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+        ),
       ),
     );
   }

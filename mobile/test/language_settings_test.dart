@@ -50,6 +50,27 @@ Future<void> pumpUi(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'platform text sizing passes through; legacy app zoom is ignored',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final cache = MemorySettingsCache()..settings = {'larger_text': true};
+      await tester.pumpWidget(languageHarness(cache));
+      await pumpUi(tester);
+      expect(
+        MediaQuery.textScalerOf(
+          tester.element(find.byKey(const Key('home-search'))),
+        ).scale(20),
+        26,
+      );
+      await tester.tap(find.byKey(const Key('account-menu-button')));
+      await pumpUi(tester);
+      await tester.tap(find.text('تنظیمات').last);
+      await pumpUi(tester);
+      expect(find.text('متن بزرگ‌تر'), findsNothing);
+    },
+  );
   test('Dari is the safe default and language round-trips', () {
     const settings = AppSettings();
     expect(settings.languageCode, 'fa');
@@ -73,6 +94,8 @@ void main() {
     await pumpUi(tester);
     expect(find.text('خانه'), findsWidgets);
 
+    await tester.tap(find.byKey(const Key('account-menu-button')));
+    await pumpUi(tester);
     await tester.tap(find.text('تنظیمات').last);
     await pumpUi(tester);
     await tester.tap(find.text('زبان برنامه'));
@@ -143,7 +166,7 @@ void main() {
       await tester.pumpWidget(languageHarness(cache));
       await pumpUi(tester);
 
-      await tester.tap(find.byType(TextField).first);
+      await tester.tap(find.byKey(const Key('home-search')));
       await pumpUi(tester);
       await tester.tap(find.text('فیلترها'));
       await pumpUi(tester);
@@ -155,6 +178,8 @@ void main() {
       await tester.binding.handlePopRoute();
       await pumpUi(tester);
 
+      await tester.tap(find.byKey(const Key('account-menu-button')));
+      await pumpUi(tester);
       await tester.tap(find.text('تنظیمات').last);
       await pumpUi(tester);
       await tester.tap(find.text('زبان برنامه'));
@@ -164,7 +189,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.home_outlined));
       await pumpUi(tester);
-      await tester.tap(find.byType(TextField).first);
+      await tester.tap(find.byKey(const Key('home-search')));
       await pumpUi(tester);
       await tester.tap(find.text('Filters'));
       await pumpUi(tester);
@@ -177,7 +202,7 @@ void main() {
     },
   );
 
-  testWidgets('Home menu opens Account without a duplicate Settings action', (
+  testWidgets('Home menu keeps Account Orders and Settings reachable', (
     tester,
   ) async {
     final cache = MemorySettingsCache();
@@ -188,8 +213,12 @@ void main() {
     await pumpUi(tester);
 
     expect(find.text('حساب کاربری'), findsOneWidget);
-    expect(find.byIcon(Icons.settings_outlined), findsNothing);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('سفارش‌های من'), findsOneWidget);
+    expect(find.text('تنظیمات'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('حساب کاربری'));
+    await pumpUi(tester);
+    expect(find.text(DariStrings.profile), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await pumpUi(tester);

@@ -285,7 +285,7 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
   Widget build(BuildContext context) {
     final prescriptions = ref.watch(prescriptionsProvider);
     return MainScaffold(
-      index: 2,
+      destination: CustomerDestination.prescriptions,
       fallbackPath: '/catalogue',
       child: Scaffold(
         appBar: AppBar(title: const Text('نسخه‌های من')),

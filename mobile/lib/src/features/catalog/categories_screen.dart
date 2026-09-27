@@ -17,7 +17,7 @@ class CategoriesScreen extends ConsumerWidget {
     final categories = ref.watch(categoriesProvider);
 
     return MainScaffold(
-      index: 0,
+      destination: CustomerDestination.categories,
       child: Scaffold(
         appBar: AppBar(title: const Text('دسته‌بندی‌ها')),
         body: RefreshIndicator(

@@ -36,7 +36,7 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
   Widget build(BuildContext context) {
     final orders = ref.watch(ordersProvider);
     return MainScaffold(
-      index: 1,
+      destination: CustomerDestination.account,
       child: Scaffold(
         appBar: AppBar(title: Text(DariStrings.orders)),
         body: Column(

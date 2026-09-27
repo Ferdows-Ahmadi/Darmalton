@@ -49,7 +49,7 @@ void main() {
       'cache_thumbnails': false,
     });
 
-    expect(settings.largerText, isTrue);
+    expect(settings.toJson().containsKey('larger_text'), isFalse);
     expect(settings.cacheThumbnails, isFalse);
     expect(settings.reduceMotion, isFalse);
     expect(AppSettings.fromJson(settings.toJson()).toJson(), settings.toJson());

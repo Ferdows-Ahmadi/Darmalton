@@ -4,7 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'core/design_system.dart';
+import 'presentation/v2/theme.dart';
 import 'core/auth_gate.dart';
 import 'core/app_settings.dart';
 import 'core/models.dart';
@@ -69,6 +69,12 @@ final routerProvider = Provider<GoRouter>(
             initialQuery: state.uri.queryParameters['query'] ?? '',
             initialManufacturer:
                 state.uri.queryParameters['manufacturer'] ?? '',
+            initialPrescriptionRequired:
+                switch (state.uri.queryParameters['prescription']) {
+                  'otc' => false,
+                  'rx' => true,
+                  _ => null,
+                },
           ),
         ),
       ),
@@ -91,7 +97,7 @@ final routerProvider = Provider<GoRouter>(
       GoRoute(
         path: '/prescription',
         builder: (_, state) => ProtectedRoute(
-          destination: '/prescription',
+          destination: state.uri.toString(),
           child: PrescriptionScreen(
             requestedMedicineId: state.uri.queryParameters['medicineId'],
           ),
@@ -219,13 +225,12 @@ class PharmacyApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      theme: buildDarmaltonTheme(),
+      theme: buildV2Theme(),
       builder: (context, child) {
         final media = MediaQuery.of(context);
         return MediaQuery(
           data: media.copyWith(
-            textScaler: TextScaler.linear(settings.largerText ? 1.12 : 1),
-            disableAnimations: settings.reduceMotion,
+            disableAnimations: media.disableAnimations || settings.reduceMotion,
           ),
           child: Directionality(
             textDirection: settings.languageCode == 'en'

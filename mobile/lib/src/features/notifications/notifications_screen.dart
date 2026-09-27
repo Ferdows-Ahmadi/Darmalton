@@ -26,7 +26,7 @@ class NotificationsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationsProvider);
     return MainScaffold(
-      index: 2,
+      destination: CustomerDestination.account,
       fallbackPath: '/catalogue',
       child: Scaffold(
         appBar: AppBar(

@@ -1,57 +1,55 @@
 import 'package:darmalton_pharmacy/src/core/strings.dart';
-import 'package:darmalton_pharmacy/src/features/catalog/catalogue_screen.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/top_bar.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget headerHarness(TextDirection direction) => MaterialApp(
-  home: Directionality(
-    textDirection: direction,
-    child: Scaffold(
-      appBar: HomeAppBar(
-        showNotifications: true,
-        unreadNotifications: 2,
-        onNotifications: () {},
-        onMenu: () {},
-      ),
-    ),
-  ),
-);
-
 void main() {
-  Future<void> verifyPhysicalEdges(
-    WidgetTester tester,
-    TextDirection direction,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(320, 640));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(headerHarness(direction));
-    await tester.pumpAndSettle();
-
-    final menu = tester.getRect(find.byKey(const Key('account-menu-button')));
-    final notifications = tester.getRect(
-      find.byKey(const Key('notification-button')),
+  for (final direction in TextDirection.values) {
+    testWidgets(
+      'V2 320 header follows $direction and keeps enlarged real wordmark',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        DariStrings.configure(direction == TextDirection.rtl ? 'fa' : 'en');
+        addTearDown(() => DariStrings.configure('fa'));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildV2Theme(),
+            home: Directionality(
+              textDirection: direction,
+              child: Scaffold(
+                appBar: V2TopBar(
+                  onMenu: () {},
+                  onAddress: () {},
+                  onNotifications: () {},
+                  addressLabel: 'Choose address',
+                  unread: 2,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final logo = tester.getRect(find.byKey(const Key('home-wordmark')));
+        final menu = tester.getRect(
+          find.byKey(const Key('account-menu-button')),
+        );
+        final address = tester.getRect(find.byKey(const Key('home-address')));
+        final notifications = tester.getRect(
+          find.byKey(const Key('notification-button')),
+        );
+        expect(logo.width, 112);
+        expect(menu.height, greaterThanOrEqualTo(48));
+        if (direction == TextDirection.ltr) {
+          expect(logo.right, lessThan(address.left));
+          expect(address.right, lessThanOrEqualTo(notifications.left));
+        } else {
+          expect(logo.left, greaterThan(address.right));
+          expect(address.left, greaterThanOrEqualTo(notifications.right));
+        }
+        expect(tester.takeException(), isNull);
+      },
     );
-    final wordmark = tester.getRect(find.byKey(const Key('home-wordmark')));
-
-    expect(menu.left, lessThan(8));
-    expect(notifications.right, greaterThan(312));
-    expect(menu.right, lessThan(wordmark.left));
-    expect(notifications.left, greaterThan(wordmark.right));
-    expect(tester.takeException(), isNull);
   }
-
-  testWidgets('Home header pins menu left and notifications right in RTL', (
-    tester,
-  ) async {
-    DariStrings.configure('fa');
-    await verifyPhysicalEdges(tester, TextDirection.rtl);
-  });
-
-  testWidgets('Home header pins menu left and notifications right in LTR', (
-    tester,
-  ) async {
-    DariStrings.configure('en');
-    addTearDown(() => DariStrings.configure('fa'));
-    await verifyPhysicalEdges(tester, TextDirection.ltr);
-  });
 }

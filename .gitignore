@@ -33,6 +33,7 @@ website/.env.local
 mobile/build/
 mobile/.idea/
 mobile/android/.gradle/
+mobile/android/.kotlin/
 mobile/android/local.properties
 mobile/android/key.properties
 *.jks

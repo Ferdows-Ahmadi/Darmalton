@@ -4,7 +4,6 @@ import 'local_cache.dart';
 
 class AppSettings {
   const AppSettings({
-    this.largerText = false,
     this.reduceMotion = false,
     this.notifications = true,
     this.cacheThumbnails = true,
@@ -13,7 +12,6 @@ class AppSettings {
   });
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
-    largerText: json['larger_text'] as bool? ?? false,
     reduceMotion: json['reduce_motion'] as bool? ?? false,
     notifications: json['notifications'] as bool? ?? true,
     cacheThumbnails: json['cache_thumbnails'] as bool? ?? true,
@@ -21,7 +19,6 @@ class AppSettings {
     languageCode: (json['language_code'] as String?) == 'en' ? 'en' : 'fa',
   );
 
-  final bool largerText;
   final bool reduceMotion;
   final bool notifications;
   final bool cacheThumbnails;
@@ -29,7 +26,6 @@ class AppSettings {
   final String languageCode;
 
   Map<String, dynamic> toJson() => {
-    'larger_text': largerText,
     'reduce_motion': reduceMotion,
     'notifications': notifications,
     'cache_thumbnails': cacheThumbnails,
@@ -38,14 +34,12 @@ class AppSettings {
   };
 
   AppSettings copyWith({
-    bool? largerText,
     bool? reduceMotion,
     bool? notifications,
     bool? cacheThumbnails,
     bool? rememberSearches,
     String? languageCode,
   }) => AppSettings(
-    largerText: largerText ?? this.largerText,
     reduceMotion: reduceMotion ?? this.reduceMotion,
     notifications: notifications ?? this.notifications,
     cacheThumbnails: cacheThumbnails ?? this.cacheThumbnails,
