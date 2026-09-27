@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/app_settings.dart';
-import '../../core/design_system.dart';
-import '../../core/localized_text.dart';
-import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
-import '../../core/widgets.dart';
-
-enum _SortMode { name, priceLow, priceHigh }
+import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
+import '../../presentation/v2/product_card.dart';
+import '../../presentation/v2/top_bar.dart';
+import '../../presentation/v2/tokens.dart';
+import '../../presentation/v2/bidi.dart';
+import 'home_category_presentation.dart';
+import 'listing_controller.dart';
+import 'listing_filters.dart';
 
 class SearchResultsScreen extends ConsumerStatefulWidget {
   const SearchResultsScreen({
@@ -20,12 +20,8 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
     this.initialPrescriptionRequired,
     super.key,
   });
-
-  final String initialCategory;
-  final String initialQuery;
-  final String initialManufacturer;
+  final String initialCategory, initialQuery, initialManufacturer;
   final bool? initialPrescriptionRequired;
-
   @override
   ConsumerState<SearchResultsScreen> createState() =>
       _SearchResultsScreenState();
@@ -33,622 +29,576 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
 
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late final _search = TextEditingController(text: widget.initialQuery);
-  late String _category = widget.initialCategory;
-  _SortMode _sort = _SortMode.name;
-  bool _inStockOnly = false;
-  late bool? _prescriptionFilter = widget.initialPrescriptionRequired;
-  late String _manufacturer = widget.initialManufacturer;
-  double? _minPrice;
-  double? _maxPrice;
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+  late final ListingController _listing;
+  String t(String fa, String en) => DariStrings.tForLanguage(
+    Localizations.localeOf(context).languageCode,
+    fa,
+    en,
+  );
 
-  Future<void> _submitSearch(String value) async {
-    await ref.read(recentSearchesProvider.notifier).remember(value);
+  @override
+  void initState() {
+    super.initState();
+    _listing = ListingController(
+      ref.read(listingRepositoryProvider),
+      onConnection: (online) {
+        if (!mounted) return;
+        if (online) {
+          ref.read(offlineProvider.notifier).markOnline();
+        } else {
+          ref.read(offlineProvider.notifier).markOffline();
+        }
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _listing.search(
+        CatalogueQuery(
+          search: widget.initialQuery.trim(),
+          category: widget.initialCategory,
+          manufacturer: widget.initialManufacturer,
+          prescriptionRequired: widget.initialPrescriptionRequired,
+        ),
+      );
+    });
+    _listing.addListener(_changed);
+    _scroll.addListener(_nearEnd);
+  }
+
+  @override
+  void didUpdateWidget(covariant SearchResultsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialQuery != widget.initialQuery ||
+        oldWidget.initialCategory != widget.initialCategory ||
+        oldWidget.initialManufacturer != widget.initialManufacturer ||
+        oldWidget.initialPrescriptionRequired !=
+            widget.initialPrescriptionRequired) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _search.text = widget.initialQuery;
+        _apply(
+          CatalogueQuery(
+            search: widget.initialQuery.trim(),
+            category: widget.initialCategory,
+            manufacturer: widget.initialManufacturer,
+            prescriptionRequired: widget.initialPrescriptionRequired,
+          ),
+        );
+      });
+    }
+  }
+
+  void _changed() {
     if (mounted) setState(() {});
+  }
+
+  void _nearEnd() {
+    if (_scroll.position.extentAfter < 400 && !_listing.moreFailed) {
+      _listing.loadMore();
+    }
+  }
+
+  void _apply(CatalogueQuery query, {bool debounce = false}) {
+    _listing.search(query, debounce: debounce);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  CatalogueQuery _withSearch(String value) =>
+      copyListingQuery(_listing.query, search: value.trim());
+  void _typed(String value) => _apply(_withSearch(value), debounce: true);
+  void _submit(String value) {
+    _apply(_withSearch(value));
+    ref.read(recentSearchesProvider.notifier).remember(value);
+    _focus.requestFocus();
   }
 
   @override
   void dispose() {
+    _listing.removeListener(_changed);
+    _listing.dispose();
     _search.dispose();
+    _focus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  Future<void> _add(Medicine medicine) async {
-    try {
-      await ref.read(cartProvider.notifier).add(medicine);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              DariStrings.t(
-                '${medicine.displayName} به سبد افزوده شد.',
-                '${medicine.displayName} was added to your cart.',
-              ),
-            ),
-          ),
-        );
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
-      }
-    }
+  Future<void> _filters() async {
+    final result = await showModalBottomSheet<CatalogueQuery>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => ListingFilters(query: _listing.query),
+    );
+    if (mounted && result != null) _apply(result);
   }
 
-  Future<void> _showFilters(String languageCode) async {
-    var stock = _inStockOnly;
-    var prescription = _prescriptionFilter;
-    var manufacturer = _manufacturer;
-    final minPrice = TextEditingController(
-      text: _minPrice?.toStringAsFixed(0) ?? '',
-    );
-    final maxPrice = TextEditingController(
-      text: _maxPrice?.toStringAsFixed(0) ?? '',
-    );
-    double? minimum;
-    double? maximum;
-    var applyFilters = false;
-    final manufacturers = ref.read(manufacturersProvider).value ?? const [];
-    await showModalBottomSheet<void>(
+  Future<void> _sort() async {
+    final result = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              0,
-              20,
-              MediaQuery.viewInsetsOf(context).bottom + 24,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'فیلتر محصولات',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('فقط محصولات موجود'),
-                    value: stock,
-                    onChanged: (value) => setSheetState(() => stock = value),
-                  ),
-                  const Text('نیاز به نسخه'),
-                  const SizedBox(height: 8),
-                  SegmentedButton<bool?>(
-                    segments: const [
-                      ButtonSegment(value: null, label: Text('همه')),
-                      ButtonSegment(value: false, label: Text('بدون نسخه')),
-                      ButtonSegment(value: true, label: Text('نسخه‌ای')),
-                    ],
-                    selected: {prescription},
-                    onSelectionChanged: (value) =>
-                        setSheetState(() => prescription = value.first),
-                  ),
-                  if (manufacturers.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<String>(
-                      initialValue: manufacturer,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: DariStrings.translateForLanguage(
-                          languageCode,
-                          'تولیدکننده',
-                        ),
-                        prefixIcon: const Icon(Icons.factory_outlined),
-                      ),
-                      items: [
-                        const DropdownMenuItem(value: '', child: Text('همه')),
-                        ...manufacturers.map(
-                          (item) => DropdownMenuItem(
-                            value: item.id,
-                            child: Text(item.name),
-                          ),
-                        ),
-                      ],
-                      onChanged: (value) =>
-                          setSheetState(() => manufacturer = value ?? ''),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: minPrice,
-                          keyboardType: TextInputType.number,
-                          textDirection: TextDirection.ltr,
-                          decoration: InputDecoration(
-                            labelText: DariStrings.translateForLanguage(
-                              languageCode,
-                              'حداقل قیمت',
-                            ),
-                            suffixText: DariStrings.tForLanguage(
-                              languageCode,
-                              'افغانی',
-                              'AFN',
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: maxPrice,
-                          keyboardType: TextInputType.number,
-                          textDirection: TextDirection.ltr,
-                          decoration: InputDecoration(
-                            labelText: DariStrings.translateForLanguage(
-                              languageCode,
-                              'حداکثر قیمت',
-                            ),
-                            suffixText: DariStrings.tForLanguage(
-                              languageCode,
-                              'افغانی',
-                              'AFN',
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  GradientButton(
-                    label: DariStrings.translateForLanguage(
-                      languageCode,
-                      'اعمال فیلتر',
-                    ),
-                    icon: Icons.filter_alt_outlined,
-                    onPressed: () {
-                      final parsedMinimum = minPrice.text.trim().isEmpty
-                          ? null
-                          : double.tryParse(minPrice.text.trim());
-                      final parsedMaximum = maxPrice.text.trim().isEmpty
-                          ? null
-                          : double.tryParse(maxPrice.text.trim());
-                      if ((minPrice.text.trim().isNotEmpty &&
-                              parsedMinimum == null) ||
-                          (maxPrice.text.trim().isNotEmpty &&
-                              parsedMaximum == null) ||
-                          (parsedMinimum != null && parsedMinimum < 0) ||
-                          (parsedMaximum != null && parsedMaximum < 0) ||
-                          (parsedMinimum != null &&
-                              parsedMaximum != null &&
-                              parsedMinimum > parsedMaximum)) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('محدوده قیمت را درست وارد کنید.'),
-                          ),
-                        );
-                        return;
-                      }
-                      minimum = parsedMinimum;
-                      maximum = parsedMaximum;
-                      applyFilters = true;
-                      Navigator.pop(context);
-                    },
-                  ),
-                ],
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                t('مرتب‌سازی', 'Sort products'),
+                style: V2.text(20, weight: FontWeight.w700),
               ),
             ),
-          ),
+            for (final entry in listingSortLabels.entries)
+              ListTile(
+                title: Text(entry.value),
+                trailing: _listing.query.ordering == entry.key
+                    ? const Icon(Icons.check, color: V2.action)
+                    : null,
+                onTap: () => Navigator.pop(context, entry.key),
+              ),
+            const SizedBox(height: 12),
+          ],
         ),
       ),
     );
-    if (applyFilters && mounted) {
-      setState(() {
-        _inStockOnly = stock;
-        _prescriptionFilter = prescription;
-        _manufacturer = manufacturer;
-        _minPrice = minimum;
-        _maxPrice = maximum;
-      });
+    if (mounted && result != null) {
+      _apply(copyListingQuery(_listing.query, ordering: result));
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      minPrice.dispose();
-      maxPrice.dispose();
-    });
   }
+
+  String _number(int value) => DariStrings.isEnglish
+      ? '$value'
+      : '$value'.split('').map((c) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(c)]).join();
 
   @override
   Widget build(BuildContext context) {
-    final languageCode =
-        ref.watch(appSettingsProvider).value?.languageCode ?? 'fa';
-    final query = CatalogueQuery(
-      search: _search.text.trim(),
-      category: _category,
-      manufacturer: _manufacturer,
-      prescriptionRequired: _prescriptionFilter,
-      inStock: _inStockOnly ? true : null,
-      minPrice: _minPrice,
-      maxPrice: _maxPrice,
-      ordering: switch (_sort) {
-        _SortMode.name => 'name',
-        _SortMode.priceLow => 'price',
-        _SortMode.priceHigh => '-price',
-      },
-    );
-    final medicines = ref.watch(medicinesProvider(query));
-    final categories = ref.watch(categoriesProvider);
-    ref.watch(manufacturersProvider);
-    final recentSearches = ref.watch(recentSearchesProvider);
-    final favorites = ref.watch(favoritesProvider).value ?? const <String>{};
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(DariStrings.tForLanguage(languageCode, 'جستجو', 'Search')),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: TextField(
-              controller: _search,
-              autofocus: widget.initialCategory.isEmpty,
-              textInputAction: TextInputAction.search,
-              onSubmitted: _submitSearch,
-              decoration: InputDecoration(
-                hintText: DariStrings.tForLanguage(
-                  languageCode,
-                  'دنبال دوا، محصول یا دسته‌بندی بگردید...',
-                  'Search medicines, products, or categories...',
+    final q = _listing.query;
+    final recent = ref.watch(recentSearchesProvider).value ?? <String>[];
+    final categories = ref.watch(categoriesProvider).value ?? [];
+    final brands = ref.watch(manufacturersProvider).value ?? [];
+    final category = categories.where((c) => c.slug == q.category).firstOrNull;
+    final brand = brands.where((b) => b.id == q.manufacturer).firstOrNull;
+    final live = !_listing.offline && !ref.watch(offlineProvider);
+    final chips = <(String, VoidCallback)>[
+      if (q.category.isNotEmpty)
+        (
+          category == null ? q.category : homeCategoryLabel(category),
+          () => _apply(copyListingQuery(q, category: '')),
+        ),
+      if (q.manufacturer.isNotEmpty)
+        (
+          brand?.name ?? t('تولیدکننده انتخاب‌شده', 'Selected manufacturer'),
+          () => _apply(copyListingQuery(q, manufacturer: '')),
+        ),
+      if (q.inStock == true)
+        (
+          t('فقط موجود', 'In stock'),
+          () => _apply(copyListingQuery(q, clearStock: true)),
+        ),
+      if (q.prescriptionRequired != null)
+        (
+          q.prescriptionRequired!
+              ? t('نسخه‌ای', 'Prescription')
+              : t('بدون نسخه', 'OTC'),
+          () => _apply(copyListingQuery(q, clearPrescription: true)),
+        ),
+      if (q.minPrice != null || q.maxPrice != null)
+        (
+          t('محدوده قیمت', 'Price range'),
+          () => _apply(copyListingQuery(q, clearPrice: true)),
+        ),
+    ];
+    return MainScaffold(
+      destination: CustomerDestination.categories,
+      onOfflineRetry: () => _apply(_listing.query),
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        appBar: AppBar(
+          title: const V2Wordmark(),
+          centerTitle: true,
+          leading: IconButton(
+            tooltip: t('بازگشت', 'Back'),
+            icon: const BackButtonIcon(),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/catalogue'),
+          ),
+          actions: [
+            IconButton(
+              tooltip: t('سبد خرید', 'Cart'),
+              icon: const Icon(Icons.shopping_cart_outlined),
+              onPressed: () => context.push('/cart'),
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: TextField(
+                key: const Key('listing-search'),
+                controller: _search,
+                textDirection: searchTextDirection(
+                  _search.text,
+                  Directionality.of(context),
                 ),
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: DariStrings.translateForLanguage(
-                          languageCode,
-                          'پاک کردن',
+                focusNode: _focus,
+                textInputAction: TextInputAction.search,
+                onChanged: _typed,
+                onEditingComplete: () {},
+                onSubmitted: _submit,
+                decoration: InputDecoration(
+                  hintText: t(
+                    'جستجوی دوا، محصول یا برند',
+                    'Search medicines, products, brands',
+                  ),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: t('پاک کردن', 'Clear search'),
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            _search.clear();
+                            _apply(_withSearch(''));
+                            _focus.requestFocus();
+                          },
                         ),
-                        onPressed: () {
-                          _search.clear();
-                          setState(() {});
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      ),
+                ),
               ),
             ),
-          ),
-          if (_search.text.isEmpty)
-            recentSearches.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-              data: (items) => items.isEmpty
-                  ? const SizedBox.shrink()
-                  : SizedBox(
-                      height: 42,
-                      child: ListView(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsetsDirectional.only(
-                              end: 8,
-                              top: 10,
-                            ),
-                            child: Text(
-                              'جستجوهای اخیر:',
-                              style: TextStyle(fontSize: 11),
-                            ),
-                          ),
-                          ...items.map(
-                            (item) => Padding(
-                              padding: const EdgeInsetsDirectional.only(end: 7),
-                              child: ActionChip(
-                                label: Text(item),
-                                onPressed: () {
-                                  _search.text = item;
-                                  setState(() {});
-                                },
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'پاک‌کردن جستجوهای اخیر',
-                            onPressed: () => ref
-                                .read(recentSearchesProvider.notifier)
-                                .clear(),
-                            icon: const Icon(Icons.delete_outline_rounded),
-                          ),
-                        ],
-                      ),
-                    ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _showFilters(languageCode),
-                    icon: const Icon(Icons.filter_alt_outlined),
-                    label: const Text('فیلترها'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<_SortMode>(
-                    initialValue: _sort,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.swap_vert_rounded),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: _SortMode.name,
-                        child: Text('نام محصول'),
-                      ),
-                      DropdownMenuItem(
-                        value: _SortMode.priceLow,
-                        child: Text('قیمت: کم به زیاد'),
-                      ),
-                      DropdownMenuItem(
-                        value: _SortMode.priceHigh,
-                        child: Text('قیمت: زیاد به کم'),
-                      ),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => _sort = value ?? _SortMode.name),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 46,
-            child: categories.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (_, _) => const SizedBox.shrink(),
-              data: (items) => ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
                 children: [
-                  _CategoryChoice(
-                    label: 'همه',
-                    selected: _category.isEmpty,
-                    onTap: () => setState(() => _category = ''),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('listing-filter'),
+                      onPressed: _filters,
+                      icon: const Icon(Icons.tune, size: 18),
+                      label: Text(t('فیلتر', 'Filter')),
+                    ),
                   ),
-                  ...items.map(
-                    (category) => _CategoryChoice(
-                      label: category.displayName,
-                      selected: _category == category.slug,
-                      onTap: () => setState(() => _category = category.slug),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('listing-sort'),
+                      onPressed: _sort,
+                      icon: const Icon(Icons.swap_vert, size: 18),
+                      label: Text(t('مرتب‌سازی', 'Sort')),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Expanded(
-            child: medicines.when(
-              loading: () => ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemBuilder: (_, _) => const SkeletonBox(height: 154),
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemCount: 5,
+            if (chips.isNotEmpty)
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  padding: V2.gutter,
+                  scrollDirection: Axis.horizontal,
+                  itemCount: chips.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 6),
+                  itemBuilder: (_, i) => InputChip(
+                    label: Text(chips[i].$1),
+                    onDeleted: chips[i].$2,
+                    deleteButtonTooltipMessage: t('حذف فیلتر', 'Remove filter'),
+                  ),
+                ),
               ),
-              error: (error, _) => AsyncMessage(
-                message: '$error',
-                onRetry: () => ref.invalidate(medicinesProvider(query)),
-              ),
-              data: (items) {
-                final displayed = items;
-                if (displayed.isEmpty) {
-                  return EmptyMessage(
-                    'نتیجه‌ای پیدا نشد',
-                    'عبارت کوتاه‌تر یا دسته‌بندی دیگری را امتحان کنید.',
-                    icon: Icons.search_off_rounded,
-                    actionLabel: 'پاک کردن فیلترها',
-                    onAction: () {
-                      _search.clear();
-                      setState(() {
-                        _category = '';
-                        _inStockOnly = false;
-                        _prescriptionFilter = null;
-                        _manufacturer = '';
-                        _minPrice = null;
-                        _maxPrice = null;
-                      });
-                    },
-                  );
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  itemCount: displayed.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (_, index) {
-                    if (index == 0) {
-                      return Text(
-                        DariStrings.t(
-                          '${displayed.length} نتیجه پیدا شد',
-                          '${displayed.length} result(s) found',
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final columns =
+                      box.maxWidth < 300 ||
+                          MediaQuery.textScalerOf(context).scale(14) > 19
+                      ? 1
+                      : 2;
+                  final cardWidth =
+                      (box.maxWidth - 32 - (columns - 1) * 10) / columns;
+                  return CustomScrollView(
+                    controller: _scroll,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.manual,
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('محصولات دارویی', 'Medicines & health'),
+                                style: V2.text(
+                                  24,
+                                  weight: FontWeight.w700,
+                                  color: V2.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  _listing.loading
+                                      ? t('در حال جستجو…', 'Searching…')
+                                      : _listing.failed
+                                      ? t(
+                                          'دریافت محصولات ممکن نشد',
+                                          'Products could not be loaded',
+                                        )
+                                      : t(
+                                          '${_number(_listing.count)} محصول پیدا شد',
+                                          '${_number(_listing.count)} products found',
+                                        ),
+                                  style: V2.text(13, color: V2.muted),
+                                ),
+                              ),
+                              if (q.ordering != 'name')
+                                Text(
+                                  listingSortLabels[q.ordering]!,
+                                  style: V2.text(12, color: V2.action),
+                                ),
+                            ],
+                          ),
                         ),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      );
-                    }
-                    final medicine = displayed[index - 1];
-                    return _SearchMedicineCard(
-                      medicine: medicine,
-                      onAdd: () => _add(medicine),
-                      favorite: favorites.contains(medicine.id),
-                      onFavorite: () => ref
-                          .read(favoritesProvider.notifier)
-                          .toggle(medicine.id),
-                    );
-                  },
-                );
-              },
+                      ),
+                      if (q.search.isEmpty && recent.isNotEmpty)
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: 48,
+                            child: ListView(
+                              padding: V2.gutter,
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 8,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      t('جستجوهای اخیر', 'Recent searches'),
+                                      style: V2.text(12),
+                                    ),
+                                  ),
+                                ),
+                                for (final term in recent)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      end: 6,
+                                    ),
+                                    child: ActionChip(
+                                      label: Text(term),
+                                      onPressed: () {
+                                        _search.text = term;
+                                        _apply(_withSearch(term));
+                                      },
+                                    ),
+                                  ),
+                                IconButton(
+                                  tooltip: t(
+                                    'پاک کردن جستجوهای اخیر',
+                                    'Clear recent searches',
+                                  ),
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => ref
+                                      .read(recentSearchesProvider.notifier)
+                                      .clear(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (_listing.loading)
+                        SliverPadding(
+                          padding: V2.gutter,
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columns,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                  mainAxisExtent: cardWidth / 1.5 + 136,
+                                ),
+                            delegate: SliverChildBuilderDelegate(
+                              (_, _) => const _ProductSkeleton(),
+                              childCount: 6,
+                            ),
+                          ),
+                        )
+                      else if (_listing.failed)
+                        SliverToBoxAdapter(
+                          child: _message(
+                            _listing.offline
+                                ? Icons.cloud_off_outlined
+                                : Icons.error_outline,
+                            _listing.offline
+                                ? t('اتصال برقرار نیست', 'You’re offline')
+                                : t(
+                                    'محصولات بارگیری نشد',
+                                    'Unable to load products',
+                                  ),
+                            _listing.offline
+                                ? t(
+                                    'برای جستجو و قیمت و موجودی زنده دوباره وصل شوید.',
+                                    'Reconnect to search and check live prices and stock.',
+                                  )
+                                : t(
+                                    'دوباره تلاش کنید. جستجو و فیلترهای شما حفظ شده است.',
+                                    'Try again. Your search and filters are preserved.',
+                                  ),
+                            t('تلاش دوباره', 'Retry'),
+                            () => _apply(q),
+                          ),
+                        )
+                      else if (_listing.items.isEmpty)
+                        SliverToBoxAdapter(
+                          child: _message(
+                            Icons.search_off,
+                            t('نتیجه‌ای پیدا نشد', 'No products found'),
+                            t(
+                              'عبارت کوتاه‌تر یا فیلترهای دیگری را امتحان کنید.',
+                              'Try a shorter search or different filters.',
+                            ),
+                            t(
+                              'پاک کردن جستجو و فیلترها',
+                              'Clear search and filters',
+                            ),
+                            () {
+                              _search.clear();
+                              _apply(const CatalogueQuery());
+                            },
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: V2.gutter,
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columns,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                  mainAxisExtent: v2ProductHeight(
+                                    context,
+                                    cardWidth,
+                                    _listing.items,
+                                    live: live,
+                                  ),
+                                ),
+                            delegate: SliverChildBuilderDelegate(
+                              (_, i) => V2ProductCard(
+                                key: ValueKey(_listing.items[i].id),
+                                medicine: _listing.items[i],
+                                live: live,
+                              ),
+                              childCount: _listing.items.length,
+                            ),
+                          ),
+                        ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: _listing.loadingMore
+                              ? const Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                )
+                              : _listing.nextPage != null
+                              ? OutlinedButton(
+                                  onPressed: _listing.loadMore,
+                                  child: Text(
+                                    _listing.moreFailed
+                                        ? t(
+                                            'بارگیری بیشتر ممکن نشد؛ تلاش دوباره',
+                                            'Could not load more. Retry',
+                                          )
+                                        : t(
+                                            'محصولات بیشتر',
+                                            'Load more products',
+                                          ),
+                                  ),
+                                )
+                              : const SizedBox(height: 12),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
 
-class _CategoryChoice extends StatelessWidget {
-  const _CategoryChoice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(end: 8),
-    child: ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      selectedColor: DarmaltonColors.mint,
-      side: BorderSide(
-        color: selected ? DarmaltonColors.teal : DarmaltonColors.line,
-      ),
+  Widget _message(
+    IconData icon,
+    String title,
+    String body,
+    String action,
+    VoidCallback callback,
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    child: Column(
+      children: [
+        Icon(icon, size: 40, color: V2.muted),
+        const SizedBox(height: 12),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: V2.text(18, weight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Text(body, textAlign: TextAlign.center, style: V2.text(14)),
+        const SizedBox(height: 16),
+        OutlinedButton(onPressed: callback, child: Text(action)),
+      ],
     ),
   );
 }
 
-class _SearchMedicineCard extends StatelessWidget {
-  const _SearchMedicineCard({
-    required this.medicine,
-    required this.onAdd,
-    required this.favorite,
-    required this.onFavorite,
-  });
-
-  final Medicine medicine;
-  final VoidCallback onAdd;
-  final bool favorite;
-  final VoidCallback onFavorite;
-
+class _ProductSkeleton extends StatelessWidget {
+  const _ProductSkeleton();
   @override
-  Widget build(BuildContext context) => DarmaltonCard(
-    padding: EdgeInsets.zero,
-    onTap: () => context.push('/medicines/${medicine.id}'),
-    child: SizedBox(
-      height: 156,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 126,
-            child: ClipRRect(
-              borderRadius: const BorderRadiusDirectional.horizontal(
-                start: Radius.circular(DarmaltonRadius.medium),
-              ),
-              child: MedicineImage(medicine: medicine),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          medicine.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: favorite
-                            ? 'حذف از علاقه‌مندی‌ها'
-                            : 'افزودن به علاقه‌مندی‌ها',
-                        onPressed: onFavorite,
-                        icon: Icon(
-                          favorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: favorite ? DarmaltonColors.danger : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                  LtrText(
-                    '${medicine.genericName} · ${medicine.strength}',
-                    maxLines: 1,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const Spacer(),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.circle,
-                        size: 9,
-                        color: medicine.inStock
-                            ? DarmaltonColors.success
-                            : DarmaltonColors.danger,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        medicine.inStock
-                            ? DariStrings.inStock
-                            : DariStrings.unavailable,
-                        style: TextStyle(
-                          color: medicine.inStock
-                              ? DarmaltonColors.success
-                              : DarmaltonColors.danger,
-                          fontSize: 12,
-                        ),
-                      ),
-                      if (medicine.prescriptionRequired) ...[
-                        const SizedBox(width: 6),
-                        const Text(
-                          '· نسخه‌ای',
-                          style: TextStyle(
-                            color: DarmaltonColors.warning,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      Text(
-                        medicine.price == null
-                            ? DariStrings.unavailable
-                            : '${medicine.price} ${DariStrings.afn}',
-                        style: const TextStyle(
-                          color: DarmaltonColors.teal,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton.filledTonal(
-                        tooltip: DariStrings.addToCart,
-                        onPressed:
-                            medicine.inStock && !medicine.prescriptionRequired
-                            ? onAdd
-                            : null,
-                        icon: const Icon(Icons.add_shopping_cart_rounded),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => Semantics(
+    label: DariStrings.t('در حال دریافت محصول', 'Loading product'),
+    child: ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          border: Border.all(color: V2.line),
+          borderRadius: V2.cardRadius,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(aspectRatio: 1.5, child: _block()),
+            const SizedBox(height: 12),
+            _block(14),
+            const SizedBox(height: 6),
+            _block(12),
+            const SizedBox(height: 12),
+            _block(16),
+            const SizedBox(height: 6),
+            _block(12),
+          ],
+        ),
       ),
+    ),
+  );
+  Widget _block([double? height]) => Container(
+    height: height,
+    decoration: BoxDecoration(
+      color: V2.surface,
+      borderRadius: BorderRadius.circular(5),
     ),
   );
 }

@@ -8,6 +8,7 @@ import '../../core/strings.dart';
 import '../../core/widgets.dart' show MedicineImage;
 import 'tokens.dart';
 import 'bidi.dart';
+import 'money.dart';
 
 class V2ProductCard extends ConsumerStatefulWidget {
   const V2ProductCard({required this.medicine, this.live = true, super.key});
@@ -62,131 +63,154 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
     final canAdd =
         live && !m.prescriptionRequired && m.inStock && m.price != null;
     final large = MediaQuery.textScalerOf(context).scale(14) > 18;
-    return Material(
-      color: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: V2.cardRadius,
-        side: BorderSide(color: V2.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push('/medicines/${m.id}'),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AspectRatio(
-                aspectRatio: 1.5,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: MedicineImage(
-                        medicine: m,
-                        backgroundColor: Colors.white,
-                        compactFallback: true,
-                        padding: const EdgeInsets.all(2),
-                      ),
-                    ),
-                    if (m.prescriptionRequired)
-                      PositionedDirectional(
-                        start: 0,
-                        top: 0,
-                        child: Semantics(
-                          label: DariStrings.t(
-                            'نیاز به نسخه',
-                            'Prescription required',
+    return LayoutBuilder(
+      builder: (context, box) {
+        final ownPriceRow =
+            large || _priceNeedsRow(context, m, live, box.maxWidth - 20);
+        return Material(
+          color: Colors.white,
+          shape: const RoundedRectangleBorder(
+            borderRadius: V2.cardRadius,
+            side: BorderSide(color: V2.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => context.push('/medicines/${m.id}'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(
+                    aspectRatio: 1.5,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: MedicineImage(
+                            medicine: m,
+                            backgroundColor: Colors.white,
+                            compactFallback: true,
+                            padding: const EdgeInsets.all(2),
                           ),
-                          child: const DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Color(0xFFFFE9ED),
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(5),
+                        ),
+                        if (m.prescriptionRequired)
+                          PositionedDirectional(
+                            start: 0,
+                            top: 0,
+                            child: Semantics(
+                              label: DariStrings.t(
+                                'نیاز به نسخه',
+                                'Prescription required',
                               ),
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.all(4),
-                              child: Text(
-                                'Rx',
-                                style: TextStyle(
-                                  color: V2.danger,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
+                              child: const DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: Color(0xFFFFE9ED),
+                                  borderRadius: BorderRadius.all(
+                                    Radius.circular(5),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Text(
+                                    'Rx',
+                                    style: TextStyle(
+                                      color: V2.danger,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                m.displayName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: V2.text(
-                  14,
-                  weight: FontWeight.w600,
-                  color: V2.ink,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                productMetadata(m.strength, m.packSize),
-                textAlign: TextAlign.start,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: V2.text(12, color: V2.muted),
-              ),
-              const SizedBox(height: 2),
-              if (large) ...[
-                Text(
-                  live && m.price != null
-                      ? productPrice(m.price!, DariStrings.afn)
-                      : DariStrings.t('قیمت زنده ناموجود', 'Price unavailable'),
-                  style: V2.text(16, weight: FontWeight.w700, color: V2.ink),
-                ),
-                _stock(m, live),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: _action(m, canAdd),
-                ),
-              ] else
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            live && m.price != null
-                                ? productPrice(m.price!, DariStrings.afn)
-                                : DariStrings.t(
-                                    'قیمت زنده ناموجود',
-                                    'Price unavailable',
-                                  ),
-                            style: V2.text(
-                              15,
-                              weight: FontWeight.w700,
-                              color: V2.ink,
-                              height: 1.3,
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    m.displayName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: V2.text(
+                      14,
+                      weight: FontWeight.w600,
+                      color: V2.ink,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    productMetadata(m.strength, m.packSize),
+                    textAlign: TextAlign.start,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: V2.text(12, color: V2.muted),
+                  ),
+                  const SizedBox(height: 2),
+                  if (ownPriceRow) ...[
+                    Text(
+                      live && m.price != null
+                          ? formatV2Afn(
+                              m.price!,
+                              Localizations.localeOf(context).languageCode,
+                            )
+                          : DariStrings.t(
+                              'قیمت زنده ناموجود',
+                              'Price unavailable',
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          _stock(m, live),
-                        ],
+                      style: V2.text(
+                        large ? 16 : 15,
+                        weight: FontWeight.w700,
+                        color: V2.ink,
+                        height: large ? 1.5 : 1.3,
                       ),
                     ),
-                    _action(m, canAdd),
-                  ],
-                ),
-            ],
+                    Row(
+                      children: [
+                        Expanded(child: _stock(m, live)),
+                        _action(m, canAdd),
+                      ],
+                    ),
+                  ] else
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                live && m.price != null
+                                    ? formatV2Afn(
+                                        m.price!,
+                                        Localizations.localeOf(
+                                          context,
+                                        ).languageCode,
+                                      )
+                                    : DariStrings.t(
+                                        'قیمت زنده ناموجود',
+                                        'Price unavailable',
+                                      ),
+                                style: V2.text(
+                                  15,
+                                  weight: FontWeight.w700,
+                                  color: V2.ink,
+                                  height: 1.3,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              _stock(m, live),
+                            ],
+                          ),
+                        ),
+                        _action(m, canAdd),
+                      ],
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -235,6 +259,23 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
   );
 }
 
+bool _priceNeedsRow(BuildContext context, Medicine m, bool live, double inner) {
+  if (!live || m.price == null) return false;
+  final painter = TextPainter(
+    text: TextSpan(
+      text: formatV2Afn(m.price!, Localizations.localeOf(context).languageCode),
+      style: DefaultTextStyle.of(
+        context,
+      ).style.merge(V2.text(15, weight: FontWeight.w700, height: 1.3)),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  final needsRow = painter.width > inner - 48;
+  painter.dispose();
+  return needsRow;
+}
+
 // Measure real localized copy with the OS scaler; long prices/offline labels
 // must grow the card rather than clipping or reducing the user's font size.
 double v2ProductHeight(
@@ -275,16 +316,17 @@ double v2ProductHeight(
       inner,
       lines: 1,
     );
+    final ownPriceRow = large || _priceNeedsRow(context, m, live, inner);
     final price = measure(
       live && m.price != null
-          ? productPrice(m.price!, DariStrings.afn)
+          ? formatV2Afn(m.price!, Localizations.localeOf(context).languageCode)
           : DariStrings.t('قیمت زنده ناموجود', 'Price unavailable'),
       V2.text(
         large ? 16 : 15,
         weight: FontWeight.w700,
         height: large ? 1.5 : 1.3,
       ),
-      large ? inner : inner - 48,
+      ownPriceRow ? inner : inner - 48,
     );
     final stock = measure(
       !live
@@ -293,7 +335,7 @@ double v2ProductHeight(
           ? DariStrings.t('موجود در انبار', 'In stock')
           : DariStrings.unavailable,
       V2.text(12),
-      large ? inner : inner - 48,
+      inner - 48,
     );
     height = math.max(
       height,
@@ -304,7 +346,9 @@ double v2ProductHeight(
           2 +
           metadata +
           2 +
-          (large ? price + stock + 48 : math.max(price + 2 + stock, 48)),
+          (ownPriceRow
+              ? price + math.max(stock, 48)
+              : math.max(price + 2 + stock, 48)),
     );
   }
   return height;

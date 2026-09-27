@@ -168,7 +168,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('home-search')));
       await pumpUi(tester);
-      await tester.tap(find.text('فیلترها'));
+      await tester.tap(find.byKey(const Key('listing-filter')));
       await pumpUi(tester);
       expect(find.text('فیلتر محصولات'), findsOneWidget);
 
@@ -191,9 +191,9 @@ void main() {
       await pumpUi(tester);
       await tester.tap(find.byKey(const Key('home-search')));
       await pumpUi(tester);
-      await tester.tap(find.text('Filters'));
+      await tester.tap(find.byKey(const Key('listing-filter')));
       await pumpUi(tester);
-      expect(find.text('Product filters'), findsOneWidget);
+      expect(find.text('Filter products'), findsOneWidget);
       expect(find.text('Apply filters'), findsOneWidget);
 
       await tester.binding.handlePopRoute();

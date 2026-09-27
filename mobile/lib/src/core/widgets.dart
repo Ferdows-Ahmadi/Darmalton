@@ -117,12 +117,14 @@ class MainScaffold extends ConsumerStatefulWidget {
     required this.child,
     required this.destination,
     this.fallbackPath,
+    this.onOfflineRetry,
     super.key,
   });
 
   final Widget child;
   final CustomerDestination destination;
   final String? fallbackPath;
+  final VoidCallback? onOfflineRetry;
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -139,6 +141,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _noticeQueued = false;
       if (!mounted ||
+          ModalRoute.of(context)?.isCurrent == false ||
           !ref.read(offlineBannerVisibleProvider) ||
           !ref.read(offlineProvider)) {
         return;
@@ -171,6 +174,10 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   Future<void> _retryConnection() async {
     await ref.read(apiEndpointManagerProvider).retryAndDiscover();
     if (!mounted) return;
+    if (widget.onOfflineRetry != null) {
+      widget.onOfflineRetry!();
+      return;
+    }
     ref.invalidate(categoriesProvider);
     ref.invalidate(promotionalBannersProvider);
     ref.invalidate(manufacturersProvider);
