@@ -26,6 +26,7 @@ class V2Campaign extends StatelessWidget {
     builder: (context, c) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
       final narrow = c.maxWidth < 300;
+      final small = c.maxWidth < 220;
       final rtl = Directionality.of(context) == TextDirection.rtl;
       return Material(
         color: V2.surface,
@@ -67,11 +68,11 @@ class V2Campaign extends StatelessWidget {
                         begin: AlignmentDirectional.centerStart,
                         end: AlignmentDirectional.centerEnd,
                         colors: [
-                          Colors.white.withValues(alpha: rtl ? 1 : .95),
-                          Colors.white.withValues(alpha: rtl ? 1 : .78),
+                          const Color(0xFFF3F3EB).withValues(alpha: .78),
+                          const Color(0xFFF3F3EB).withValues(alpha: .20),
                           Colors.white.withValues(alpha: 0),
                         ],
-                        stops: rtl ? const [0, .49, .88] : const [0, .42, .83],
+                        stops: const [0, .38, .65],
                       ),
                     ),
                   ),
@@ -97,13 +98,17 @@ class V2Campaign extends StatelessWidget {
                           Text(
                             data.title,
                             style: V2.text(
-                              narrow ? 20 : 22,
+                              small
+                                  ? 16
+                                  : narrow
+                                  ? 20
+                                  : 22,
                               weight: FontWeight.w700,
                               color: V2.ink,
                               height: 1.3,
                             ),
                           ),
-                          if (data.subtitle.isNotEmpty) ...[
+                          if (!small && data.subtitle.isNotEmpty) ...[
                             const SizedBox(height: 6),
                             Text(
                               data.subtitle,
@@ -121,8 +126,10 @@ class V2Campaign extends StatelessWidget {
                               child: Center(
                                 widthFactor: 1,
                                 child: DecoratedBox(
-                                  decoration: const BoxDecoration(
-                                    color: V2.action,
+                                  decoration: BoxDecoration(
+                                    color: small
+                                        ? Colors.transparent
+                                        : V2.action,
                                     borderRadius: V2.cardRadius,
                                   ),
                                   child: Padding(
@@ -139,15 +146,19 @@ class V2Campaign extends StatelessWidget {
                                             style: V2.text(
                                               12,
                                               weight: FontWeight.w700,
-                                              color: Colors.white,
+                                              color: small
+                                                  ? V2.action
+                                                  : Colors.white,
                                             ),
                                           ),
                                         ),
                                         const SizedBox(width: 6),
-                                        const Icon(
+                                        Icon(
                                           Icons.arrow_forward,
                                           size: 16,
-                                          color: Colors.white,
+                                          color: small
+                                              ? V2.action
+                                              : Colors.white,
                                         ),
                                       ],
                                     ),

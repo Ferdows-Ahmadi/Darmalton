@@ -9,6 +9,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart';
+import '../../presentation/v2/top_bar.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -18,8 +19,10 @@ class CartScreen extends ConsumerWidget {
     final cart = ref.watch(cartProvider);
     return MainScaffold(
       destination: CustomerDestination.cart,
+      hasUsableContent: cart.value?.items.isNotEmpty ?? false,
+      onOfflineRetry: ref.read(cartProvider.notifier).refresh,
       child: Scaffold(
-        appBar: AppBar(title: Text(DariStrings.cart)),
+        appBar: const V2CustomerTopBar(),
         body: cart.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => AsyncMessage(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/strings.dart';
 import 'tokens.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/providers.dart';
 
 class V2Wordmark extends StatelessWidget {
   const V2Wordmark({super.key});
@@ -25,106 +27,80 @@ class V2Wordmark extends StatelessWidget {
   );
 }
 
-class V2TopBar extends StatelessWidget implements PreferredSizeWidget {
-  const V2TopBar({
-    required this.onMenu,
-    required this.onAddress,
-    required this.onNotifications,
-    required this.addressLabel,
-    this.unread = 0,
-    this.showNotifications = true,
-    super.key,
-  });
-  final VoidCallback onMenu, onAddress, onNotifications;
-  final String addressLabel;
-  final int unread;
-  final bool showNotifications;
+/// Physical geometry is deliberately LTR; copy retains the ambient locale.
+class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
+  const V2CustomerTopBar({this.back = false, super.key});
+  final bool back;
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => Size.fromHeight(back ? 104 : 64);
   @override
-  Widget build(BuildContext context) => AppBar(
-    toolbarHeight: 64,
-    centerTitle: false,
-    automaticallyImplyLeading: false,
-    titleSpacing: 12,
-    title: Row(
-      children: [
-        InkWell(
-          key: const Key('account-menu-button'),
-          onTap: onMenu,
-          borderRadius: V2.cardRadius,
-          child: Tooltip(
-            message: DariStrings.t('منوی حساب', 'Account menu'),
-            child: const SizedBox(
-              height: 52,
-              child: V2Wordmark(key: Key('home-wordmark')),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: InkWell(
-            key: const Key('home-address'),
-            onTap: onAddress,
-            borderRadius: V2.cardRadius,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    size: 20,
-                    color: V2.action,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          DariStrings.t('تحویل به', 'Deliver to'),
-                          style: V2.text(11, color: V2.muted),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          addressLabel,
-                          style: V2.text(
-                            12,
-                            weight: FontWeight.w600,
-                            color: V2.ink,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.keyboard_arrow_down,
-                    size: 16,
-                    color: V2.action,
-                  ),
-                ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authProvider).value;
+    final unread = user == null
+        ? 0
+        : ref
+                  .watch(notificationsProvider)
+                  .value
+                  ?.where((n) => !n.isRead)
+                  .length ??
+              0;
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 64,
+      titleSpacing: 8,
+      title: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
+            IconButton(
+              style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
+              key: const Key('account-menu-button'),
+              tooltip: DariStrings.t('حساب کاربری', 'Account'),
+              onPressed: () => context.push('/profile'),
+              icon: const CircleAvatar(
+                radius: 18,
+                backgroundColor: V2.surface,
+                child: Icon(
+                  Icons.person_outline_rounded,
+                  color: V2.ink,
+                  size: 23,
+                ),
               ),
             ),
-          ),
-        ),
-        if (showNotifications)
-          IconButton(
-            key: const Key('notification-button'),
-            tooltip: DariStrings.translate('اعلان‌ها'),
-            onPressed: onNotifications,
-            icon: Badge(
-              isLabelVisible: unread > 0,
-              label: Text('$unread'),
-              child: const Icon(Icons.notifications_none_outlined, size: 24),
+            const Expanded(
+              child: Center(child: V2Wordmark(key: Key('home-wordmark'))),
             ),
-          ),
-      ],
-    ),
-  );
+            IconButton(
+              style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
+              key: const Key('notification-button'),
+              tooltip: DariStrings.t('اعلان‌ها', 'Notifications'),
+              onPressed: () => context.push('/notifications'),
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text('$unread'),
+                child: const Icon(Icons.notifications_none_outlined, size: 24),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottom: back
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(40),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => context.canPop()
+                      ? context.pop()
+                      : context.go('/catalogue'),
+                  icon: const BackButtonIcon(),
+                  label: Text(DariStrings.t('بازگشت', 'Back')),
+                ),
+              ),
+            )
+          : null,
+    );
+  }
 }
 
 class V2SearchEntry extends StatelessWidget {

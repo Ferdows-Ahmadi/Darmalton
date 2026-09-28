@@ -5,9 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
-import '../../core/widgets.dart' show MedicineImage;
+import 'product_system.dart';
 import 'tokens.dart';
-import 'bidi.dart';
 import 'money.dart';
 
 class V2ProductCard extends ConsumerStatefulWidget {
@@ -19,13 +18,14 @@ class V2ProductCard extends ConsumerStatefulWidget {
 }
 
 class _V2ProductCardState extends ConsumerState<V2ProductCard> {
-  bool busy = false;
+  bool busy = false, added = false;
   Future<void> add() async {
     if (busy) return;
     setState(() => busy = true);
     try {
       await ref.read(cartProvider.notifier).add(widget.medicine);
       if (!mounted) return;
+      setState(() => added = true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           showCloseIcon: true,
@@ -61,7 +61,11 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
     final m = widget.medicine;
     final live = widget.live && !ref.watch(offlineProvider);
     final canAdd =
-        live && !m.prescriptionRequired && m.inStock && m.price != null;
+        live &&
+        m.variants.length == 1 &&
+        !m.prescriptionRequired &&
+        m.inStock &&
+        m.price != null;
     final large = MediaQuery.textScalerOf(context).scale(14) > 18;
     return LayoutBuilder(
       builder: (context, box) {
@@ -85,47 +89,19 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                     aspectRatio: 1.5,
                     child: Stack(
                       children: [
-                        Positioned.fill(
-                          child: MedicineImage(
-                            medicine: m,
-                            backgroundColor: Colors.white,
-                            compactFallback: true,
-                            padding: const EdgeInsets.all(2),
-                          ),
+                        Positioned.fill(child: V2ProductImage(medicine: m)),
+                        PositionedDirectional(
+                          end: 0,
+                          top: 0,
+                          child: V2FavoriteButton(medicine: m),
                         ),
-                        if (m.prescriptionRequired)
-                          PositionedDirectional(
-                            start: 0,
-                            top: 0,
-                            child: Semantics(
-                              label: DariStrings.t(
-                                'نیاز به نسخه',
-                                'Prescription required',
-                              ),
-                              child: const DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: Color(0xFFFFE9ED),
-                                  borderRadius: BorderRadius.all(
-                                    Radius.circular(5),
-                                  ),
-                                ),
-                                child: Padding(
-                                  padding: EdgeInsets.all(4),
-                                  child: Text(
-                                    'Rx',
-                                    style: TextStyle(
-                                      color: V2.danger,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
+                  if (m.variants.any((v) => v.prescriptionRequired)) ...[
+                    const SizedBox(height: 4),
+                    const V2PrescriptionBadge(),
+                  ],
                   const SizedBox(height: 5),
                   Text(
                     m.displayName,
@@ -140,7 +116,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    productMetadata(m.strength, m.packSize),
+                    familyMetadata(m),
                     textAlign: TextAlign.start,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -149,7 +125,9 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                   const SizedBox(height: 2),
                   if (ownPriceRow) ...[
                     Text(
-                      live && m.price != null
+                      m.variants.length > 1
+                          ? DariStrings.t('انتخاب گزینه', 'Choose variant')
+                          : live && m.price != null
                           ? formatV2Afn(
                               m.price!,
                               Localizations.localeOf(context).languageCode,
@@ -179,7 +157,12 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                live && m.price != null
+                                m.variants.length > 1
+                                    ? DariStrings.t(
+                                        'انتخاب گزینه',
+                                        'Choose variant',
+                                      )
+                                    : live && m.price != null
                                     ? formatV2Afn(
                                         m.price!,
                                         Localizations.localeOf(
@@ -217,7 +200,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
   Widget _stock(Medicine m, bool live) => Text(
     !live
         ? DariStrings.t('برای موجودی وصل شوید', 'Connect for availability')
-        : m.inStock
+        : m.variants.any((v) => v.inStock)
         ? DariStrings.t('موجود در انبار', 'In stock')
         : DariStrings.unavailable,
     style: V2.text(12, color: live && m.inStock ? V2.success : V2.muted),
@@ -254,12 +237,26 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
               height: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : Icon(canAdd ? Icons.add : Icons.arrow_forward, size: 18),
+          : AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              child: Icon(
+                added
+                    ? Icons.check_rounded
+                    : canAdd
+                    ? Icons.add_shopping_cart_outlined
+                    : Icons.arrow_forward,
+                key: ValueKey(added),
+                size: 18,
+              ),
+            ),
     ),
   );
 }
 
 bool _priceNeedsRow(BuildContext context, Medicine m, bool live, double inner) {
+  if (m.variants.length > 1) return true;
   if (!live || m.price == null) return false;
   final painter = TextPainter(
     text: TextSpan(
@@ -310,15 +307,12 @@ double v2ProductHeight(
       inner,
       lines: 2,
     );
-    final metadata = measure(
-      productMetadata(m.strength, m.packSize),
-      V2.text(12),
-      inner,
-      lines: 1,
-    );
+    final metadata = measure(familyMetadata(m), V2.text(12), inner, lines: 1);
     final ownPriceRow = large || _priceNeedsRow(context, m, live, inner);
     final price = measure(
-      live && m.price != null
+      m.variants.length > 1
+          ? DariStrings.t('انتخاب گزینه', 'Choose variant')
+          : live && m.price != null
           ? formatV2Afn(m.price!, Localizations.localeOf(context).languageCode)
           : DariStrings.t('قیمت زنده ناموجود', 'Price unavailable'),
       V2.text(
@@ -331,7 +325,7 @@ double v2ProductHeight(
     final stock = measure(
       !live
           ? DariStrings.t('برای موجودی وصل شوید', 'Connect for availability')
-          : m.inStock
+          : m.variants.any((v) => v.inStock)
           ? DariStrings.t('موجود در انبار', 'In stock')
           : DariStrings.unavailable,
       V2.text(12),
@@ -339,8 +333,18 @@ double v2ProductHeight(
     );
     height = math.max(
       height,
-      16 +
+      // Allow native font ascent/line rounding and Material touch-target
+      // expansion beyond paragraph metrics (observed on Android at 320dp).
+      28 +
           inner / 1.5 +
+          (m.variants.any((v) => v.prescriptionRequired)
+              ? 12 +
+                    measure(
+                      '▤ ${DariStrings.t('نیاز به نسخه', 'Prescription required')}',
+                      V2.text(11, height: 1.3),
+                      inner - 12,
+                    )
+              : 0) +
           5 +
           name +
           2 +

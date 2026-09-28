@@ -32,6 +32,13 @@ enum CustomerDestination {
     'Account',
     Icons.person_outline_rounded,
     Icons.person_rounded,
+  ),
+  favorites(
+    '/favorites',
+    'علاقه‌مندی‌ها',
+    'Favorites',
+    Icons.favorite_border_rounded,
+    Icons.favorite_rounded,
   );
 
   const CustomerDestination(
@@ -47,11 +54,14 @@ enum CustomerDestination {
   final IconData icon;
   final IconData selectedIcon;
 
+  static const primary = [home, categories, prescriptions, cart, favorites];
+
   String label(String language) =>
       DariStrings.tForLanguage(language, dari, english);
 
   static CustomerDestination forPath(String path) {
     final route = Uri.parse(path).path;
+    if (route == '/favorites') return favorites;
     if (route.startsWith('/prescription')) return prescriptions;
     if (route == '/cart' || route == '/checkout') return cart;
     if (route.startsWith('/profile') ||

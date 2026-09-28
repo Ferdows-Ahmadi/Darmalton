@@ -14,6 +14,7 @@ import '../../core/providers.dart';
 import '../../core/phone_number.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart';
+import '../../presentation/v2/top_bar.dart';
 import 'prescription_picker.dart';
 
 class PrescriptionScreen extends ConsumerStatefulWidget {
@@ -288,7 +289,7 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
       destination: CustomerDestination.prescriptions,
       fallbackPath: '/catalogue',
       child: Scaffold(
-        appBar: AppBar(title: const Text('نسخه‌های من')),
+        appBar: const V2CustomerTopBar(),
         body: RefreshIndicator(
           onRefresh: () async => ref.invalidate(prescriptionsProvider),
           child: ListView(

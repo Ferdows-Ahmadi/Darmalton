@@ -52,6 +52,40 @@ class EmptyTestCart extends CartController {
 }
 
 void main() {
+  testWidgets(
+    'offline notice closes when cached content becomes an inline error',
+    (tester) async {
+      final c = ProviderContainer(
+        overrides: [cartProvider.overrideWith(EmptyTestCart.new)],
+      );
+      addTearDown(c.dispose);
+      final usable = ValueNotifier(true);
+      addTearDown(usable.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            home: ValueListenableBuilder<bool>(
+              valueListenable: usable,
+              builder: (_, value, _) => MainScaffold(
+                destination: CustomerDestination.categories,
+                hasUsableContent: value,
+                child: Scaffold(body: Text(value ? 'cached' : 'inline retry')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      c.read(offlineProvider.notifier).markOffline();
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      usable.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text('inline retry'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
   test('offline banner dismissal lasts until a new outage', () {
     final container = ProviderContainer(
       overrides: [cartProvider.overrideWith(EmptyTestCart.new)],

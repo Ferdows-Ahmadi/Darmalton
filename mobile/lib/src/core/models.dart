@@ -254,6 +254,8 @@ class Medicine {
     required this.prescriptionRequired,
     required this.availableQuantity,
     required this.price,
+    this.familyCode = '',
+    this.familyVariants = const [],
   });
 
   factory Medicine.fromJson(Map<String, dynamic> json) => Medicine(
@@ -284,6 +286,10 @@ class Medicine {
     prescriptionRequired: json['prescription_required'] as bool? ?? false,
     availableQuantity: json['available_quantity'] as int? ?? 0,
     price: json['price'] as String?,
+    familyCode: json['family_code'] as String? ?? '',
+    familyVariants: (json['family_variants'] as List? ?? const [])
+        .map((v) => Medicine.fromJson(Map<String, dynamic>.from(v as Map)))
+        .toList(growable: false),
   );
 
   Map<String, dynamic> toJson() => {
@@ -302,6 +308,8 @@ class Medicine {
     'prescription_required': prescriptionRequired,
     'available_quantity': availableQuantity,
     'price': price,
+    'family_code': familyCode,
+    'family_variants': familyVariants.map((v) => v.toJson()).toList(),
   };
 
   Map<String, dynamic> toCacheJson() => {
@@ -310,6 +318,7 @@ class Medicine {
     // entries are descriptive metadata only and must be refreshed before sale.
     'available_quantity': 0,
     'price': null,
+    'family_variants': familyVariants.map((v) => v.toCacheJson()).toList(),
   };
 
   final String id;
@@ -329,6 +338,11 @@ class Medicine {
   final bool prescriptionRequired;
   final int availableQuantity;
   final String? price;
+  final String familyCode;
+  final List<Medicine> familyVariants;
+  List<Medicine> get variants =>
+      familyVariants.isEmpty ? [this] : familyVariants;
+  String get familyKey => familyCode.isEmpty ? 'sku:$id' : 'family:$familyCode';
 
   bool get inStock => availableQuantity > 0 && price != null;
   String get displayName => DariStrings.isEnglish || brandNameDari.isEmpty
@@ -346,6 +360,29 @@ class Medicine {
       DariStrings.isEnglish || categoryNameDari.isEmpty
       ? categoryName
       : categoryNameDari;
+}
+
+/// Consolidate previously cached SKU rows only by explicit backend family IDs.
+List<Medicine> groupMedicineFamilies(Iterable<Medicine> rows) {
+  final grouped = <String, Medicine>{};
+  for (final row in rows) {
+    final previous = grouped[row.familyKey];
+    if (previous == null) {
+      grouped[row.familyKey] = row;
+    } else {
+      final members = {
+        for (final m in previous.variants) m.id: m,
+        for (final m in row.variants) m.id: m,
+      };
+      grouped[row.familyKey] = Medicine.fromJson({
+        ...previous.toJson(),
+        'family_variants': members.values
+            .map((m) => {...m.toJson(), 'family_variants': []})
+            .toList(),
+      });
+    }
+  }
+  return grouped.values.toList();
 }
 
 class CartItem {

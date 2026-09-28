@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
@@ -214,25 +213,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     return MainScaffold(
       destination: CustomerDestination.categories,
       onOfflineRetry: () => _apply(_listing.query),
+      hasUsableContent: _listing.items.isNotEmpty,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        appBar: AppBar(
-          title: const V2Wordmark(),
-          centerTitle: true,
-          leading: IconButton(
-            tooltip: t('بازگشت', 'Back'),
-            icon: const BackButtonIcon(),
-            onPressed: () =>
-                context.canPop() ? context.pop() : context.go('/catalogue'),
-          ),
-          actions: [
-            IconButton(
-              tooltip: t('سبد خرید', 'Cart'),
-              icon: const Icon(Icons.shopping_cart_outlined),
-              onPressed: () => context.push('/cart'),
-            ),
-          ],
-        ),
+        appBar: const V2CustomerTopBar(back: true),
         body: Column(
           children: [
             Padding(
@@ -330,7 +314,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                t('محصولات دارویی', 'Medicines & health'),
+                                q.category.isEmpty
+                                    ? t('محصولات دارویی', 'Medicines & health')
+                                    : category == null
+                                    ? q.category
+                                    : homeCategoryLabel(category),
                                 style: V2.text(
                                   24,
                                   weight: FontWeight.w700,

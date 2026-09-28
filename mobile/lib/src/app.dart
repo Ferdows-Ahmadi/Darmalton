@@ -15,6 +15,7 @@ import 'features/auth/register_screen.dart';
 import 'features/auth/splash_screen.dart';
 import 'features/cart/cart_screen.dart';
 import 'features/catalog/categories_screen.dart';
+import 'features/catalog/favorites_screen.dart';
 import 'features/catalog/catalogue_screen.dart';
 import 'features/catalog/medicine_detail_screen.dart';
 import 'features/catalog/search_results_screen.dart';
@@ -60,22 +61,21 @@ final routerProvider = Provider<GoRouter>(
         },
       ),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
+      GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
       GoRoute(
         path: '/search',
-        builder: (_, state) => FallbackBackScope(
-          fallbackPath: '/catalogue',
-          child: SearchResultsScreen(
-            initialCategory: state.uri.queryParameters['category'] ?? '',
-            initialQuery: state.uri.queryParameters['query'] ?? '',
-            initialManufacturer:
-                state.uri.queryParameters['manufacturer'] ?? '',
-            initialPrescriptionRequired:
-                switch (state.uri.queryParameters['prescription']) {
-                  'otc' => false,
-                  'rx' => true,
-                  _ => null,
-                },
-          ),
+        // MainScaffold owns system Back and its root fallback. A second
+        // PopScope here would also handle a vetoed pop and skip Categories.
+        builder: (_, state) => SearchResultsScreen(
+          initialCategory: state.uri.queryParameters['category'] ?? '',
+          initialQuery: state.uri.queryParameters['query'] ?? '',
+          initialManufacturer: state.uri.queryParameters['manufacturer'] ?? '',
+          initialPrescriptionRequired:
+              switch (state.uri.queryParameters['prescription']) {
+                'otc' => false,
+                'rx' => true,
+                _ => null,
+              },
         ),
       ),
       GoRoute(

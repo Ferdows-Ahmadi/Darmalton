@@ -17,7 +17,7 @@ class HomeRepository {
   Future<HomePage> page(int number) async {
     final response = await api.get<Map<String, dynamic>>(
       '/medicines/',
-      query: {'ordering': 'name', 'page': number},
+      query: {'ordering': 'name', 'page': number, 'family_listing': true},
       skipAuthorization: true,
     );
     final json = response.data!;
@@ -65,7 +65,12 @@ final homeScrollProvider = Provider((ref) => HomeScrollMemory());
 final homeRecentProductsProvider = FutureProvider<List<Medicine>>((ref) async {
   final ids = await ref.read(recentlyViewedProvider.future);
   final feed = await ref.read(homeFeedProvider.future);
-  return [for (final id in ids) ...feed.items.where((item) => item.id == id)];
+  return groupMedicineFamilies([
+    for (final id in ids)
+      ...feed.items.where(
+        (item) => item.id == id || item.variants.any((v) => v.id == id),
+      ),
+  ]);
 });
 
 class HomeScrollMemory {
@@ -85,11 +90,12 @@ class HomeFeedController extends AsyncNotifier<HomeFeedState> {
         count: page.count,
         nextPage: page.nextPage,
       );
-    } on ApiException {
+    } on ApiException catch (error) {
+      if (error.statusCode != null) rethrow;
       ref.read(offlineProvider.notifier).markOffline();
       final cached = await ref.read(localCacheProvider).readMedicines();
       if (cached.isEmpty) rethrow;
-      return HomeFeedState(items: cached, cached: true);
+      return HomeFeedState(items: groupMedicineFamilies(cached), cached: true);
     }
   }
 
@@ -137,8 +143,11 @@ class HomeFeedController extends AsyncNotifier<HomeFeedState> {
           nextPage: page.nextPage,
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!ref.mounted || generation != _generation) return;
+      if (error is ApiException && error.statusCode == null) {
+        ref.read(offlineProvider.notifier).markOffline();
+      }
       state = AsyncData(
         HomeFeedState(
           items: current.items,

@@ -118,6 +118,7 @@ class MainScaffold extends ConsumerStatefulWidget {
     required this.destination,
     this.fallbackPath,
     this.onOfflineRetry,
+    this.hasUsableContent = true,
     super.key,
   });
 
@@ -125,6 +126,7 @@ class MainScaffold extends ConsumerStatefulWidget {
   final CustomerDestination destination;
   final String? fallbackPath;
   final VoidCallback? onOfflineRetry;
+  final bool hasUsableContent;
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -132,6 +134,18 @@ class MainScaffold extends ConsumerStatefulWidget {
 
 class _MainScaffoldState extends ConsumerState<MainScaffold> {
   DateTime? _lastBackPress;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _offlineNotice;
+
+  @override
+  void didUpdateWidget(covariant MainScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.hasUsableContent && _offlineNotice != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _offlineNotice?.close();
+        _offlineNotice = null;
+      });
+    }
+  }
 
   bool _noticeQueued = false;
 
@@ -141,6 +155,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _noticeQueued = false;
       if (!mounted ||
+          !widget.hasUsableContent ||
           ModalRoute.of(context)?.isCurrent == false ||
           !ref.read(offlineBannerVisibleProvider) ||
           !ref.read(offlineProvider)) {
@@ -148,22 +163,45 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
       }
       // Consume the notification, not offline state: cached cards remain safe.
       ref.read(offlineBannerVisibleProvider.notifier).dismiss();
-      ScaffoldMessenger.of(context).showSnackBar(
+      _offlineNotice = ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          backgroundColor: const Color(0xFFF7F8F9),
+          closeIconColor: const Color(0xFF536273),
+          elevation: 6,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 8),
           persist: false,
           showCloseIcon: true,
           actionOverflowThreshold: .45,
-          content: Text(
-            DariStrings.t(
-              'اتصال اینترنت قطع است. قیمت و موجودی زنده در دسترس نیست.',
-              'You’re offline. Live price and stock are unavailable.',
-            ),
-            style: const TextStyle(fontSize: 13, height: 1.45),
+          content: Row(
+            children: [
+              const Icon(
+                Icons.wifi_off_outlined,
+                size: 20,
+                color: Color(0xFF536273),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  DariStrings.t(
+                    'اتصال اینترنت قطع است. قیمت و موجودی زنده در دسترس نیست.',
+                    'You’re offline. Live price and stock are unavailable.',
+                  ),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: Color(0xFF243446),
+                  ),
+                ),
+              ),
+            ],
           ),
           action: SnackBarAction(
-            label: DariStrings.t('تلاش', 'Retry'),
+            label: DariStrings.t('تلاش دوباره', 'Retry'),
+            textColor: const Color(0xFF006E78),
             onPressed: _retryConnection,
           ),
         ),

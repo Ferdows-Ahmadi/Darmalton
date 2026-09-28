@@ -5,6 +5,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart' show ManufacturerOption;
 import '../../core/strings.dart';
 import '../../presentation/v2/tokens.dart';
+import '../../presentation/v2/category_identity.dart';
 import '../../presentation/v2/campaign.dart';
 import '../catalog/home_category_presentation.dart';
 
@@ -39,9 +40,11 @@ class V2CategoryShortcuts extends StatelessWidget {
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEDF7F7),
-                        shape: BoxShape.circle,
+                      decoration: BoxDecoration(
+                        color: categoryAccent(
+                          item?.slug ?? '',
+                        ).withValues(alpha: .13),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: item != null && item.imageUrl.isNotEmpty
                           ? ClipOval(
@@ -50,7 +53,7 @@ class V2CategoryShortcuts extends StatelessWidget {
                                 fit: BoxFit.contain,
                                 errorWidget: (_, _, _) => Icon(
                                   homeCategoryIcon(item.slug),
-                                  color: V2.action,
+                                  color: categoryAccent(item.slug),
                                   size: 25,
                                 ),
                               ),
@@ -59,7 +62,7 @@ class V2CategoryShortcuts extends StatelessWidget {
                               item == null
                                   ? Icons.grid_view
                                   : homeCategoryIcon(item.slug),
-                              color: V2.action,
+                              color: categoryAccent(item?.slug ?? ''),
                               size: 25,
                             ),
                     ),
@@ -89,61 +92,56 @@ class V2BrandRail extends StatelessWidget {
   final List<ManufacturerOption> brands;
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 92 + 24 * (MediaQuery.textScalerOf(context).scale(12) / 12 - 1),
+    height: 68 + 42 * MediaQuery.textScalerOf(context).scale(12) / 12,
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       padding: V2.gutter,
       itemCount: brands.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 10),
+      separatorBuilder: (_, _) => const SizedBox(width: 12),
       itemBuilder: (_, i) {
         final b = brands[i];
         final name = DariStrings.isEnglish || b.nameDari.isEmpty
             ? b.name
             : b.nameDari;
+        final fallback = Text(
+          name.isEmpty ? '–' : name.characters.first.toUpperCase(),
+          style: V2.text(24, weight: FontWeight.w700, color: V2.ink),
+        );
         return SizedBox(
-          width: 110,
-          child: Material(
-            color: Colors.white,
-            shape: const RoundedRectangleBorder(
-              borderRadius: V2.cardRadius,
-              side: BorderSide(color: V2.line),
+          width: 92,
+          child: InkWell(
+            borderRadius: V2.cardRadius,
+            onTap: () => context.push(
+              '/search?manufacturer=${Uri.encodeQueryComponent(b.id)}',
             ),
-            child: InkWell(
-              onTap: () => context.push(
-                '/search?manufacturer=${Uri.encodeQueryComponent(b.id)}',
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (b.logoUrl.isNotEmpty)
-                      SizedBox(
-                        height: 35,
-                        child: CachedNetworkImage(
+            child: Column(
+              children: [
+                Container(
+                  width: 60,
+                  height: 60,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(10),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFF3F2EE),
+                    shape: BoxShape.circle,
+                  ),
+                  child: b.logoUrl.isEmpty
+                      ? fallback
+                      : CachedNetworkImage(
                           imageUrl: b.logoUrl,
                           fit: BoxFit.contain,
-                          errorWidget: (_, _, _) => const Icon(
-                            Icons.business_outlined,
-                            color: V2.action,
-                          ),
+                          errorWidget: (_, _, _) => fallback,
                         ),
-                      ),
-                    const SizedBox(height: 4),
-                    Text(
-                      name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: V2.text(
-                        12,
-                        weight: FontWeight.w600,
-                        color: V2.ink,
-                      ),
-                    ),
-                  ],
                 ),
-              ),
+                const SizedBox(height: 6),
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: V2.text(12, weight: FontWeight.w600, color: V2.ink),
+                ),
+              ],
             ),
           ),
         );

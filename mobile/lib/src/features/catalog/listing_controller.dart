@@ -21,6 +21,7 @@ class ListingRepository {
       '/medicines/',
       skipAuthorization: true,
       query: {
+        'family_listing': true,
         if (query.search.isNotEmpty) 'search': query.search,
         if (query.category.isNotEmpty) 'category': query.category,
         if (query.manufacturer.isNotEmpty) 'manufacturer': query.manufacturer,

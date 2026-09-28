@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/app_settings.dart';
-import '../../core/feature_flags.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
 import '../../presentation/v2/campaign.dart';
+import '../../presentation/v2/hero_carousel.dart';
 import '../../presentation/v2/product_card.dart';
 import '../../presentation/v2/section.dart';
 import '../../presentation/v2/tokens.dart';
 import '../../presentation/v2/top_bar.dart';
-import '../addresses/address_selector.dart';
 import '../catalog/promotion_carousel.dart' show bannerAppLocation;
 import 'home_discovery.dart';
 import 'home_feed.dart';
@@ -25,7 +23,6 @@ class V2HomeScreen extends ConsumerStatefulWidget {
 
 class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
   late final ScrollController scroll;
-  int campaignIndex = 0;
   @override
   void initState() {
     super.initState();
@@ -83,236 +80,229 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
     final otc = ref.watch(
       medicinesProvider(const CatalogueQuery(prescriptionRequired: false)),
     );
-    final user = ref.watch(authProvider).value;
-    final settings = ref.watch(appSettingsProvider).value;
-    final addresses = user == null
-        ? const <Address>[]
-        : ref.watch(addressesProvider).value ?? const <Address>[];
-    final addressId = user == null
-        ? null
-        : ref.watch(selectedAddressIdProvider).value;
-    final address =
-        addresses.where((a) => a.id == addressId).firstOrNull ??
-        addresses.where((a) => a.isDefault).firstOrNull ??
-        addresses.firstOrNull;
-    final unread = user == null || settings?.notifications == false
-        ? 0
-        : ref
-                  .watch(notificationsProvider)
-                  .value
-                  ?.where((n) => !n.isRead)
-                  .length ??
-              0;
     final recent =
         ref.watch(homeRecentProductsProvider).value ?? const <Medicine>[];
     return MainScaffold(
       destination: CustomerDestination.home,
+      hasUsableContent: products.isNotEmpty,
+      onOfflineRetry: _refresh,
       child: Scaffold(
-        appBar: V2TopBar(
-          onMenu: _menu,
-          onAddress: () => showAddressSelector(context, ref),
-          onNotifications: () => context.push('/notifications'),
-          unread: unread,
-          showNotifications:
-              settings?.notifications != false &&
-              FeatureFlags.notificationCenter,
-          addressLabel: address == null
-              ? DariStrings.t('انتخاب آدرس', 'Choose address')
-              : address.city,
-        ),
-        body: RefreshIndicator(
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            controller: scroll,
-            key: const PageStorageKey('v2-home-scroll'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (data?.cached == true && !ref.watch(offlineProvider))
-                      TextButton.icon(
-                        onPressed: _refresh,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(
-                          DariStrings.t(
-                            'تازه‌سازی قیمت و موجودی',
-                            'Refresh live price and stock',
+        appBar: const V2CustomerTopBar(),
+        body: feed.hasError && products.isEmpty
+            ? Center(child: V2Message(onRetry: _refresh))
+            : RefreshIndicator(
+                onRefresh: _refresh,
+                child: CustomScrollView(
+                  controller: scroll,
+                  key: const PageStorageKey('v2-home-scroll'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (data?.cached == true &&
+                              !ref.watch(offlineProvider))
+                            TextButton.icon(
+                              onPressed: _refresh,
+                              icon: const Icon(Icons.refresh),
+                              label: Text(
+                                DariStrings.t(
+                                  'تازه‌سازی قیمت و موجودی',
+                                  'Refresh live price and stock',
+                                ),
+                              ),
+                            ),
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+                            child: V2SearchEntry(),
                           ),
-                        ),
-                      ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
-                      child: V2SearchEntry(),
-                    ),
-                    Padding(padding: V2.gutter, child: _hero(campaigns)),
-                    const SizedBox(height: 20),
-                    categories.when(
-                      data: (items) => items.isEmpty
-                          ? const SizedBox.shrink()
-                          : V2CategoryShortcuts(categories: items),
-                      loading: () => const Padding(
-                        padding: V2.gutter,
-                        child: LinearProgressIndicator(),
-                      ),
-                      error: (_, _) => V2Message(
-                        onRetry: () => ref.invalidate(categoriesProvider),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    V2SectionHeading(
-                      DariStrings.t('محصولات منتخب', 'Featured products'),
-                      onAll: () => search(),
-                    ),
-                    const SizedBox(height: 8),
-                    if (products.isNotEmpty)
-                      V2ProductRail(
-                        items: products.take(6).toList(),
-                        live: !(data?.cached ?? false),
-                      )
-                    else if (feed.isLoading)
-                      const V2ProductSkeleton()
-                    else
-                      V2Message(
-                        empty: !feed.hasError,
-                        onRetry: feed.hasError ? _refresh : null,
-                      ),
-                    const SizedBox(height: V2.sectionGap),
-                    Padding(
-                      padding: V2.gutter,
-                      child: V2Campaign(
-                        key: const Key('home-prescription-banner'),
-                        data: V2CampaignData(
-                          artwork: 'assets/home/v2/prescription.webp',
-                          ratio: 1.75,
-                          title: DariStrings.t(
-                            'نسخه دارید؟',
-                            'Have a prescription?',
+                          Padding(padding: V2.gutter, child: _hero(campaigns)),
+                          const SizedBox(height: 20),
+                          categories.when(
+                            data: (items) => items.isEmpty
+                                ? const SizedBox.shrink()
+                                : V2CategoryShortcuts(categories: items),
+                            loading: () => const Padding(
+                              padding: V2.gutter,
+                              child: LinearProgressIndicator(),
+                            ),
+                            error: (_, _) =>
+                                ref.watch(offlineProvider) &&
+                                    products.isNotEmpty
+                                ? const SizedBox.shrink()
+                                : V2Message(
+                                    onRetry: () =>
+                                        ref.invalidate(categoriesProvider),
+                                  ),
                           ),
-                          subtitle: DariStrings.t(
-                            'نسخهٔ خود را برای بررسی فارمسست بفرستید.',
-                            'Send your prescription for pharmacist review.',
+                          const SizedBox(height: 12),
+                          V2SectionHeading(
+                            DariStrings.t('محصولات منتخب', 'Featured products'),
+                            onAll: () => search(),
                           ),
-                          cta: DariStrings.t(
-                            'ارسال نسخه',
-                            'Upload prescription',
+                          const SizedBox(height: 8),
+                          if (products.isNotEmpty)
+                            V2ProductRail(
+                              items: products.take(6).toList(),
+                              live: !(data?.cached ?? false),
+                            )
+                          else if (feed.isLoading)
+                            const V2ProductSkeleton()
+                          else
+                            V2Message(
+                              empty: !feed.hasError,
+                              onRetry: feed.hasError ? _refresh : null,
+                            ),
+                          const SizedBox(height: V2.sectionGap),
+                          Padding(
+                            padding: V2.gutter,
+                            child: V2Campaign(
+                              key: const Key('home-prescription-banner'),
+                              data: V2CampaignData(
+                                artwork: 'assets/home/v2/prescription.webp',
+                                ratio: 1.75,
+                                title: DariStrings.t(
+                                  'نسخه دارید؟',
+                                  'Have a prescription?',
+                                ),
+                                subtitle: DariStrings.t(
+                                  'نسخهٔ خود را برای بررسی فارمسست بفرستید.',
+                                  'Send your prescription for pharmacist review.',
+                                ),
+                                cta: DariStrings.t(
+                                  'ارسال نسخه',
+                                  'Upload prescription',
+                                ),
+                              ),
+                              onTap: () => context.push('/prescription'),
+                            ),
                           ),
-                        ),
-                        onTap: () => context.push('/prescription'),
-                      ),
-                    ),
-                    ..._collection(
-                      DariStrings.t('مکمل‌های غذایی', 'Dietary supplements'),
-                      supplements,
-                      () => search('?category=dietary-supplement'),
-                    ),
-                    if (brands.value?.isNotEmpty ?? false) ...[
-                      const SizedBox(height: V2.sectionGap),
-                      V2SectionHeading(
-                        DariStrings.t('خرید از برندها', 'Shop by brand'),
-                      ),
-                      const SizedBox(height: 12),
-                      V2BrandRail(brands: brands.value!),
-                    ],
-                    const SizedBox(height: V2.sectionGap),
-                    V2EditorialPair(
-                      onCatalogue: () => search(),
-                      onSupplements: () =>
-                          search('?category=dietary-supplement'),
-                    ),
-                    ..._collection(
-                      DariStrings.t(
-                        'محصولات بدون نسخه',
-                        'Non-prescription products',
-                      ),
-                      otc,
-                      () => search('?prescription=otc'),
-                    ),
-                    if (recent.isNotEmpty) ...[
-                      const SizedBox(height: V2.sectionGap),
-                      V2SectionHeading(
-                        DariStrings.t('اخیراً دیده‌شده', 'Recently viewed'),
-                      ),
-                      const SizedBox(height: 8),
-                      V2ProductRail(
-                        items: recent,
-                        live: !(data?.cached ?? false),
-                      ),
-                    ],
-                    if (articles.isNotEmpty) ...[
-                      const SizedBox(height: V2.sectionGap),
-                      V2SectionHeading(
-                        DariStrings.t('صحت و تندرستی', 'Health & wellness'),
-                      ),
-                      const SizedBox(height: 12),
-                      V2ArticleRail(articles: articles),
-                    ],
-                    const SizedBox(height: V2.sectionGap),
-                    Padding(
-                      padding: V2.gutter,
-                      child: V2Campaign(
-                        data: V2CampaignData(
-                          artwork: 'assets/home/v2/wellness.webp',
-                          title: DariStrings.t(
-                            'برای مراقبت روزانه',
-                            'Care for every day',
+                          ..._collection(
+                            DariStrings.t(
+                              'مکمل‌های غذایی',
+                              'Dietary supplements',
+                            ),
+                            supplements,
+                            () => search('?category=dietary-supplement'),
                           ),
-                          subtitle: DariStrings.t(
-                            'محصولات درملتون را مرور کنید.',
-                            'Explore the Darmalton catalogue.',
+                          if (brands.value?.isNotEmpty ?? false) ...[
+                            const SizedBox(height: V2.sectionGap),
+                            V2SectionHeading(
+                              DariStrings.t('خرید از برندها', 'Shop by brand'),
+                            ),
+                            const SizedBox(height: 12),
+                            V2BrandRail(brands: brands.value!),
+                          ],
+                          const SizedBox(height: V2.sectionGap),
+                          V2EditorialPair(
+                            onCatalogue: () => search(),
+                            onSupplements: () =>
+                                search('?category=dietary-supplement'),
                           ),
-                          cta: DariStrings.t('مشاهده همه', 'Shop products'),
-                        ),
-                        onTap: () => search(),
+                          ..._collection(
+                            DariStrings.t(
+                              'محصولات بدون نسخه',
+                              'Non-prescription products',
+                            ),
+                            otc,
+                            () => search('?prescription=otc'),
+                          ),
+                          if (recent.isNotEmpty) ...[
+                            const SizedBox(height: V2.sectionGap),
+                            V2SectionHeading(
+                              DariStrings.t(
+                                'اخیراً دیده‌شده',
+                                'Recently viewed',
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            V2ProductRail(
+                              items: recent,
+                              live: !(data?.cached ?? false),
+                            ),
+                          ],
+                          if (articles.isNotEmpty) ...[
+                            const SizedBox(height: V2.sectionGap),
+                            V2SectionHeading(
+                              DariStrings.t(
+                                'صحت و تندرستی',
+                                'Health & wellness',
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            V2ArticleRail(articles: articles),
+                          ],
+                          const SizedBox(height: V2.sectionGap),
+                          Padding(
+                            padding: V2.gutter,
+                            child: V2Campaign(
+                              data: V2CampaignData(
+                                artwork: 'assets/home/v2/wellness.webp',
+                                title: DariStrings.t(
+                                  'برای مراقبت روزانه',
+                                  'Care for every day',
+                                ),
+                                subtitle: DariStrings.t(
+                                  'محصولات درملتون را مرور کنید.',
+                                  'Explore the Darmalton catalogue.',
+                                ),
+                                cta: DariStrings.t(
+                                  'مشاهده همه',
+                                  'Shop products',
+                                ),
+                              ),
+                              onTap: () => search(),
+                            ),
+                          ),
+                          const SizedBox(height: V2.sectionGap),
+                          V2SectionHeading(
+                            DariStrings.t('محصولات بیشتر', 'More to discover'),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: V2.sectionGap),
-                    V2SectionHeading(
-                      DariStrings.t('محصولات بیشتر', 'More to discover'),
+                    SliverLayoutBuilder(
+                      builder: (context, c) {
+                        final large =
+                            MediaQuery.textScalerOf(context).scale(14) > 18;
+                        final count = large ? 1 : 2;
+                        final width =
+                            (c.crossAxisExtent - 32 - (count - 1) * 12) / count;
+                        return SliverPadding(
+                          padding: V2.gutter,
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: count,
+                                  mainAxisExtent: v2ProductHeight(
+                                    context,
+                                    width,
+                                    products,
+                                    live:
+                                        !(data?.cached ?? false) &&
+                                        !ref.watch(offlineProvider),
+                                  ),
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                ),
+                            delegate: SliverChildBuilderDelegate(
+                              (_, i) => V2ProductCard(
+                                key: ValueKey('feed-${products[i].id}'),
+                                medicine: products[i],
+                                live: !(data?.cached ?? false),
+                              ),
+                              childCount: products.length,
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    const SizedBox(height: 12),
+                    SliverToBoxAdapter(child: _feedEnd(data, feed)),
                   ],
                 ),
               ),
-              SliverLayoutBuilder(
-                builder: (context, c) {
-                  final large = MediaQuery.textScalerOf(context).scale(14) > 18;
-                  final count = large ? 1 : 2;
-                  final width =
-                      (c.crossAxisExtent - 32 - (count - 1) * 12) / count;
-                  return SliverPadding(
-                    padding: V2.gutter,
-                    sliver: SliverGrid(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: count,
-                        mainAxisExtent: v2ProductHeight(
-                          context,
-                          width,
-                          products,
-                          live:
-                              !(data?.cached ?? false) &&
-                              !ref.watch(offlineProvider),
-                        ),
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                      ),
-                      delegate: SliverChildBuilderDelegate(
-                        (_, i) => V2ProductCard(
-                          key: ValueKey('feed-${products[i].id}'),
-                          medicine: products[i],
-                          live: !(data?.cached ?? false),
-                        ),
-                        childCount: products.length,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              SliverToBoxAdapter(child: _feedEnd(data, feed)),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -336,39 +326,21 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
         onTap: () => search(),
       );
     }
-    final b = banners[campaignIndex % banners.length];
-    final route = bannerAppLocation(b.actionUrl);
-    return Column(
-      children: [
-        V2Campaign(
-          data: V2CampaignData(
-            artwork: b.imageUrl,
-            network: true,
-            title: DariStrings.isEnglish || b.titleDari.isEmpty
-                ? b.title
-                : b.titleDari,
-            cta: DariStrings.t('مشاهده', 'Explore'),
-          ),
-          onTap: route == null ? null : () => context.push(route),
-        ),
-        if (banners.length > 1)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < banners.length; i++)
-                  IconButton(
-                    tooltip: '${i + 1} / ${banners.length}',
-                    onPressed: () => setState(() => campaignIndex = i),
-                    icon: Icon(
-                      Icons.circle,
-                      size: i == campaignIndex ? 10 : 6,
-                      color: i == campaignIndex ? V2.action : V2.line,
-                    ),
-                  ),
-              ],
+    return V2HeroCarousel(
+      campaigns: [
+        for (final b in banners.take(5))
+          (
+            V2CampaignData(
+              artwork: b.imageUrl,
+              network: true,
+              title: DariStrings.isEnglish || b.titleDari.isEmpty
+                  ? b.title
+                  : b.titleDari,
+              cta: DariStrings.t('مشاهده', 'Explore'),
             ),
+            bannerAppLocation(b.actionUrl) == null
+                ? null
+                : () => context.push(bannerAppLocation(b.actionUrl)!),
           ),
       ],
     );
@@ -410,8 +382,9 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
         ),
       );
     }
-    if (data.cached) return V2Message(onRetry: _refresh);
+    if (data.cached) return const SizedBox(height: 24);
     if (data.moreFailed) {
+      if (ref.watch(offlineProvider)) return const SizedBox(height: 24);
       return V2Message(
         onRetry: () => ref.read(homeFeedProvider.notifier).loadMore(),
       );
@@ -455,41 +428,4 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
       ),
     );
   }
-
-  void _menu() => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (sheet) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final entry in [
-            (
-              '/profile',
-              DariStrings.t('حساب کاربری', 'Account'),
-              Icons.person_outline,
-            ),
-            (
-              '/orders',
-              DariStrings.t('سفارش‌های من', 'My orders'),
-              Icons.receipt_long_outlined,
-            ),
-            (
-              '/settings',
-              DariStrings.t('تنظیمات', 'Settings'),
-              Icons.settings_outlined,
-            ),
-          ])
-            ListTile(
-              leading: Icon(entry.$3),
-              title: Text(entry.$2),
-              onTap: () {
-                Navigator.pop(sheet);
-                context.push(entry.$1);
-              },
-            ),
-        ],
-      ),
-    ),
-  );
 }

@@ -74,6 +74,20 @@ class LocalCacheStore {
   Future<Set<String>> readFavoriteIds() async =>
       (await _readStringList(_favoritesKey)).toSet();
 
+  Future<List<Medicine>> readFavoriteMetadata() async => (await _readList(
+    'cache_favorite_metadata_v2',
+  )).map(Medicine.fromJson).toList();
+
+  Future<void> rememberFavoriteMetadata(Medicine medicine) async {
+    final current = await readFavoriteMetadata();
+    await _writeList('cache_favorite_metadata_v2', [
+      ...current
+          .where((m) => m.familyKey != medicine.familyKey)
+          .map((m) => m.toCacheJson()),
+      medicine.toCacheJson(),
+    ]);
+  }
+
   Future<void> writeFavoriteIds(Set<String> ids) =>
       _writeStringList(_favoritesKey, ids.toList()..sort());
 

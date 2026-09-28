@@ -202,7 +202,7 @@ void main() {
     },
   );
 
-  testWidgets('Home menu keeps Account Orders and Settings reachable', (
+  testWidgets('Home avatar opens Account with Orders and Settings reachable', (
     tester,
   ) async {
     final cache = MemorySettingsCache();
@@ -213,11 +213,10 @@ void main() {
     await pumpUi(tester);
 
     expect(find.text('حساب کاربری'), findsOneWidget);
-    expect(find.text('سفارش‌های من'), findsOneWidget);
+    expect(find.text('سفارش‌های من'), findsWidgets);
     expect(find.text('تنظیمات'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    await tester.tap(find.text('حساب کاربری'));
-    await pumpUi(tester);
+    expect(find.byKey(const ValueKey('nav-favorites')), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-account')), findsNothing);
     expect(find.text(DariStrings.profile), findsOneWidget);
 
     await tester.binding.handlePopRoute();

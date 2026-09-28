@@ -14,38 +14,66 @@ class V2Navigation extends StatelessWidget {
   final String languageCode;
   final int cartCount;
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: V2.line)),
-      ),
-      child: NavigationBar(
-        selectedIndex: destination.index,
-        onDestinationSelected: (index) {
-          final next = CustomerDestination.values[index];
-          if (GoRouterState.of(context).uri.path != next.route) {
-            context.go(next.route);
-          }
-        },
-        destinations: [
-          for (final item in CustomerDestination.values)
-            NavigationDestination(
-              key: ValueKey('nav-${item.name}'),
-              icon: Badge(
-                isLabelVisible:
-                    item == CustomerDestination.cart && cartCount > 0,
-                label: Text('$cartCount'),
-                child: Icon(item.icon),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: V2.line)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final item in CustomerDestination.primary)
+            Expanded(
+              child: Semantics(
+                selected: item == destination,
+                button: true,
+                child: InkWell(
+                  key: ValueKey('nav-${item.name}'),
+                  onTap: () {
+                    if (GoRouterState.of(context).uri.path != item.route) {
+                      context.go(item.route);
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 10,
+                      horizontal: 2,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Badge(
+                          isLabelVisible:
+                              item == CustomerDestination.cart && cartCount > 0,
+                          label: Text('$cartCount'),
+                          child: Icon(
+                            item == destination ? item.selectedIcon : item.icon,
+                            color: item == destination ? V2.action : V2.muted,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          languageCode == 'en' &&
+                                  item == CustomerDestination.prescriptions
+                              ? 'Prescription'
+                              : item.label(languageCode),
+                          textAlign: TextAlign.center,
+                          style: V2.text(
+                            10,
+                            color: item == destination ? V2.action : V2.muted,
+                            weight: item == destination
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              selectedIcon: Icon(item.selectedIcon),
-              tooltip: item.label(languageCode),
-              label:
-                  languageCode == 'en' &&
-                      constraints.maxWidth < 360 &&
-                      item == CustomerDestination.prescriptions
-                  ? 'Rx'
-                  : item.label(languageCode),
             ),
         ],
       ),

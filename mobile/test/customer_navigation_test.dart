@@ -6,6 +6,7 @@ import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/core/widgets.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/home_category_presentation.dart';
 import 'package:flutter/material.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/navigation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -53,12 +54,12 @@ void main() {
   );
 
   test('shared destinations map descendants to their intended parent', () {
-    expect(CustomerDestination.values.map((d) => d.route), [
+    expect(CustomerDestination.primary.map((d) => d.route), [
       '/catalogue',
       '/categories',
       '/prescription',
       '/cart',
-      '/profile',
+      '/favorites',
     ]);
     expect(
       CustomerDestination.forPath('/orders/one'),
@@ -89,7 +90,7 @@ void main() {
       final router = GoRouter(
         initialLocation: '/catalogue',
         routes: [
-          for (final d in CustomerDestination.values)
+          for (final d in CustomerDestination.primary)
             GoRoute(
               path: d.route,
               builder: (_, _) =>
@@ -105,16 +106,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final d in CustomerDestination.values) {
+      for (final d in CustomerDestination.primary) {
         await tester.tap(find.byKey(ValueKey('nav-${d.name}')));
         await tester.pumpAndSettle();
         expect(find.text('BODY ${d.name}'), findsOneWidget);
-        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byType(V2Navigation), findsOneWidget);
         expect(
           tester
-              .widget<NavigationBar>(find.byType(NavigationBar))
-              .selectedIndex,
-          d.index,
+              .widget<V2Navigation>(find.byType(V2Navigation))
+              .destination,
+          d,
         );
       }
     },
@@ -153,7 +154,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('PRIVATE'), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(V2Navigation), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('/prescription?medicineId=exact-sku'), findsOneWidget);

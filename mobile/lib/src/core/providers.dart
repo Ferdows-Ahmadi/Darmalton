@@ -390,7 +390,9 @@ final medicinesProvider = StreamProvider.family<List<Medicine>, CatalogueQuery>(
       search: query.search,
       category: query.category,
     );
-    if (cached.isNotEmpty && !query.hasLiveFilters) yield cached;
+    if (cached.isNotEmpty && !query.hasLiveFilters) {
+      yield groupMedicineFamilies(cached);
+    }
     try {
       final response = await ref
           .read(apiClientProvider)
@@ -407,6 +409,7 @@ final medicinesProvider = StreamProvider.family<List<Medicine>, CatalogueQuery>(
               if (query.minPrice != null) 'min_price': query.minPrice,
               if (query.maxPrice != null) 'max_price': query.maxPrice,
               'ordering': query.ordering,
+              'family_listing': true,
             },
           );
       final fresh = (response.data!['results'] as List<dynamic>)
@@ -457,14 +460,45 @@ final favoritesProvider =
     );
 
 class FavoritesController extends AsyncNotifier<Set<String>> {
+  Future<void> _writes = Future.value();
   @override
   Future<Set<String>> build() => ref.read(localCacheProvider).readFavoriteIds();
 
   Future<void> toggle(String medicineId) async {
-    final next = {...?state.value};
-    if (!next.add(medicineId)) next.remove(medicineId);
-    state = AsyncData(next);
-    await ref.read(localCacheProvider).writeFavoriteIds(next);
+    return _enqueue((next) {
+      if (!next.add(medicineId)) next.remove(medicineId);
+    });
+  }
+
+  Future<void> _enqueue(
+    void Function(Set<String>) change, {
+    Future<void> Function()? prepare,
+  }) {
+    final operation = _writes.then((_) async {
+      await prepare?.call();
+      final next = {...await future};
+      change(next);
+      await ref.read(localCacheProvider).writeFavoriteIds(next);
+      if (ref.mounted) state = AsyncData(next);
+    });
+    _writes = operation.catchError((Object _) {});
+    return operation;
+  }
+
+  Future<void> toggleFamily(Medicine medicine) async {
+    await _enqueue(
+      (next) {
+        final ids = medicine.variants.map((m) => m.id).toSet()
+          ..add(medicine.id);
+        if (next.any(ids.contains)) {
+          next.removeAll(ids);
+        } else {
+          next.add(medicine.id);
+        }
+      },
+      prepare: () =>
+          ref.read(localCacheProvider).rememberFavoriteMetadata(medicine),
+    );
   }
 }
 

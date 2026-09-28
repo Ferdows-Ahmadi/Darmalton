@@ -117,12 +117,7 @@ void main() {
                             ? TextDirection.rtl
                             : TextDirection.ltr,
                         child: Scaffold(
-                          appBar: V2TopBar(
-                            onMenu: () {},
-                            onAddress: () {},
-                            onNotifications: () {},
-                            addressLabel: 'Choose address',
-                          ),
+                          appBar: const V2CustomerTopBar(),
                           body: SingleChildScrollView(
                             child: Column(
                               children: [

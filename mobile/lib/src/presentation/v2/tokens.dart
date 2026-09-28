@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 abstract final class V2 {
   static const brand = Color(0xFF42C1C6);
   static const action = Color(0xFF0B5960);
-  static const ink = Color(0xFF12333A);
+  static const ink = Color(0xFF172D39);
   static const body = Color(0xFF465A60);
   static const muted = Color(0xFF6B7F85);
   static const surface = Color(0xFFF5F8F8);

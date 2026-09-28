@@ -296,13 +296,8 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
-            if (language == 'en' && width == 320) {
-              final rx = tester.widget<NavigationDestination>(
-                find.byKey(const ValueKey('nav-prescriptions')),
-              );
-              expect(rx.label, 'Rx');
-              expect(rx.tooltip, 'Prescriptions');
-            }
+            expect(find.text('Rx'), findsNothing);
+
             expect(
               find.byType(V2ProductCard),
               scale == 1 ? findsNWidgets(2) : findsWidgets,
