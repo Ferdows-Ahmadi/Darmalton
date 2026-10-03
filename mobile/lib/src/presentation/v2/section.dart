@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/strings.dart';
 import 'tokens.dart';
+import 'motion.dart';
 import '../../core/models.dart';
 import 'product_card.dart';
 
@@ -159,11 +160,5 @@ class _SkeletonBlock extends StatelessWidget {
   const _SkeletonBlock({this.height});
   final double? height;
   @override
-  Widget build(BuildContext context) => Container(
-    height: height,
-    decoration: BoxDecoration(
-      color: V2.surface,
-      borderRadius: BorderRadius.circular(6),
-    ),
-  );
+  Widget build(BuildContext context) => V2Shimmer(height: height);
 }

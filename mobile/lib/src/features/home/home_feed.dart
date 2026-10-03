@@ -75,6 +75,7 @@ final homeRecentProductsProvider = FutureProvider<List<Medicine>>((ref) async {
 
 class HomeScrollMemory {
   double offset = 0;
+  int carouselIndex = 0;
 }
 
 class HomeFeedController extends AsyncNotifier<HomeFeedState> {

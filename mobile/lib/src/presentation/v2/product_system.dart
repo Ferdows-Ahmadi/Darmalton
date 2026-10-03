@@ -5,6 +5,7 @@ import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart' show MedicineImage;
 import 'tokens.dart';
+import 'motion.dart';
 import 'bidi.dart';
 
 /// Uses only server family membership; no name matching or dosage inference.
@@ -58,7 +59,12 @@ class V2PrescriptionBadge extends StatelessWidget {
 }
 
 class V2FavoriteButton extends ConsumerWidget {
-  const V2FavoriteButton({required this.medicine, super.key});
+  const V2FavoriteButton({
+    required this.medicine,
+    this.compact = false,
+    super.key,
+  });
+  final bool compact;
   final Medicine medicine;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -93,20 +99,46 @@ class V2FavoriteButton extends ConsumerWidget {
               }
             }
           : null,
-      icon: AnimatedSwitcher(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        child: Icon(
-          active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-          key: ValueKey(active),
-          color: active ? V2.action : V2.muted,
-          size: 21,
-        ),
-      ),
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: .9),
-      ),
+      icon: compact
+          ? AnimatedSwitcher(
+              duration: V2Motion.of(context, V2Motion.quick),
+              child: Container(
+                key: ValueKey(active),
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .84),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  active
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  color: active ? V2.favorite : V2.muted,
+                  size: 20,
+                ),
+              ),
+            )
+          : AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              child: Icon(
+                active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                key: ValueKey(active),
+                color: active ? V2.action : V2.muted,
+                size: 21,
+              ),
+            ),
+      style: compact
+          ? IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: EdgeInsets.zero,
+            )
+          : IconButton.styleFrom(
+              backgroundColor: Colors.white.withValues(alpha: .9),
+            ),
     );
   }
 }

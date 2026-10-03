@@ -15,72 +15,97 @@ class V2CategoryShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
+      final visible = <Category>[];
+      final shortcutIds = <String>{};
+      for (final category in categories.where(homeCategoryHasLocalizedLabel)) {
+        // The live catalogue contains two Iron supplement records. Keep their
+        // routes in Categories while showing the family only once here.
+        final shortcutId = category.slug == 'iron-supplements'
+            ? 'iron-supplement'
+            : category.slug;
+        if (shortcutIds.add(shortcutId)) visible.add(category);
+        if (visible.length == 5) break;
+      }
       final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
-      final width = (c.maxWidth - 32) / (scale > 1.2 ? 3.5 : 4.6);
+      // Six equal cells occupy the inset viewport exactly, including five gaps.
+      final width = (c.maxWidth - 32 - 5 * 4) / 6;
       return SizedBox(
-        height: 54 + 34 * scale,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
+        height: 44 + 30 * scale,
+        child: Padding(
           padding: V2.gutter,
-          itemCount: categories.length + 1,
-          separatorBuilder: (_, _) => const SizedBox(width: 4),
-          itemBuilder: (_, i) {
-            final item = i < categories.length ? categories[i] : null;
-            return SizedBox(
-              width: width,
-              child: InkWell(
-                borderRadius: V2.cardRadius,
-                onTap: () => context.push(
-                  item == null
-                      ? '/categories'
-                      : '/search?category=${Uri.encodeQueryComponent(item.id)}',
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: categoryAccent(
-                          item?.slug ?? '',
-                        ).withValues(alpha: .13),
-                        borderRadius: BorderRadius.circular(16),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            itemCount: visible.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(width: 4),
+            itemBuilder: (_, i) {
+              final item = i == 0 ? null : visible[i - 1];
+              final label = item == null
+                  ? DariStrings.t('همه', 'More')
+                  : homeCategoryLabel(item);
+              var labelSize = 10.0;
+              if (DariStrings.isEnglish) {
+                // Fit the longest complete word; spaces remain the wrap points.
+                // Keep the approved cells and vertical rhythm unchanged.
+                final inherited = DefaultTextStyle.of(context).style;
+                for (final word in label.split(RegExp(r'\s+'))) {
+                  final painter = TextPainter(
+                    text: TextSpan(
+                      text: word,
+                      style: inherited.merge(V2.text(10, height: 1.25)),
+                    ),
+                    textDirection: TextDirection.ltr,
+                    textScaler: MediaQuery.textScalerOf(context),
+                  )..layout();
+                  if (painter.width > width) {
+                    final fitted = 10 * (width - .5) / painter.width;
+                    if (fitted < labelSize) labelSize = fitted;
+                  }
+                  painter.dispose();
+                }
+              }
+              return SizedBox(
+                width: width,
+                child: InkWell(
+                  borderRadius: V2.cardRadius,
+                  onTap: () => context.push(
+                    item == null
+                        ? '/categories'
+                        : '/search?category=${Uri.encodeQueryComponent(item.id)}',
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: categoryAccent(
+                            item?.slug ?? '',
+                          ).withValues(alpha: .13),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          item == null
+                              ? Icons.grid_view
+                              : homeCategoryIcon(item.slug),
+                          color: categoryAccent(item?.slug ?? ''),
+                          size: 22,
+                        ),
                       ),
-                      child: item != null && item.imageUrl.isNotEmpty
-                          ? ClipOval(
-                              child: CachedNetworkImage(
-                                imageUrl: item.imageUrl,
-                                fit: BoxFit.contain,
-                                errorWidget: (_, _, _) => Icon(
-                                  homeCategoryIcon(item.slug),
-                                  color: categoryAccent(item.slug),
-                                  size: 25,
-                                ),
-                              ),
-                            )
-                          : Icon(
-                              item == null
-                                  ? Icons.grid_view
-                                  : homeCategoryIcon(item.slug),
-                              color: categoryAccent(item?.slug ?? ''),
-                              size: 25,
-                            ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item == null
-                          ? DariStrings.t('همه', 'More')
-                          : homeCategoryLabel(item),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: V2.text(12, color: V2.ink, height: 1.35),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: V2.text(labelSize, color: V2.ink, height: 1.25),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       );
     },

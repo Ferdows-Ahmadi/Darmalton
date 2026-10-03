@@ -11,6 +11,7 @@ abstract final class V2 {
   static const line = Color(0xFFE3EAEA);
   static const success = Color(0xFF247446);
   static const danger = Color(0xFFAD3147);
+  static const favorite = Color(0xFFE75B73);
   static const gutter = EdgeInsets.symmetric(horizontal: 16);
   static const sectionGap = 24.0;
   static const cardRadius = BorderRadius.all(Radius.circular(12));

@@ -13,7 +13,6 @@ import 'models.dart';
 import 'providers.dart';
 import 'strings.dart';
 import '../presentation/v2/navigation.dart';
-import '../features/home/home_feed.dart';
 
 class AsyncMessage extends StatelessWidget {
   const AsyncMessage({required this.message, required this.onRetry, super.key});
@@ -119,6 +118,7 @@ class MainScaffold extends ConsumerStatefulWidget {
     this.fallbackPath,
     this.onOfflineRetry,
     this.hasUsableContent = true,
+    this.showBottomNavigation = true,
     super.key,
   });
 
@@ -127,6 +127,7 @@ class MainScaffold extends ConsumerStatefulWidget {
   final String? fallbackPath;
   final VoidCallback? onOfflineRetry;
   final bool hasUsableContent;
+  final bool showBottomNavigation;
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -134,102 +135,6 @@ class MainScaffold extends ConsumerStatefulWidget {
 
 class _MainScaffoldState extends ConsumerState<MainScaffold> {
   DateTime? _lastBackPress;
-  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _offlineNotice;
-
-  @override
-  void didUpdateWidget(covariant MainScaffold oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!widget.hasUsableContent && _offlineNotice != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _offlineNotice?.close();
-        _offlineNotice = null;
-      });
-    }
-  }
-
-  bool _noticeQueued = false;
-
-  void _queueOfflineNotice() {
-    if (_noticeQueued) return;
-    _noticeQueued = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _noticeQueued = false;
-      if (!mounted ||
-          !widget.hasUsableContent ||
-          ModalRoute.of(context)?.isCurrent == false ||
-          !ref.read(offlineBannerVisibleProvider) ||
-          !ref.read(offlineProvider)) {
-        return;
-      }
-      // Consume the notification, not offline state: cached cards remain safe.
-      ref.read(offlineBannerVisibleProvider.notifier).dismiss();
-      _offlineNotice = ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: const Color(0xFFF7F8F9),
-          closeIconColor: const Color(0xFF536273),
-          elevation: 6,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 8),
-          persist: false,
-          showCloseIcon: true,
-          actionOverflowThreshold: .45,
-          content: Row(
-            children: [
-              const Icon(
-                Icons.wifi_off_outlined,
-                size: 20,
-                color: Color(0xFF536273),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  DariStrings.t(
-                    'اتصال اینترنت قطع است. قیمت و موجودی زنده در دسترس نیست.',
-                    'You’re offline. Live price and stock are unavailable.',
-                  ),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.45,
-                    color: Color(0xFF243446),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          action: SnackBarAction(
-            label: DariStrings.t('تلاش دوباره', 'Retry'),
-            textColor: const Color(0xFF006E78),
-            onPressed: _retryConnection,
-          ),
-        ),
-      );
-    });
-  }
-
-  Future<void> _retryConnection() async {
-    await ref.read(apiEndpointManagerProvider).retryAndDiscover();
-    if (!mounted) return;
-    if (widget.onOfflineRetry != null) {
-      widget.onOfflineRetry!();
-      return;
-    }
-    ref.invalidate(categoriesProvider);
-    ref.invalidate(promotionalBannersProvider);
-    ref.invalidate(manufacturersProvider);
-    ref.invalidate(healthArticlesProvider);
-    ref.invalidate(
-      medicinesProvider(const CatalogueQuery(category: 'dietary-supplement')),
-    );
-    ref.invalidate(
-      medicinesProvider(const CatalogueQuery(prescriptionRequired: false)),
-    );
-    await ref.read(homeFeedProvider.notifier).refresh();
-    if (!mounted) return;
-    ref.invalidate(medicinesProvider(const CatalogueQuery()));
-  }
 
   void _handleBack(bool didPop, Object? result) {
     if (didPop) return;
@@ -264,26 +169,28 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   Widget build(BuildContext context) {
     final languageCode =
         ref.watch(appSettingsProvider).value?.languageCode ?? 'fa';
+    // Offline feedback belongs to each route's content, never a floating snackbar.
     ref.listen(offlineBannerVisibleProvider, (_, visible) {
-      if (visible) _queueOfflineNotice();
+      if (visible) ref.read(offlineBannerVisibleProvider.notifier).dismiss();
     });
-    if (ref.read(offlineBannerVisibleProvider)) _queueOfflineNotice();
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: _handleBack,
       child: Scaffold(
         body: widget.child,
-        bottomNavigationBar: V2Navigation(
-          destination: widget.destination,
-          languageCode: languageCode,
-          cartCount:
-              ref
-                  .watch(cartProvider)
-                  .value
-                  ?.items
-                  .fold<int>(0, (total, item) => total + item.quantity) ??
-              0,
-        ),
+        bottomNavigationBar: widget.showBottomNavigation
+            ? V2Navigation(
+                destination: widget.destination,
+                languageCode: languageCode,
+                cartCount:
+                    ref
+                        .watch(cartProvider)
+                        .value
+                        ?.items
+                        .fold<int>(0, (total, item) => total + item.quantity) ??
+                    0,
+              )
+            : null,
       ),
     );
   }

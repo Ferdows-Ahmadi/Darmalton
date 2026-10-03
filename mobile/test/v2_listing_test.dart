@@ -13,6 +13,7 @@ import 'package:darmalton_pharmacy/src/presentation/v2/product_card.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/bidi.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/money.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/offline_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -358,9 +359,7 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets('offstage Home cannot steal active listing offline Retry', (
-    tester,
-  ) async {
+  testWidgets('inline Retry belongs to the visible route', (tester) async {
     DariStrings.configure('en');
     addTearDown(() => DariStrings.configure('fa'));
     var homeRetries = 0, listingRetries = 0;
@@ -380,20 +379,25 @@ void main() {
         child: MaterialApp(
           home: MainScaffold(
             destination: CustomerDestination.home,
-            onOfflineRetry: () => homeRetries++,
             child: Builder(
-              builder: (context) => TextButton(
-                child: const Text('Open listing'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => MainScaffold(
-                      destination: CustomerDestination.categories,
-                      onOfflineRetry: () => listingRetries++,
-                      child: const Text('Listing'),
+              builder: (context) => Column(
+                children: [
+                  TextButton(
+                    child: const Text('Open listing'),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => MainScaffold(
+                          destination: CustomerDestination.categories,
+                          child: V2OfflineState(
+                            onRetry: () => listingRetries++,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  V2OfflineState(onRetry: () => homeRetries++),
+                ],
               ),
             ),
           ),

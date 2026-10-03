@@ -4,6 +4,7 @@ import 'package:darmalton_pharmacy/src/core/providers.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_feed.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_screen.dart';
+import 'package:darmalton_pharmacy/src/features/home/home_sections.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,6 +61,7 @@ void main() {
               appSettingsProvider.overrideWith(Settings.new),
               homeFeedProvider.overrideWith(() => Feed(state)),
               homeRecentProductsProvider.overrideWith((ref) async => []),
+              homeCollectionsProvider.overrideWith((ref) async => []),
               categoriesProvider.overrideWith((ref) => Stream.value([])),
               manufacturersProvider.overrideWith((ref) async => []),
               promotionalBannersProvider.overrideWith(

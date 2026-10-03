@@ -19,6 +19,19 @@ String homeCategoryLabel(Category category) {
       category.name;
 }
 
+bool homeCategoryHasLocalizedLabel(Category category) =>
+    DariStrings.isEnglish ||
+    category.nameDari.trim().isNotEmpty ||
+    const {
+      'antibacterial',
+      'antibiotic',
+      'dietary-supplement',
+      'iron-supplement',
+      'iron-supplements',
+      'kidney-stones',
+      'pain-relief',
+    }.contains(category.slug);
+
 IconData homeCategoryIcon(String slug) => switch (slug) {
   'antibacterial' => Icons.medication_outlined,
   'antibiotic' => Icons.vaccines_outlined,

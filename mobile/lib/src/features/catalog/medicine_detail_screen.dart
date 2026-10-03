@@ -1,513 +1,520 @@
-import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/design_system.dart';
-import '../../core/localized_text.dart';
+import '../../core/api_client.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
-import '../../core/widgets.dart';
+import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
+import '../../presentation/v2/money.dart';
+import '../../presentation/v2/offline_state.dart';
+import '../../presentation/v2/motion.dart';
+import '../../presentation/v2/product_detail_components.dart';
+import '../../presentation/v2/product_system.dart';
+import '../../presentation/v2/product_card.dart';
+import '../../presentation/v2/tokens.dart';
+import 'product_detail_repository.dart';
 
 class MedicineDetailScreen extends ConsumerWidget {
   const MedicineDetailScreen({required this.id, super.key});
-
   final String id;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final medicine = ref.watch(medicineProvider(id));
+    final state = ref.watch(productDetailProvider(id));
+    final isOffline = ref.watch(offlineProvider);
+    void retry() => ref.invalidate(productDetailProvider(id));
+    void back() => context.canPop() ? context.pop() : context.go('/catalogue');
     return MainScaffold(
       destination: CustomerDestination.categories,
       fallbackPath: '/catalogue',
-      child: medicine.when(
-        loading: () => Scaffold(
-          appBar: _DetailAppBar(medicineId: id),
-          body: const Center(child: CircularProgressIndicator()),
+      hasUsableContent: state.asData != null,
+      onOfflineRetry: retry,
+      showBottomNavigation: false,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: state.when(
+                skipLoadingOnRefresh: false,
+                loading: () => const _DetailSkeleton(),
+                error: (error, _) => _DetailError(error: error, retry: retry),
+                data: (data) => !data.live || isOffline
+                    ? V2OfflineState(onRetry: retry)
+                    : _DetailBody(
+                        key: ValueKey(id),
+                        data: data,
+                        initialId: id,
+                        retry: retry,
+                      ),
+              ),
+            ),
+            if (state.asData?.value.live != true || isOffline)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 12,
+                left: 24,
+                child: V2DetailBackButton(onPressed: back),
+              ),
+          ],
         ),
-        error: (error, _) => Scaffold(
-          appBar: _DetailAppBar(medicineId: id),
-          body: AsyncMessage(
-            message: '$error',
-            onRetry: () => ref.invalidate(medicineProvider(id)),
-          ),
-        ),
-        data: (item) => _MedicineDetail(medicine: item),
       ),
     );
   }
 }
 
-class _DetailAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const _DetailAppBar({required this.medicineId});
-
-  final String medicineId;
-
+class _DetailBody extends ConsumerStatefulWidget {
+  const _DetailBody({
+    required this.data,
+    required this.initialId,
+    required this.retry,
+    super.key,
+  });
+  final ProductDetailData data;
+  final String initialId;
+  final VoidCallback retry;
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final favorites = ref.watch(favoritesProvider).value ?? const <String>{};
-    final favorite = favorites.contains(medicineId);
-    return AppBar(
-      title: const DarmaltonWordmark(height: 32),
-      actions: [
-        IconButton(
-          tooltip: favorite
-              ? 'حذف از علاقه‌مندی‌ها'
-              : 'افزودن به علاقه‌مندی‌ها',
-          onPressed: () =>
-              ref.read(favoritesProvider.notifier).toggle(medicineId),
-          icon: Icon(
-            favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            color: favorite ? DarmaltonColors.danger : null,
-          ),
-        ),
-      ],
-    );
-  }
+  ConsumerState<_DetailBody> createState() => _DetailBodyState();
 }
 
-class _MedicineDetail extends ConsumerStatefulWidget {
-  const _MedicineDetail({required this.medicine});
-
-  final Medicine medicine;
-
-  @override
-  ConsumerState<_MedicineDetail> createState() => _MedicineDetailState();
-}
-
-class _MedicineDetailState extends ConsumerState<_MedicineDetail> {
-  int _quantity = 1;
-  bool _adding = false;
-
-  Medicine get medicine => widget.medicine;
-  bool get canOrder => medicine.inStock && !medicine.prescriptionRequired;
-
+class _DetailBodyState extends ConsumerState<_DetailBody> {
+  late String selectedId;
+  int quantity = 1;
+  bool busy = false, added = false;
+  Medicine get family => widget.data.family;
+  Medicine get selected =>
+      family.variants.where((m) => m.id == selectedId).firstOrNull ??
+      family.variants.first;
   @override
   void initState() {
     super.initState();
-    Future<void>.microtask(
-      () => ref.read(recentlyViewedProvider.notifier).remember(medicine.id),
+    selectedId = widget.initialId;
+    Future.microtask(
+      () =>
+          ref.read(recentlyViewedProvider.notifier).remember(widget.initialId),
     );
   }
 
-  Future<void> _add({bool checkout = false}) async {
-    if (!canOrder) {
-      if (medicine.prescriptionRequired) {
-        context.push('/prescription?medicineId=${medicine.id}');
-      }
+  void choose(Medicine m) => setState(() {
+    selectedId = m.id;
+    quantity = 1;
+    added = false;
+  });
+  Future<void> purchase() async {
+    final item = selected;
+    if (busy ||
+        !widget.data.live ||
+        ref.read(offlineProvider) ||
+        !item.inStock) {
       return;
     }
-    setState(() => _adding = true);
+    if (item.prescriptionRequired) {
+      context.push('/prescription?medicineId=${Uri.encodeComponent(item.id)}');
+      return;
+    }
+    setState(() => busy = true);
     try {
-      await ref.read(cartProvider.notifier).add(medicine, quantity: _quantity);
+      await ref.read(cartProvider.notifier).add(item, quantity: quantity);
       if (!mounted) return;
-      if (checkout) {
-        context.push('/checkout');
-      } else {
+      setState(() => added = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          showCloseIcon: true,
+          persist: false,
+          duration: const Duration(seconds: 3),
+          content: Text(
+            DariStrings.t('محصول به سبد اضافه شد.', 'Product added to cart.'),
+          ),
+          action: SnackBarAction(
+            label: DariStrings.t('مشاهده سبد', 'View cart'),
+            onPressed: () => context.push('/cart'),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               DariStrings.t(
-                '${medicine.displayName} به سبد افزوده شد.',
-                '${medicine.displayName} was added to your cart.',
+                'افزودن ممکن نشد. قیمت و موجودی را تازه‌سازی کنید.',
+                'Could not add this item. Refresh price and availability.',
               ),
-            ),
-            action: SnackBarAction(
-              label: 'مشاهده سبد',
-              onPressed: () => context.go('/cart'),
             ),
           ),
         );
       }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
-      }
     } finally {
-      if (mounted) setState(() => _adding = false);
+      if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: _DetailAppBar(medicineId: medicine.id),
-    body: CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _ImageGallery(medicine: medicine),
-                const SizedBox(height: 20),
-                Text(
-                  medicine.displayName,
-                  textAlign: TextAlign.start,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 2),
-                LtrText(
-                  '${medicine.brandName} · ${medicine.genericName} ${medicine.strength}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyLarge?.copyWith(color: DarmaltonColors.muted),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    StatusChip(
-                      label: medicine.inStock
-                          ? DariStrings.inStock
-                          : DariStrings.unavailable,
-                      icon: medicine.inStock
-                          ? Icons.check_circle_outline
-                          : Icons.cancel_outlined,
-                      color: medicine.inStock
-                          ? DarmaltonColors.success
-                          : DarmaltonColors.danger,
+  Widget build(BuildContext context) {
+    final m = selected;
+    final live = widget.data.live && !ref.watch(offlineProvider);
+    final canPurchase = live && m.inStock && !busy;
+    final related = live
+        ? ref.watch(productRelatedProvider(m.categorySlug))
+        : null;
+    final items =
+        related?.asData?.value
+            .where((r) => r.familyKey != family.familyKey)
+            .take(8)
+            .toList() ??
+        <Medicine>[];
+    return SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: () async {
+          widget.retry();
+          await ref.read(productDetailProvider(widget.initialId).future);
+        },
+        child: ListView(
+          key: PageStorageKey('detail-${widget.initialId}'),
+          padding: EdgeInsets.zero,
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            V2ProductGallery(
+              key: ValueKey('gallery-${widget.initialId}'),
+              medicine: m,
+              family: family,
+              onBack: () =>
+                  context.canPop() ? context.pop() : context.go('/catalogue'),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -26),
+              child: Container(
+                key: const Key('detail-purchase-panel'),
+                padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFCFEFE),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(32),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x180F4550),
+                      blurRadius: 26,
+                      offset: Offset(0, -5),
                     ),
-                    if (medicine.prescriptionRequired)
-                      const StatusChip(
-                        label: 'نیاز به نسخه',
-                        icon: Icons.receipt_long_outlined,
-                        color: DarmaltonColors.warning,
-                      ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                _Facts(medicine: medicine),
-                const SizedBox(height: 18),
-                Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Text(
-                        medicine.price == null
-                            ? DariStrings.unavailable
-                            : '${medicine.price} ${DariStrings.afn}',
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(color: DarmaltonColors.teal),
+                    Center(
+                      child: Container(
+                        width: 34,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFCBD8DC),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
-                    if (medicine.inStock)
+                    const SizedBox(height: 10),
+                    LayoutBuilder(
+                      builder: (context, box) {
+                        final identity = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              m.displayName,
+                              key: const Key('detail-name'),
+                              style: V2.text(
+                                22,
+                                weight: FontWeight.w700,
+                                color: V2.ink,
+                                height: 1.25,
+                              ),
+                            ),
+                            if (m.manufacturer.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                m.manufacturer,
+                                style: V2.text(12, color: V2.muted),
+                              ),
+                            ],
+                          ],
+                        );
+                        final quantityControl = V2QuantitySelector(
+                          quantity: quantity,
+                          maximum: m.availableQuantity,
+                          onChanged: canPurchase
+                              ? (n) => setState(() {
+                                  quantity = n;
+                                  added = false;
+                                })
+                              : null,
+                        );
+                        final compactRow =
+                            box.maxWidth >= 330 &&
+                            MediaQuery.textScalerOf(context).scale(14) <= 17;
+                        if (m.prescriptionRequired) return identity;
+                        return compactRow
+                            ? Row(
+                                children: [
+                                  Expanded(child: identity),
+                                  const SizedBox(width: 12),
+                                  quantityControl,
+                                ],
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  identity,
+                                  const SizedBox(height: 10),
+                                  Align(
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: quantityControl,
+                                  ),
+                                ],
+                              );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    V2VariantSelector(
+                      family: family,
+                      selected: m,
+                      enabled: !busy,
+                      onSelected: choose,
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            live && m.price != null
+                                ? formatV2Afn(
+                                    m.price!,
+                                    DariStrings.isEnglish ? 'en' : 'fa',
+                                  )
+                                : DariStrings.t(
+                                    'قیمت زنده در دسترس نیست',
+                                    'Live price unavailable',
+                                  ),
+                            key: const Key('detail-price'),
+                            style: V2.text(
+                              24,
+                              height: 1.25,
+                              weight: FontWeight.w700,
+                              color: V2.ink,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: m.inStock
+                                ? const Color(0xFFE5F5EB)
+                                : V2.surface,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.circle,
+                                size: 7,
+                                color: m.inStock ? V2.success : V2.muted,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                m.inStock
+                                    ? DariStrings.t('موجود', 'In stock')
+                                    : DariStrings.t('ناموجود', 'Out of stock'),
+                                key: const Key('detail-stock'),
+                                style: V2.text(
+                                  12,
+                                  color: m.inStock ? V2.success : V2.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (m.prescriptionRequired) ...[
+                      const SizedBox(height: 10),
+                      const Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: V2PrescriptionBadge(),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      key: const Key('detail-purchase'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 50),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        textStyle: V2.text(14, weight: FontWeight.w700),
+                      ),
+                      onPressed: canPurchase ? purchase : null,
+                      icon: AnimatedSwitcher(
+                        duration: V2Motion.of(context, V2Motion.quick),
+                        child: busy
+                            ? const SizedBox.square(
+                                key: ValueKey('pending'),
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                m.prescriptionRequired
+                                    ? Icons.upload_file_outlined
+                                    : added
+                                    ? Icons.check
+                                    : Icons.add_shopping_cart_outlined,
+                                key: ValueKey(added),
+                                size: 20,
+                              ),
+                      ),
+                      label: Text(
+                        m.prescriptionRequired
+                            ? DariStrings.t(
+                                'ارسال نسخه برای بررسی',
+                                'Upload prescription for review',
+                              )
+                            : added
+                            ? DariStrings.t(
+                                'دوباره به سبد اضافه شود',
+                                'Add another to cart',
+                              )
+                            : DariStrings.addToCart,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -12),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    V2ProductInformation(medicine: m),
+                    if (items.isNotEmpty) ...[
+                      const SizedBox(height: 24),
                       Text(
                         DariStrings.t(
-                          '${medicine.availableQuantity} عدد موجود',
-                          '${medicine.availableQuantity} available',
+                          'محصولات بیشتر در این دسته',
+                          'More in this category',
                         ),
-                        style: const TextStyle(color: DarmaltonColors.success),
+                        style: V2.text(
+                          18,
+                          weight: FontWeight.w700,
+                          color: V2.ink,
+                        ),
                       ),
+                      const SizedBox(height: 12),
+                      V2ProductRail(items: items, live: live),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 22),
-                const _SectionHeading('توضیحات'),
-                Text(medicine.displayDescription),
-                const SizedBox(height: 18),
-                const Divider(),
-                const _SectionHeading('روش مصرف'),
-                Text(
-                  DariStrings.t(
-                    'روش مصرف باید مطابق نسخه یا راهنمای تأییدشده محصول باشد. '
-                        'برای معلومات شخصی با داکتر یا فارمسست مشوره کنید.',
-                    'Use only as prescribed or according to approved product guidance. '
-                        'Consult a doctor or pharmacist for personal medical advice.',
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.science_outlined,
-                    color: DarmaltonColors.teal,
-                  ),
-                  title: const Text('ترکیبات'),
-                  subtitle: const Text('معلومات ثبت نشده'),
-                  children: const [
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        'ترکیبات این محصول در کاتالوگ نمایشی ثبت نشده است.',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const _PharmacistNote(),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    const Text(
-                      'تعداد',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(width: 16),
-                    _QuantitySelector(
-                      quantity: _quantity,
-                      max: medicine.availableQuantity,
-                      onChanged: (value) => setState(() => _quantity = value),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-              ],
+              ),
             ),
-          ),
-        ),
-      ],
-    ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: medicine.prescriptionRequired
-          ? GradientButton(
-              label: 'ارسال نسخه برای بررسی',
-              icon: Icons.upload_file_rounded,
-              onPressed: () =>
-                  context.push('/prescription?medicineId=${medicine.id}'),
-            )
-          : Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: canOrder && !_adding
-                        ? () => _add(checkout: true)
-                        : null,
-                    icon: const Icon(Icons.bolt_rounded),
-                    label: const Text('خرید فوری'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GradientButton(
-                    label: medicine.inStock
-                        ? DariStrings.addToCart
-                        : DariStrings.unavailable,
-                    icon: Icons.shopping_cart_outlined,
-                    onPressed: canOrder ? _add : null,
-                    loading: _adding,
-                  ),
-                ),
-              ],
-            ),
-    ),
-  );
-}
-
-class _ImageGallery extends StatelessWidget {
-  const _ImageGallery({required this.medicine});
-
-  final Medicine medicine;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(DarmaltonRadius.large),
-        child: SizedBox(
-          height: 300,
-          width: double.infinity,
-          child: MedicineImage(
-            medicine: medicine,
-            padding: const EdgeInsets.all(32),
-          ),
+          ],
         ),
       ),
-      const SizedBox(height: 10),
-      SizedBox(
-        width: 86,
-        height: 70,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(DarmaltonRadius.small),
-            border: Border.all(color: DarmaltonColors.teal, width: 1.5),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(DarmaltonRadius.small - 1),
-            child: MedicineImage(
-              medicine: medicine,
-              padding: const EdgeInsets.all(8),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
+    );
+  }
 }
 
-class _Facts extends StatelessWidget {
-  const _Facts({required this.medicine});
-
-  final Medicine medicine;
-
+class _DetailError extends StatelessWidget {
+  const _DetailError({required this.error, required this.retry});
+  final Object error;
+  final VoidCallback retry;
   @override
-  Widget build(BuildContext context) => DarmaltonCard(
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-    child: Row(
+  Widget build(BuildContext context) {
+    final missing =
+        error is ApiException && (error as ApiException).statusCode == 404;
+    final offline =
+        error is ApiException && (error as ApiException).statusCode == null;
+    if (offline) return V2OfflineState(onRetry: retry);
+    return ListView(
+      padding: const EdgeInsets.all(24),
       children: [
-        Expanded(
-          child: _Fact(
-            icon: Icons.medication_outlined,
-            title: 'نوع محصول',
-            value: medicine.displayDosageForm,
-          ),
+        const SizedBox(height: 40),
+        Icon(
+          missing
+              ? Icons.inventory_2_outlined
+              : offline
+              ? Icons.wifi_off_outlined
+              : Icons.error_outline,
+          size: 36,
+          color: V2.action,
         ),
-        const SizedBox(height: 58, child: VerticalDivider()),
-        Expanded(
-          child: _Fact(
-            icon: Icons.science_outlined,
-            title: 'قدرت',
-            value: medicine.strength,
-            ltr: true,
-          ),
-        ),
-        const SizedBox(height: 58, child: VerticalDivider()),
-        Expanded(
-          child: _Fact(
-            icon: Icons.inventory_2_outlined,
-            title: 'بسته‌بندی',
-            value: medicine.packSize.isEmpty ? 'ثبت نشده' : medicine.packSize,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact({
-    required this.icon,
-    required this.title,
-    required this.value,
-    this.ltr = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
-  final bool ltr;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Icon(icon, color: DarmaltonColors.teal),
-      const SizedBox(height: 5),
-      Text(title, style: Theme.of(context).textTheme.bodySmall),
-      const SizedBox(height: 2),
-      if (ltr)
-        LtrText(
-          value,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        )
-      else
+        const SizedBox(height: 16),
         Text(
-          value,
-          maxLines: 2,
-          textAlign: TextAlign.center,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-        ),
-    ],
-  );
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-  );
-}
-
-class _PharmacistNote extends StatelessWidget {
-  const _PharmacistNote();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: DarmaltonColors.mint,
-      borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
-    ),
-    child: const Row(
-      children: [
-        CircleAvatar(
-          backgroundColor: Colors.white,
-          foregroundColor: DarmaltonColors.teal,
-          child: Icon(Icons.support_agent_rounded),
-        ),
-        SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'یادداشت فارمسست',
-                style: TextStyle(
-                  color: DarmaltonColors.teal,
-                  fontWeight: FontWeight.w700,
+          missing
+              ? DariStrings.t('این محصول پیدا نشد', 'Product not found')
+              : offline
+              ? DariStrings.t('اتصال اینترنت در دسترس نیست', 'You are offline')
+              : DariStrings.t(
+                  'دریافت محصول ممکن نشد',
+                  'Could not load this product',
                 ),
-              ),
-              Text(
-                'در صورت حساسیت، بارداری یا مصرف دوای دیگر، پیش از خرید مشوره بگیرید.',
-              ),
-            ],
+          textAlign: TextAlign.center,
+          style: V2.text(20, weight: FontWeight.w700, color: V2.ink),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          DariStrings.t(
+            'دوباره تلاش کنید یا به صفحه قبلی برگردید.',
+            'Try again or return to the previous page.',
           ),
+          textAlign: TextAlign.center,
+          style: V2.text(14),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: retry,
+          icon: const Icon(Icons.refresh),
+          label: Text(DariStrings.t('تلاش دوباره', 'Retry')),
         ),
       ],
-    ),
-  );
+    );
+  }
 }
 
-class _QuantitySelector extends StatelessWidget {
-  const _QuantitySelector({
-    required this.quantity,
-    required this.max,
-    required this.onChanged,
-  });
-
-  final int quantity;
-  final int max;
-  final ValueChanged<int> onChanged;
-
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton();
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      border: Border.all(color: DarmaltonColors.teal),
-      borderRadius: BorderRadius.circular(DarmaltonRadius.small),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          onPressed: quantity > 1 ? () => onChanged(quantity - 1) : null,
-          icon: const Icon(Icons.remove_rounded),
-        ),
-        SizedBox(
-          width: 32,
-          child: Text(
-            '$quantity',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ),
-        IconButton(
-          onPressed: quantity < max ? () => onChanged(quantity + 1) : null,
-          icon: const Icon(Icons.add_rounded),
-        ),
-      ],
+  Widget build(BuildContext context) => Semantics(
+    label: DariStrings.t('در حال دریافت محصول', 'Loading product'),
+    liveRegion: true,
+    child: ExcludeSemantics(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const AspectRatio(aspectRatio: 1.34, child: V2Shimmer()),
+          const SizedBox(height: 20),
+          for (final width in [1.0, .6, .8, .7])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: FractionallySizedBox(
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: width,
+                child: const V2Shimmer(height: 22),
+              ),
+            ),
+          const LinearProgressIndicator(minHeight: 2),
+        ],
+      ),
     ),
   );
 }

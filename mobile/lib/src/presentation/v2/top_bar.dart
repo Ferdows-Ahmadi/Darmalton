@@ -29,8 +29,13 @@ class V2Wordmark extends StatelessWidget {
 
 /// Physical geometry is deliberately LTR; copy retains the ambient locale.
 class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
-  const V2CustomerTopBar({this.back = false, super.key});
+  const V2CustomerTopBar({
+    this.back = false,
+    this.homeSearchProgress,
+    super.key,
+  });
   final bool back;
+  final double? homeSearchProgress;
   @override
   Size get preferredSize => Size.fromHeight(back ? 104 : 64);
   @override
@@ -44,6 +49,91 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
                   ?.where((n) => !n.isRead)
                   .length ??
               0;
+    if (homeSearchProgress != null) {
+      final opacity = ((homeSearchProgress! - .8) / .2).clamp(0.0, 1.0);
+      final active = homeSearchProgress! >= .8;
+      return AppBar(
+        automaticallyImplyLeading: false,
+        toolbarHeight: 52,
+        titleSpacing: 0,
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        title: SizedBox(
+          height: 52,
+          child: Stack(
+            children: [
+              const Center(child: V2Wordmark(key: Key('home-wordmark'))),
+              Positioned(
+                left: 8,
+                top: 0,
+                child: IconButton(
+                  key: const Key('account-menu-button'),
+                  style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
+                  tooltip: DariStrings.t('حساب کاربری', 'Account'),
+                  onPressed: () => context.push('/profile'),
+                  icon: const CircleAvatar(
+                    radius: 18,
+                    backgroundColor: V2.surface,
+                    child: Icon(Icons.person_outline_rounded, color: V2.ink),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                top: 0,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    children: [
+                      ExcludeSemantics(
+                        excluding: !active,
+                        child: IgnorePointer(
+                          ignoring: !active,
+                          child: Opacity(
+                            opacity: opacity,
+                            child: Transform.scale(
+                              scale: .92 + opacity * .08,
+                              child: IconButton(
+                                key: const Key('collapsed-home-search'),
+                                style: IconButton.styleFrom(
+                                  fixedSize: const Size(48, 52),
+                                ),
+                                tooltip: DariStrings.t('جستجو', 'Search'),
+                                onPressed: () => context.push('/search'),
+                                icon: const Icon(
+                                  Icons.search_rounded,
+                                  size: 25,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('notification-button'),
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size(52, 52),
+                        ),
+                        tooltip: DariStrings.t('اعلان‌ها', 'Notifications'),
+                        onPressed: () => context.push('/notifications'),
+                        icon: Badge(
+                          isLabelVisible: unread > 0,
+                          label: Text('$unread'),
+                          child: const Icon(
+                            Icons.notifications_none_outlined,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return AppBar(
       automaticallyImplyLeading: false,
       toolbarHeight: 64,
@@ -117,7 +207,7 @@ class V2SearchEntry extends StatelessWidget {
       shape: const WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: V2.cardRadius),
       ),
-      constraints: const BoxConstraints(minHeight: 48),
+      constraints: const BoxConstraints(minHeight: 44, maxHeight: 44),
       leading: const Icon(Icons.search, color: V2.action),
       hintText: DariStrings.t(
         'جستجوی دوا، محصولات صحی، برند…',

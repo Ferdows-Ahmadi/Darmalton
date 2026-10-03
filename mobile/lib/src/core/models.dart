@@ -254,6 +254,10 @@ class Medicine {
     required this.prescriptionRequired,
     required this.availableQuantity,
     required this.price,
+    this.sku = '',
+    this.categorySlug = '',
+    this.storageInstructions = '',
+    this.imageUrls = const [],
     this.familyCode = '',
     this.familyVariants = const [],
   });
@@ -286,6 +290,14 @@ class Medicine {
     prescriptionRequired: json['prescription_required'] as bool? ?? false,
     availableQuantity: json['available_quantity'] as int? ?? 0,
     price: json['price'] as String?,
+    sku: json['sku'] as String? ?? '',
+    categorySlug:
+        (json['category'] as Map<String, dynamic>?)?['slug'] as String? ?? '',
+    storageInstructions: json['storage_instructions'] as String? ?? '',
+    imageUrls: (json['images'] as List? ?? const [])
+        .map((image) => (image as Map)['image_url'] as String? ?? '')
+        .where((url) => url.isNotEmpty)
+        .toList(growable: false),
     familyCode: json['family_code'] as String? ?? '',
     familyVariants: (json['family_variants'] as List? ?? const [])
         .map((v) => Medicine.fromJson(Map<String, dynamic>.from(v as Map)))
@@ -300,7 +312,11 @@ class Medicine {
     'strength': strength,
     'dosage_form': {'name': dosageForm, 'name_dari': dosageFormDari},
     'pack_size': packSize,
-    'category': {'name': categoryName, 'name_dari': categoryNameDari},
+    'category': {
+      'name': categoryName,
+      'name_dari': categoryNameDari,
+      'slug': categorySlug,
+    },
     'manufacturer': {'name': manufacturer},
     'description': description,
     'description_dari': descriptionDari,
@@ -308,6 +324,9 @@ class Medicine {
     'prescription_required': prescriptionRequired,
     'available_quantity': availableQuantity,
     'price': price,
+    'sku': sku,
+    'storage_instructions': storageInstructions,
+    'images': imageUrls.map((url) => {'image_url': url}).toList(),
     'family_code': familyCode,
     'family_variants': familyVariants.map((v) => v.toJson()).toList(),
   };
@@ -338,6 +357,10 @@ class Medicine {
   final bool prescriptionRequired;
   final int availableQuantity;
   final String? price;
+  final String sku;
+  final String categorySlug;
+  final String storageInstructions;
+  final List<String> imageUrls;
   final String familyCode;
   final List<Medicine> familyVariants;
   List<Medicine> get variants =>

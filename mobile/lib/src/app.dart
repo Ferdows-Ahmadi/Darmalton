@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'presentation/v2/theme.dart';
+import 'presentation/v2/hero_carousel.dart' show homeCarouselRouteObserver;
 import 'core/auth_gate.dart';
 import 'core/app_settings.dart';
 import 'core/models.dart';
@@ -33,6 +34,7 @@ import 'features/settings/settings_screen.dart';
 final routerProvider = Provider<GoRouter>(
   (ref) => GoRouter(
     initialLocation: '/splash',
+    observers: [homeCarouselRouteObserver],
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(
