@@ -1,375 +1,320 @@
-import 'package:flutter/material.dart' hide Text;
+import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/design_system.dart';
-import '../../core/feature_flags.dart';
-import '../../core/localized_text.dart';
+import '../../core/api_client.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
-import '../../core/widgets.dart';
+import '../../core/widgets.dart'
+    show MainScaffold, CustomerDestination, AsyncMessage;
+import '../../presentation/v2/motion.dart';
 import '../../presentation/v2/top_bar.dart';
+import 'cart_components.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cart = ref.watch(cartProvider);
+    // Keep the scroll view alive through refreshes, quantities and removals.
+    final phase = ref.watch(
+      cartProvider.select(
+        (value) => (
+          value.hasValue,
+          value.isLoading,
+          value.hasError,
+          value.error?.toString(),
+        ),
+      ),
+    );
     return MainScaffold(
       destination: CustomerDestination.cart,
-      hasUsableContent: cart.value?.items.isNotEmpty ?? false,
+      animateCartBadge: true,
+      hasUsableContent: phase.$1,
       onOfflineRetry: ref.read(cartProvider.notifier).refresh,
       child: Scaffold(
-        appBar: const V2CustomerTopBar(),
-        body: cart.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => AsyncMessage(
-            message: '$error',
-            onRetry: ref.read(cartProvider.notifier).refresh,
-          ),
-          data: (value) => value.items.isEmpty
-              ? EmptyMessage(
-                  'سبد خرید شما خالی است',
-                  'محصول مورد نیازتان را پیدا کنید و به سبد بیفزایید.',
-                  icon: Icons.shopping_cart_outlined,
-                  actionLabel: 'مشاهده محصولات',
-                  onAction: () => context.go('/catalogue'),
-                )
-              : _FilledCart(cart: value),
-        ),
+        appBar: const V2CustomerTopBar(homeSearchProgress: 1),
+        body: phase.$1
+            ? const _CartBody()
+            : phase.$3
+            ? AsyncMessage(
+                message:
+                    phase.$4 ??
+                    DariStrings.t(
+                      'سبد بارگیری نشد.',
+                      'Could not load your cart.',
+                    ),
+                onRetry: ref.read(cartProvider.notifier).refresh,
+              )
+            : const Center(child: CircularProgressIndicator()),
       ),
     );
   }
 }
 
-class _FilledCart extends ConsumerWidget {
-  const _FilledCart({required this.cart});
+class _CartBody extends ConsumerStatefulWidget {
+  const _CartBody();
+  @override
+  ConsumerState<_CartBody> createState() => _CartBodyState();
+}
 
-  final Cart cart;
+class _CartBodyState extends ConsumerState<_CartBody> {
+  final listKey = GlobalKey<SliverAnimatedListState>();
+  final busy = ValueNotifier<bool>(false);
+  late final List<String> ids;
+  late Map<String, CartItem> snapshots;
+  late bool settledEmpty;
+  Timer? emptyTimer;
 
-  Future<void> _mutate(
-    BuildContext context,
-    Future<void> Function() mutation,
-  ) async {
-    try {
-      await mutation();
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
-      }
+  @override
+  void initState() {
+    super.initState();
+    final items = ref.read(cartProvider).requireValue.items;
+    ids = items.map((item) => item.id).toList();
+    snapshots = {for (final item in items) item.id: item};
+    settledEmpty = items.isEmpty;
+    ref.listenManual(cartProvider, (_, next) {
+      if (next.value != null) sync(next.value!.items);
+    });
+  }
+
+  void sync(List<CartItem> items) {
+    emptyTimer?.cancel();
+    final duration = V2Motion.of(context, const Duration(milliseconds: 240));
+    final nextIds = items.map((item) => item.id).toSet();
+    for (var index = ids.length - 1; index >= 0; index--) {
+      if (nextIds.contains(ids[index])) continue;
+      final removed = snapshots[ids.removeAt(index)]!;
+      listKey.currentState?.removeItem(
+        index,
+        (context, animation) => SizeTransition(
+          sizeFactor: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: FadeTransition(
+            opacity: animation,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CartLineCard(item: removed, enabled: false),
+            ),
+          ),
+        ),
+        duration: duration,
+      );
+    }
+    snapshots = {for (final item in items) item.id: item};
+    for (var index = 0; index < items.length; index++) {
+      if (ids.contains(items[index].id)) continue;
+      ids.insert(index, items[index].id);
+      listKey.currentState?.insertItem(index, duration: duration);
+    }
+    if (items.isNotEmpty && settledEmpty) setState(() => settledEmpty = false);
+    if (items.isEmpty && !settledEmpty) {
+      // Only empty-state presentation waits; totals/badge already reflect state.
+      emptyTimer = Timer(duration, () {
+        if (mounted) setState(() => settledEmpty = true);
+      });
     }
   }
 
-  Future<void> _confirmRemove(
-    BuildContext context,
-    WidgetRef ref,
-    CartItem item,
-  ) async {
-    final remove = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('حذف از سبد خرید؟'),
-        content: Text(
-          DariStrings.t(
-            '${item.medicine.displayName} از سبد حذف شود؟',
-            'Remove ${item.medicine.displayName} from the cart?',
+  @override
+  void dispose() {
+    emptyTimer?.cancel();
+    busy.dispose();
+    super.dispose();
+  }
+
+  Future<void> mutate(Future<void> Function() operation) async {
+    if (busy.value) return;
+    busy.value = true;
+    try {
+      await operation();
+      if (!mounted) return;
+      // refresh() reports load failures through AsyncValue rather than throwing.
+      final error = ref.read(cartProvider).error;
+      if (error != null) throw error;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is ApiException
+                  ? error.message
+                  : DariStrings.t(
+                      'تغییر سبد انجام نشد. دوباره کوشش کنید.',
+                      'Could not update your cart. Please try again.',
+                    ),
+            ),
           ),
+        );
+      }
+    } finally {
+      if (mounted) busy.value = false;
+    }
+  }
+
+  Future<bool> confirm({CartItem? item}) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            item == null
+                ? DariStrings.t('پاک کردن همه محصولات؟', 'Clear all items?')
+                : DariStrings.t('حذف از سبد خرید؟', 'Remove from cart?'),
+          ),
+          content: Text(
+            item == null
+                ? DariStrings.t(
+                    'همه محصولات از سبد خرید حذف می‌شوند.',
+                    'All items will be removed from your cart.',
+                  )
+                : DariStrings.t(
+                    '${item.medicine.displayName} از سبد حذف شود؟',
+                    'Remove ${item.medicine.displayName} from the cart?',
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(DariStrings.t('خیر', 'Cancel')),
+            ),
+            FilledButton(
+              key: const ValueKey('confirm-cart-remove'),
+              style: FilledButton.styleFrom(
+                backgroundColor: CartColors.destructive,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                item == null
+                    ? DariStrings.t('پاک کردن همه', 'Clear all')
+                    : DariStrings.t('حذف', 'Remove'),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('خیر'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('حذف'),
-          ),
-        ],
-      ),
-    );
-    if (remove != true || !context.mounted) return;
-    await _mutate(
-      context,
-      () => ref.read(cartProvider.notifier).remove(item.id),
-    );
+      ) ??
+      false;
+
+  Future<void> remove(CartItem item) async {
+    if (busy.value || !await confirm(item: item) || !mounted) return;
+    await mutate(() => ref.read(cartProvider.notifier).remove(item.id));
+  }
+
+  Future<void> clear() async {
+    if (busy.value || !await confirm() || !mounted) return;
+    await mutate(() async {
+      final current = List<CartItem>.of(
+        ref.read(cartProvider).requireValue.items,
+      );
+      for (final item in current) {
+        if (!mounted) break;
+        // Reuse exact-item persistence. Stop on failure; never hide unremoved rows.
+        await ref.read(cartProvider.notifier).remove(item.id);
+        final error = ref.read(cartProvider).error;
+        if (error != null) throw error;
+      }
+    });
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-    children: [
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.shopping_bag_outlined, color: DarmaltonColors.teal),
-          const SizedBox(width: 8),
-          Text(
-            DariStrings.t(
-              '${cart.items.length} قلم محصول در سبد شما',
-              '${cart.items.length} item(s) in your cart',
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      ...cart.items.map(
-        (item) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: _CartItemCard(
-            item: item,
-            onDecrease: item.quantity <= 1
-                ? null
-                : () => _mutate(
-                    context,
-                    () => ref
-                        .read(cartProvider.notifier)
-                        .updateQuantity(item, item.quantity - 1),
-                  ),
-            onIncrease: item.quantity >= item.availableQuantity
-                ? null
-                : () => _mutate(
-                    context,
-                    () => ref
-                        .read(cartProvider.notifier)
-                        .updateQuantity(item, item.quantity + 1),
-                  ),
-            onRemove: () => _confirmRemove(context, ref, item),
-          ),
-        ),
-      ),
-      if (FeatureFlags.promotionCodes) ...[
-        const SizedBox(height: 2),
-        TextField(
-          decoration: InputDecoration(
-            labelText: DariStrings.translate('کد تخفیف'),
-            prefixIcon: const Icon(Icons.local_offer_outlined),
-          ),
-        ),
-      ],
-      const SizedBox(height: 16),
-      _OrderSummary(cart: cart),
-      const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: DarmaltonColors.mint,
-          borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.local_shipping_outlined, color: DarmaltonColors.teal),
-            SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'زمان تحویل پس از تأیید سفارش مشخص می‌شود',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  Text(
-                    'موجودی و قیمت نهایی در مرحله پرداخت دوباره بررسی می‌شود.',
-                  ),
-                ],
+  Widget build(BuildContext context) => settledEmpty
+      ? CartEmptyState(onDiscover: () => context.go('/catalogue'))
+      : CustomScrollView(
+          key: const PageStorageKey('cart-scroll'),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: CartTitle(busy: busy, onClear: clear),
               ),
             ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 16),
-      GradientButton(
-        label: 'ادامه به پرداخت',
-        icon: Icons.lock_outline_rounded,
-        onPressed: () => context.push('/checkout'),
-      ),
-    ],
-  );
-}
-
-class _CartItemCard extends StatelessWidget {
-  const _CartItemCard({
-    required this.item,
-    required this.onDecrease,
-    required this.onIncrease,
-    required this.onRemove,
-  });
-
-  final CartItem item;
-  final VoidCallback? onDecrease;
-  final VoidCallback? onIncrease;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) => DarmaltonCard(
-    padding: const EdgeInsets.all(12),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 96,
-          height: 120,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(DarmaltonRadius.small),
-            child: MedicineImage(
-              medicine: item.medicine,
-              padding: const EdgeInsets.all(8),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.medicine.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 2),
-              LtrText(
-                '${item.medicine.genericName} · ${item.medicine.strength}',
-                maxLines: 1,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                item.lineTotal == null
-                    ? DariStrings.unavailable
-                    : '${item.lineTotal} ${DariStrings.afn}',
-                style: const TextStyle(
-                  color: DarmaltonColors.teal,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _SmallQuantityButton(
-                    icon: Icons.add_rounded,
-                    onPressed: onIncrease,
-                  ),
-                  SizedBox(
-                    width: 38,
-                    child: Text(
-                      '${item.quantity}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverAnimatedList(
+                key: listKey,
+                initialItemCount: ids.length,
+                itemBuilder: (context, index, animation) => SizeTransition(
+                  sizeFactor: animation,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _LiveCartLine(
+                      key: ValueKey(ids[index]),
+                      id: ids[index],
+                      busy: busy,
+                      onRemove: remove,
+                      onQuantity: (item, quantity) => mutate(
+                        () => ref
+                            .read(cartProvider.notifier)
+                            .updateQuantity(item, quantity),
+                      ),
                     ),
                   ),
-                  _SmallQuantityButton(
-                    icon: Icons.remove_rounded,
-                    onPressed: onDecrease,
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'حذف',
-                    onPressed: onRemove,
-                    color: DarmaltonColors.danger,
-                    icon: const Icon(Icons.delete_outline_rounded),
-                  ),
-                ],
+                ),
               ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _SmallQuantityButton extends StatelessWidget {
-  const _SmallQuantityButton({required this.icon, required this.onPressed});
-
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => IconButton.outlined(
-    visualDensity: VisualDensity.compact,
-    constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-    onPressed: onPressed,
-    icon: Icon(icon, size: 18),
-  );
-}
-
-class _OrderSummary extends StatelessWidget {
-  const _OrderSummary({required this.cart});
-
-  final Cart cart;
-
-  @override
-  Widget build(BuildContext context) => DarmaltonCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.receipt_long_outlined,
-              color: DarmaltonColors.teal,
             ),
-            const SizedBox(width: 8),
-            Text('خلاصه سفارش', style: Theme.of(context).textTheme.titleLarge),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+              sliver: SliverToBoxAdapter(child: CartFooter(busy: busy)),
+            ),
           ],
-        ),
-        const SizedBox(height: 14),
-        _SummaryLine(
-          label: 'جمع محصولات',
-          value: '${cart.subtotal} ${DariStrings.afn}',
-        ),
-        const _SummaryLine(label: 'هزینه ارسال', value: 'در مرحله پرداخت'),
-        const _SummaryLine(label: 'تخفیف', value: '۰ افغانی'),
-        const Divider(height: 28),
-        _SummaryLine(
-          label: 'مبلغ فعلی',
-          value: '${cart.subtotal} ${DariStrings.afn}',
-          strong: true,
-        ),
-      ],
-    ),
-  );
+        );
 }
 
-class _SummaryLine extends StatelessWidget {
-  const _SummaryLine({
-    required this.label,
-    required this.value,
-    this.strong = false,
+class _LiveCartLine extends ConsumerWidget {
+  const _LiveCartLine({
+    required this.id,
+    required this.busy,
+    required this.onRemove,
+    required this.onQuantity,
+    super.key,
   });
+  final String id;
+  final ValueNotifier<bool> busy;
+  final void Function(CartItem) onRemove;
+  final void Function(CartItem, int) onQuantity;
 
-  final String label;
-  final String value;
-  final bool strong;
+  CartItem? find(Cart? cart) {
+    for (final item in cart?.items ?? <CartItem>[]) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(fontWeight: strong ? FontWeight.w700 : null),
-          ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            color: strong ? DarmaltonColors.teal : DarmaltonColors.muted,
-            fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
-            fontSize: strong ? 18 : 14,
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(
+      cartProvider.select((value) {
+        final i = find(value.value);
+        final m = i?.medicine;
+        // Structural selection avoids rebuilding unchanged refreshed row instances.
+        return (
+          i?.quantity,
+          i?.lineTotal,
+          i?.unitPrice,
+          i?.availableQuantity,
+          m?.id,
+          m?.imageUrl,
+          m?.brandName,
+          m?.brandNameDari,
+          m?.strength,
+          m?.dosageForm,
+          m?.dosageFormDari,
+          m?.packSize,
+          m?.prescriptionRequired,
+        );
+      }),
+    );
+    final item = find(ref.read(cartProvider).value);
+    if (item == null) return const SizedBox.shrink();
+    return CartLineCard(
+      item: item,
+      busy: busy,
+      onRemove: () => onRemove(item),
+      onDecrease: item.quantity <= 1
+          ? null
+          : () => onQuantity(item, item.quantity - 1),
+      onIncrease: item.quantity >= item.availableQuantity
+          ? null
+          : () => onQuantity(item, item.quantity + 1),
+    );
+  }
 }

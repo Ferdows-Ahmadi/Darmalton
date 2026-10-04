@@ -119,6 +119,7 @@ class MainScaffold extends ConsumerStatefulWidget {
     this.onOfflineRetry,
     this.hasUsableContent = true,
     this.showBottomNavigation = true,
+    this.animateCartBadge = false,
     super.key,
   });
 
@@ -128,6 +129,7 @@ class MainScaffold extends ConsumerStatefulWidget {
   final VoidCallback? onOfflineRetry;
   final bool hasUsableContent;
   final bool showBottomNavigation;
+  final bool animateCartBadge;
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -182,13 +184,8 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
             ? V2Navigation(
                 destination: widget.destination,
                 languageCode: languageCode,
-                cartCount:
-                    ref
-                        .watch(cartProvider)
-                        .value
-                        ?.items
-                        .fold<int>(0, (total, item) => total + item.quantity) ??
-                    0,
+                animateCartBadge: widget.animateCartBadge,
+                cartCount: ref.watch(cartProvider).value?.items.length ?? 0,
               )
             : null,
       ),
