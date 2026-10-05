@@ -178,13 +178,22 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
           ? PreferredSize(
               preferredSize: const Size.fromHeight(40),
               child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: () => context.canPop()
-                      ? context.pop()
-                      : context.go('/catalogue'),
-                  icon: const BackButtonIcon(),
-                  label: Text(DariStrings.t('بازگشت', 'Back')),
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  key: const Key('listing-back'),
+                  tooltip: DariStrings.t('بازگشت', 'Back'),
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(48, 40),
+                    padding: EdgeInsets.zero,
+                  ),
+                  onPressed: () {
+                    if (context.canPop()) context.pop();
+                  },
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    textDirection: TextDirection.ltr,
+                    size: 21,
+                  ),
                 ),
               ),
             )
