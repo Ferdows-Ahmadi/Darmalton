@@ -1,0 +1,259 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/providers.dart';
+import '../../core/models.dart';
+import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
+import '../../presentation/v2/tokens.dart';
+import '../../presentation/v2/motion.dart';
+import '../../core/design_system.dart' show DarmaltonColors;
+import '../cart/cart_components.dart' show CartColors;
+import 'address_components.dart';
+import 'address_copy.dart';
+import 'address_selector.dart';
+
+class AddressesScreen extends ConsumerStatefulWidget {
+  const AddressesScreen({this.selectForCheckout = false, super.key});
+  final bool selectForCheckout;
+  @override
+  ConsumerState<AddressesScreen> createState() => _AddressesScreenState();
+}
+
+class _AddressesScreenState extends ConsumerState<AddressesScreen> {
+  final busy = ValueNotifier<String?>(null);
+  @override
+  void dispose() {
+    busy.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open(Address address) async {
+    if (!widget.selectForCheckout) {
+      context.push('/addresses/${address.id}/edit');
+      return;
+    }
+    busy.value = address.id;
+    try {
+      await selectDeliveryAddress(ref, address);
+      if (!mounted) return;
+      final duration = V2Motion.of(context, const Duration(milliseconds: 180));
+      await Future<void>.delayed(duration);
+      if (!mounted) return;
+      if (context.canPop()) {
+        context.pop(address.id);
+      } else {
+        // Authentication may restore this exact intent without a route below it.
+        context.go('/checkout');
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      if (mounted) busy.value = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = AddressCopy.of(context);
+    final addresses = ref.watch(addressesProvider);
+    final offline = ref.watch(offlineProvider);
+    final intent = widget.selectForCheckout ? 'select' : 'manage';
+    final add = SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        key: const Key('address-add'),
+        onPressed: offline
+            ? null
+            : () => context.push('/addresses/new?intent=$intent'),
+        style: FilledButton.styleFrom(
+          backgroundColor: V2.action,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 54),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        icon: const Icon(Icons.add_rounded, size: 24),
+        label: Text(
+          copy.add,
+          style: V2.text(16, color: Colors.white, weight: FontWeight.w600),
+        ),
+      ),
+    );
+    return MainScaffold(
+      showBottomNavigation: !widget.selectForCheckout,
+      destination: widget.selectForCheckout
+          ? CustomerDestination.cart
+          : CustomerDestination.account,
+      child: Scaffold(
+        appBar: const AddressHeader(),
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          top: false,
+          child: RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(addressesProvider);
+              await ref.read(addressesProvider.future);
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          copy.title,
+                          style: V2.text(
+                            28,
+                            color: V2.ink,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          copy.subtitle,
+                          style: V2.text(15, color: V2.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (offline)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    sliver: SliverToBoxAdapter(
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: DarmaltonColors.mint,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(copy.offline, style: V2.text(13)),
+                      ),
+                    ),
+                  ),
+                ...addresses.when(
+                  loading: () => [
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  ],
+                  error: (_, _) => [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              offline
+                                  ? Icons.wifi_off_outlined
+                                  : Icons.error_outline,
+                              color: offline
+                                  ? V2.muted
+                                  : CartColors.destructive,
+                              size: 34,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              copy.failure,
+                              style: V2.text(16, color: V2.ink),
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: () =>
+                                  ref.invalidate(addressesProvider),
+                              child: Text(copy.retry),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  data: (items) => items.isEmpty
+                      ? [
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                24,
+                                20,
+                                32,
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const CircleAvatar(
+                                    radius: 30,
+                                    backgroundColor: DarmaltonColors.mint,
+                                    child: Icon(
+                                      Icons.location_on_outlined,
+                                      color: V2.action,
+                                      size: 30,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    copy.emptyTitle,
+                                    style: V2.text(
+                                      20,
+                                      color: V2.ink,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    copy.emptyBody,
+                                    textAlign: TextAlign.center,
+                                    style: V2.text(14, color: V2.muted),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  add,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ]
+                      : [
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            sliver: SliverList.builder(
+                              itemCount: items.length,
+                              itemBuilder: (context, index) => Padding(
+                                key: ValueKey(items[index].id),
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: SavedAddressCard(
+                                  address: items[index],
+                                  selecting: widget.selectForCheckout,
+                                  busy: busy,
+                                  onTap: offline && !widget.selectForCheckout
+                                      ? null
+                                      : () => _open(items[index]),
+                                ),
+                              ),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                            sliver: SliverToBoxAdapter(child: add),
+                          ),
+                        ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

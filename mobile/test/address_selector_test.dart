@@ -4,6 +4,7 @@ import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() {
   const defaultAddress = Address(
@@ -95,6 +96,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
+            locale: const Locale('fa'),
+            supportedLocales: const [Locale('fa')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             home: Consumer(
               builder: (context, ref, _) => Scaffold(
                 body: FilledButton(
@@ -115,7 +119,7 @@ void main() {
       expect(find.text('آدرس دقیق'), findsOneWidget);
       expect(find.text('نشانی نزدیک'), findsOneWidget);
       expect(find.text('راهنمای تحویل'), findsOneWidget);
-      expect(find.text('موقعیت فعلی'), findsOneWidget);
+      expect(find.text('استفاده از موقعیت فعلی'), findsOneWidget);
       expect(find.text('انتخاب روی نقشه'), findsOneWidget);
 
       await tester.ensureVisible(find.text('انتخاب روی نقشه'));
@@ -126,7 +130,7 @@ void main() {
       expect(find.text('انتخاب موقعیت روی نقشه'), findsOneWidget);
       expect(find.text('استفاده از این موقعیت'), findsOneWidget);
 
-      await tester.tap(find.text('لغو').last);
+      await tester.tap(find.byKey(const Key('address-back')));
       await tester.pumpAndSettle();
 
       expect(find.text('انتخاب موقعیت روی نقشه'), findsNothing);

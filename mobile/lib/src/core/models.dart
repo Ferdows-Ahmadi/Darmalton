@@ -464,6 +464,7 @@ class Address {
     required this.landmark,
     required this.deliveryInstructions,
     required this.isDefault,
+    this.countryCode = '',
     this.latitude,
     this.longitude,
   });
@@ -480,6 +481,7 @@ class Address {
     landmark: json['landmark'] as String? ?? '',
     deliveryInstructions: json['delivery_instructions'] as String? ?? '',
     isDefault: json['is_default'] as bool? ?? false,
+    countryCode: json['country_code'] as String? ?? '',
     latitude: double.tryParse('${json['latitude'] ?? ''}'),
     longitude: double.tryParse('${json['longitude'] ?? ''}'),
   );
@@ -495,6 +497,7 @@ class Address {
   final String landmark;
   final String deliveryInstructions;
   final bool isDefault;
+  final String countryCode;
   final double? latitude;
   final double? longitude;
 
@@ -510,6 +513,7 @@ class Address {
     'landmark': landmark,
     'delivery_instructions': deliveryInstructions,
     'is_default': isDefault,
+    'country_code': countryCode,
     'latitude': latitude,
     'longitude': longitude,
   };

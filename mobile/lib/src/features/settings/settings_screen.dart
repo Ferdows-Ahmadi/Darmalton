@@ -118,7 +118,7 @@ class SettingsScreen extends ConsumerWidget {
                       title: const Text('آدرس‌ها'),
                       subtitle: const Text('انتخاب، افزودن و ویرایش'),
                       trailing: const Icon(Icons.chevron_left_rounded),
-                      onTap: () => showAddressSelector(context, ref),
+                      onTap: () => showAddressSelector(context, ref, selectForCheckout: false),
                     ),
                     const Divider(height: 1),
                     ListTile(

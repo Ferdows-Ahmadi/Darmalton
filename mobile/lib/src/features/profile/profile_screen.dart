@@ -89,7 +89,7 @@ class ProfileScreen extends ConsumerWidget {
                       _ProfileRow(
                         icon: Icons.location_on_outlined,
                         label: 'آدرس‌های من',
-                        onTap: () => showAddressSelector(context, ref),
+                        onTap: () => showAddressSelector(context, ref, selectForCheckout: false),
                       ),
                       _ProfileRow(
                         icon: Icons.receipt_long_outlined,

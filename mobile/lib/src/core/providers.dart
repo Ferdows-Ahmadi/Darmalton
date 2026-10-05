@@ -759,12 +759,23 @@ final addressesProvider = StreamProvider<List<Address>>((ref) async* {
   final cached = await cache.readAddresses(user.id);
   if (cached.isNotEmpty) yield cached;
   try {
-    final response = await ref
-        .read(apiClientProvider)
-        .get<Map<String, dynamic>>('/addresses/');
-    final fresh = (response.data!['results'] as List<dynamic>)
-        .map((item) => Address.fromJson(item as Map<String, dynamic>))
-        .toList();
+    final fresh = <Address>[];
+    var page = 1;
+    while (true) {
+      final response = await ref
+          .read(apiClientProvider)
+          .get<Map<String, dynamic>>(
+            '/addresses/',
+            query: page == 1 ? null : {'page': page},
+          );
+      fresh.addAll(
+        (response.data!['results'] as List<dynamic>).map(
+          (item) => Address.fromJson(item as Map<String, dynamic>),
+        ),
+      );
+      if (response.data!['next'] == null) break;
+      page++;
+    }
     await cache.writeAddresses(user.id, fresh);
     final selectedId = await cache.readSelectedAddressId(user.id);
     final selectedStillExists = fresh.any((item) => item.id == selectedId);

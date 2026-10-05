@@ -14,6 +14,9 @@ import 'core/widgets.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/auth/splash_screen.dart';
+import 'features/addresses/addresses_screen.dart';
+import 'features/addresses/address_selector.dart';
+import 'features/addresses/address_edit_route.dart';
 import 'features/cart/cart_screen.dart';
 import 'features/catalog/categories_screen.dart';
 import 'features/catalog/favorites_screen.dart';
@@ -64,6 +67,31 @@ final routerProvider = Provider<GoRouter>(
       ),
       GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
       GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
+      GoRoute(
+        path: '/addresses',
+        builder: (_, state) => ProtectedRoute(
+          destination: state.uri.toString(),
+          child: AddressesScreen(
+            selectForCheckout: state.uri.queryParameters['intent'] == 'select',
+          ),
+        ),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (_, state) => ProtectedRoute(
+              destination: state.uri.toString(),
+              child: const AddressEditorScreen(),
+            ),
+          ),
+          GoRoute(
+            path: ':id/edit',
+            builder: (_, state) => ProtectedRoute(
+              destination: state.uri.toString(),
+              child: AddressEditRoute(addressId: state.pathParameters['id']!),
+            ),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/search',
         // MainScaffold owns system Back and its root fallback. A second
