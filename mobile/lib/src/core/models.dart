@@ -416,6 +416,7 @@ class CartItem {
     required this.availableQuantity,
     required this.unitPrice,
     required this.lineTotal,
+    this.prescriptionId,
   });
 
   factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
@@ -425,6 +426,7 @@ class CartItem {
     availableQuantity: json['available_quantity'] as int? ?? 0,
     unitPrice: json['unit_price'] as String?,
     lineTotal: json['line_total'] as String?,
+    prescriptionId: json['prescription'] as String?,
   );
 
   final String id;
@@ -433,6 +435,7 @@ class CartItem {
   final int availableQuantity;
   final String? unitPrice;
   final String? lineTotal;
+  final String? prescriptionId;
 }
 
 class Cart {

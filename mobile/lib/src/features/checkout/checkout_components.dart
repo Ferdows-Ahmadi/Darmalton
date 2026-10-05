@@ -1,0 +1,555 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import '../../core/design_system.dart' show DarmaltonColors;
+import '../../core/models.dart';
+import '../../presentation/v2/money.dart';
+import '../../presentation/v2/motion.dart';
+import '../../presentation/v2/tokens.dart';
+import '../addresses/address_components.dart' show addressIcon;
+import '../addresses/address_copy.dart';
+import '../cart/cart_components.dart' show CartColors, cartMetadata, cartCount;
+import 'checkout_copy.dart';
+
+class CheckoutPanel extends StatelessWidget {
+  const CheckoutPanel({required this.child, super.key});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: V2.line),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: child,
+  );
+}
+
+class CheckoutAction extends StatelessWidget {
+  const CheckoutAction({
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+  final String label;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onPressed,
+    style: TextButton.styleFrom(
+      padding: const EdgeInsetsDirectional.only(start: 8),
+      minimumSize: const Size(48, 44),
+      foregroundColor: V2.action,
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: V2.text(12, color: V2.action)),
+        const SizedBox(width: 3),
+        Icon(
+          Directionality.of(context) == TextDirection.rtl
+              ? Icons.chevron_left_rounded
+              : Icons.chevron_right_rounded,
+          textDirection: TextDirection.ltr,
+          size: 20,
+        ),
+      ],
+    ),
+  );
+}
+
+class CheckoutAddress extends StatelessWidget {
+  const CheckoutAddress({
+    required this.address,
+    required this.onChange,
+    required this.authenticated,
+    super.key,
+  });
+  final Address? address;
+  final VoidCallback? onChange;
+  final bool authenticated;
+  @override
+  Widget build(BuildContext context) {
+    final copy = CheckoutCopy.of(context);
+    final aliases = AddressCopy.of(context);
+    final record = address;
+    return CheckoutPanel(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            margin: const EdgeInsets.only(top: 4),
+            decoration: const BoxDecoration(
+              color: DarmaltonColors.mint,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              addressIcon(record?.label ?? ''),
+              color: V2.action,
+              size: 25,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        copy.address,
+                        style: V2.text(
+                          14,
+                          weight: FontWeight.w700,
+                          color: V2.ink,
+                        ),
+                      ),
+                    ),
+                    CheckoutAction(
+                      key: const Key('checkout-change-address'),
+                      label: !authenticated
+                          ? copy.signIn
+                          : record == null
+                          ? copy.addAddress
+                          : copy.change,
+                      onPressed: onChange,
+                    ),
+                  ],
+                ),
+                AnimatedSwitcher(
+                  duration: V2Motion.of(
+                    context,
+                    const Duration(milliseconds: 180),
+                  ),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: AlignmentDirectional.topStart,
+                    children: [...previous, ?current],
+                  ),
+                  child: record == null
+                      ? Text(
+                          authenticated ? copy.missingAddress : copy.identity,
+                          key: ValueKey(authenticated),
+                          style: V2.text(12, color: V2.muted),
+                        )
+                      : Column(
+                          key: ValueKey(record.id),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              aliases.label(record.label),
+                              style: V2.text(
+                                12,
+                                color: V2.ink,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              record.streetAddress,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: V2.text(12, color: V2.muted),
+                            ),
+                            Text(
+                              [
+                                record.city,
+                                record.province == record.city
+                                    ? ''
+                                    : record.province,
+                                aliases.country(record.countryCode),
+                              ].where((value) => value.isNotEmpty).join(', '),
+                              style: V2.text(12, color: V2.muted),
+                            ),
+                            if (record.isDefault)
+                              Container(
+                                key: const Key('checkout-default'),
+                                margin: const EdgeInsets.only(top: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: DarmaltonColors.mintStrong,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  aliases.defaultLabel,
+                                  style: V2.text(
+                                    11,
+                                    color: V2.success,
+                                    weight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CheckoutItem extends StatelessWidget {
+  const CheckoutItem({required this.item, super.key});
+  final CartItem item;
+  @override
+  Widget build(BuildContext context) {
+    final medicine = item.medicine;
+    final copy = CheckoutCopy.of(context);
+    final metadata = [
+      medicine.strength,
+      medicine.displayDosageForm,
+      medicine.packSize,
+    ].where((s) => s.trim().isNotEmpty).map(cartMetadata).join(' · ');
+    return Padding(
+      key: ValueKey('checkout-item-${item.id}'),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 54,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: CartColors.imageSurface,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: medicine.imageUrl.isEmpty
+                ? const Icon(
+                    Icons.image_not_supported_outlined,
+                    size: 18,
+                    color: V2.muted,
+                  )
+                : CachedNetworkImage(
+                    key: ValueKey(medicine.imageUrl),
+                    imageUrl: medicine.imageUrl,
+                    fit: BoxFit.contain,
+                    memCacheWidth: 160,
+                    memCacheHeight: 180,
+                    placeholder: (_, _) => const SizedBox.shrink(),
+                    errorWidget: (_, _, _) => const Icon(
+                      Icons.image_not_supported_outlined,
+                      size: 18,
+                      color: V2.muted,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  medicine.displayName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: V2.text(13, color: V2.ink, height: 1.3),
+                ),
+                if (metadata.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      metadata,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: V2.text(11, color: V2.muted, height: 1.3),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${cartCount(item.quantity)} ×',
+                textDirection: TextDirection.ltr,
+                style: V2.text(11, color: V2.muted),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                item.lineTotal == null
+                    ? '—'
+                    : formatV2Afn(item.lineTotal!, copy.language),
+                style: V2.text(13, weight: FontWeight.w600, color: V2.ink),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CheckoutPrescription extends StatelessWidget {
+  const CheckoutPrescription({
+    required this.valid,
+    required this.loading,
+    required this.failed,
+    required this.onPressed,
+    super.key,
+  });
+  final bool valid, loading, failed;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) {
+    final copy = CheckoutCopy.of(context);
+    final color = valid ? V2.success : CartColors.prescription;
+    return Material(
+      color: valid
+          ? DarmaltonColors.mintStrong
+          : CartColors.prescriptionSurface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        key: const Key('checkout-prescription'),
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(
+                valid ? Icons.task_alt_rounded : Icons.description_outlined,
+                color: color,
+                size: 25,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      valid ? copy.rxReady : copy.rxTitle,
+                      style: V2.text(13, color: color, weight: FontWeight.w600),
+                    ),
+                    Text(
+                      loading
+                          ? copy.rxChecking
+                          : failed
+                          ? copy.rxUnavailable
+                          : valid
+                          ? copy.rxReadyBody
+                          : copy.rxBody,
+                      style: V2.text(12, color: color),
+                    ),
+                  ],
+                ),
+              ),
+              if (loading)
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: color,
+                  ),
+                )
+              else
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left_rounded
+                      : Icons.chevron_right_rounded,
+                  color: color,
+                  textDirection: TextDirection.ltr,
+                  size: 20,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class CheckoutPayment extends StatelessWidget {
+  const CheckoutPayment({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final copy = CheckoutCopy.of(context);
+    return CheckoutPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            copy.payment,
+            style: V2.text(16, color: V2.ink, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: CartColors.aqua,
+              border: Border.all(color: V2.brand.withValues(alpha: .5)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Semantics(
+              selected: true,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.payments_outlined,
+                    size: 24,
+                    color: V2.action,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          copy.cod,
+                          style: V2.text(
+                            14,
+                            weight: FontWeight.w700,
+                            color: V2.ink,
+                          ),
+                        ),
+                        Text(copy.codBody, style: V2.text(12, color: V2.muted)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.radio_button_checked,
+                    size: 22,
+                    color: V2.action,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CheckoutSummary extends StatelessWidget {
+  const CheckoutSummary({required this.cart, super.key});
+  final Cart cart;
+  @override
+  Widget build(BuildContext context) {
+    final copy = CheckoutCopy.of(context);
+    final amount = formatV2Afn(cart.subtotal, copy.language);
+    return CheckoutPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            copy.summary,
+            style: V2.text(16, color: V2.ink, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          _Amount(
+            label: copy.subtotal(cartCount(cart.items.length)),
+            value: amount,
+          ),
+          _Amount(label: copy.fee, value: '—'),
+          const Divider(height: 16, color: V2.line),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: CartColors.totalSurface,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: AnimatedSwitcher(
+              duration: V2Motion.of(context, const Duration(milliseconds: 200)),
+              child: _Amount(
+                key: ValueKey(amount),
+                label: copy.currentTotal,
+                value: amount,
+                strong: true,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            copy.finalAmount,
+            style: V2.text(10, color: V2.muted, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Amount extends StatelessWidget {
+  const _Amount({
+    required this.label,
+    required this.value,
+    this.strong = false,
+    super.key,
+  });
+  final String label, value;
+  final bool strong;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: V2.text(
+              strong ? 16 : 13,
+              color: strong ? V2.ink : V2.muted,
+              weight: strong ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: V2.text(
+            strong ? 17 : 13,
+            color: V2.ink,
+            weight: strong ? FontWeight.w700 : FontWeight.w400,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class CheckoutMessage extends StatelessWidget {
+  const CheckoutMessage({
+    required this.message,
+    this.error = false,
+    this.action,
+    super.key,
+  });
+  final String message;
+  final bool error;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: error ? CartColors.destructiveSurface : CartColors.information,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      children: [
+        Icon(
+          error ? Icons.error_outline : Icons.info_outline,
+          color: error ? CartColors.destructive : V2.muted,
+          size: 20,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            style: V2.text(12, color: error ? CartColors.destructive : V2.body),
+          ),
+        ),
+        ?action,
+      ],
+    ),
+  );
+}

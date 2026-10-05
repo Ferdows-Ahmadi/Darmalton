@@ -118,10 +118,7 @@ final routerProvider = Provider<GoRouter>(
         path: '/checkout',
         builder: (_, _) => const FallbackBackScope(
           fallbackPath: '/cart',
-          child: ProtectedRoute(
-            destination: '/checkout',
-            child: CheckoutScreen(),
-          ),
+          child: CheckoutScreen(),
         ),
       ),
       GoRoute(
