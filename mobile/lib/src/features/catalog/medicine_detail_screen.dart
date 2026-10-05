@@ -456,7 +456,7 @@ class _DetailError extends StatelessWidget {
               ? Icons.wifi_off_outlined
               : Icons.error_outline,
           size: 36,
-          color: V2.action,
+          color: missing ? V2.action : const Color(0xFFA95050),
         ),
         const SizedBox(height: 16),
         Text(

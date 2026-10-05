@@ -34,7 +34,7 @@ class V2PrescriptionBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
     decoration: BoxDecoration(
-      color: const Color(0xFFF1ECF8),
+      color: const Color(0xFFF9EAD9),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text.rich(
@@ -45,7 +45,7 @@ class V2PrescriptionBadge extends StatelessWidget {
             child: Icon(
               Icons.description_outlined,
               size: 13,
-              color: Color(0xFF675084),
+              color: Color(0xFF87551F),
             ),
           ),
           TextSpan(
@@ -53,7 +53,7 @@ class V2PrescriptionBadge extends StatelessWidget {
           ),
         ],
       ),
-      style: V2.text(11, color: const Color(0xFF675084), height: 1.3),
+      style: V2.text(11, color: const Color(0xFF87551F), height: 1.3),
     ),
   );
 }

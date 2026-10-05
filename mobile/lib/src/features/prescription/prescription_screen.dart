@@ -471,6 +471,9 @@ class _UploadCard extends StatelessWidget {
               Expanded(
                 child: TextButton.icon(
                   onPressed: submitting ? null : onRemove,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFA95050),
+                  ),
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('حذف'),
                 ),
@@ -558,6 +561,18 @@ class _PrescriptionCard extends StatelessWidget {
       'EXPIRED',
       'CANCELLED',
     }.contains(prescription.status);
+    final (statusColor, statusSurface) = switch (prescription.status) {
+      'APPROVED' => (const Color(0xFF247446), const Color(0xFFE5F5EB)),
+      'CLARIFICATION_REQUESTED' || 'EXPIRED' => (
+        const Color(0xFF87551F),
+        const Color(0xFFF9EAD9),
+      ),
+      'CANCELLED' || 'REJECTED' => (
+        const Color(0xFFA95050),
+        const Color(0xFFF8EEEE),
+      ),
+      _ => (const Color(0xFF465A60), const Color(0xFFEEF6F7)),
+    };
     return DarmaltonCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -582,11 +597,8 @@ class _PrescriptionCard extends StatelessWidget {
                     : prescription.status == 'APPROVED'
                     ? Icons.check_circle_outline
                     : Icons.schedule_outlined,
-                color: warning
-                    ? DarmaltonColors.danger
-                    : prescription.status == 'APPROVED'
-                    ? DarmaltonColors.success
-                    : DarmaltonColors.teal,
+                color: statusColor,
+                backgroundColor: statusSurface,
               ),
             ],
           ),

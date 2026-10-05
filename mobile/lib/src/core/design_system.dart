@@ -323,18 +323,20 @@ class StatusChip extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.color,
+    this.backgroundColor,
     super.key,
   });
 
   final String label;
   final IconData icon;
   final Color color;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.10),
+      color: backgroundColor ?? color.withValues(alpha: 0.10),
       borderRadius: BorderRadius.circular(99),
     ),
     child: Row(

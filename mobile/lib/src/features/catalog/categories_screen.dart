@@ -158,6 +158,9 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                           icon: offline
                               ? Icons.wifi_off_outlined
                               : Icons.cloud_off_outlined,
+                          iconColor: offline
+                              ? V2.muted
+                              : const Color(0xFFA95050),
                           title: offline
                               ? t(
                                   'اتصال اینترنت در دسترس نیست',
@@ -370,6 +373,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   );
   Widget _state({
     required IconData icon,
+    Color iconColor = V2.action,
     required String title,
     required String body,
     required String action,
@@ -379,7 +383,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 36, color: V2.action),
+        Icon(icon, size: 36, color: iconColor),
         const SizedBox(height: 16),
         Text(
           title,
