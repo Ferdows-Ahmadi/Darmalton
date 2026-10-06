@@ -1,259 +1,340 @@
-import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/design_system.dart';
-import '../../core/localized_text.dart';
+import '../../core/api_client.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
-import '../../core/strings.dart';
-import '../../core/widgets.dart';
-
-enum _OrderGroup { active, completed, cancelled }
+import '../../presentation/v2/tokens.dart';
+import '../../presentation/v2/motion.dart';
+import '../cart/cart_components.dart' show CartColors;
+import 'order_tracking_components.dart' show TrackingHeader;
+import 'order_tracking_state.dart';
+import 'order_history_components.dart';
+import 'order_history_copy.dart';
+import 'order_history_provider.dart';
 
 class OrderHistoryScreen extends ConsumerStatefulWidget {
   const OrderHistoryScreen({super.key});
-
   @override
   ConsumerState<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
 }
 
 class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
-  _OrderGroup _group = _OrderGroup.active;
-
-  List<Order> _filter(List<Order> orders) => orders.where((order) {
-    switch (_group) {
-      case _OrderGroup.active:
-        return !{'DELIVERED', 'CANCELLED', 'REJECTED'}.contains(order.status);
-      case _OrderGroup.completed:
-        return order.status == 'DELIVERED';
-      case _OrderGroup.cancelled:
-        return {'CANCELLED', 'REJECTED'}.contains(order.status);
+  HistoryFilter filter = HistoryFilter.all;
+  String? loadedOwner;
+  List<Order>? loaded;
+  void back() => context.canPop() ? context.pop() : context.go('/profile');
+  Future<void> refresh() async {
+    try {
+      ref.invalidate(orderHistoryProvider);
+      await ref.read(orderHistoryProvider.future);
+    } catch (_) {
+      /* Inline retry state. */
     }
-  }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final orders = ref.watch(ordersProvider);
-    return MainScaffold(
-      destination: CustomerDestination.account,
+    final auth = ref.watch(authProvider);
+    final owner = auth.isLoading || auth.hasError ? null : auth.value?.id;
+    if (owner != loadedOwner) {
+      loaded = null;
+      loadedOwner = owner;
+    }
+    final history = ref.watch(orderHistoryProvider);
+    // A refresh can retain only this owner's last complete response in memory.
+    if (!history.isLoading && !history.hasError && owner != null) {
+      loaded = history.value;
+    }
+    final items = loaded;
+    final copy = HistoryCopy.of(context);
+    final error = history.error;
+    final offline = error is ApiException && error.statusCode == null;
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) back();
+      },
       child: Scaffold(
-        appBar: AppBar(title: Text(DariStrings.orders)),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-              child: SegmentedButton<_OrderGroup>(
-                expandedInsets: EdgeInsets.zero,
-                segments: const [
-                  ButtonSegment(
-                    value: _OrderGroup.active,
-                    label: Text('جاری'),
-                    icon: Icon(Icons.local_shipping_outlined),
-                  ),
-                  ButtonSegment(
-                    value: _OrderGroup.completed,
-                    label: Text('تکمیل‌شده'),
-                    icon: Icon(Icons.check_circle_outline),
-                  ),
-                  ButtonSegment(
-                    value: _OrderGroup.cancelled,
-                    label: Text('لغوشده'),
-                    icon: Icon(Icons.cancel_outlined),
-                  ),
-                ],
-                selected: {_group},
-                onSelectionChanged: (value) =>
-                    setState(() => _group = value.first),
-              ),
-            ),
-            Expanded(
-              child: orders.when(
-                loading: () => ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemBuilder: (_, _) => const SkeletonBox(height: 252),
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemCount: 4,
-                ),
-                error: (error, _) => AsyncMessage(
-                  message: '$error',
-                  onRetry: () => ref.invalidate(ordersProvider),
-                ),
-                data: (items) {
-                  final filtered = _filter(items);
-                  if (filtered.isEmpty) {
-                    return EmptyMessage(
-                      _group == _OrderGroup.active
-                          ? 'سفارش جاری ندارید'
-                          : _group == _OrderGroup.completed
-                          ? 'سفارش تکمیل‌شده ندارید'
-                          : 'سفارش لغوشده ندارید',
-                      'سفارش‌های مرتبط با این وضعیت در اینجا نمایش داده می‌شود.',
-                      icon: Icons.receipt_long_outlined,
-                      actionLabel: _group == _OrderGroup.active
-                          ? 'مشاهده محصولات'
-                          : null,
-                      onAction: () => context.go('/catalogue'),
-                    );
-                  }
-                  return RefreshIndicator(
-                    onRefresh: () => ref.refresh(ordersProvider.future),
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 12),
-                      itemBuilder: (_, index) =>
-                          _OrderCard(order: filtered[index]),
+        backgroundColor: Colors.white,
+        appBar: TrackingHeader(back: back),
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            copy.title,
+                            style: V2.text(
+                              23,
+                              color: V2.ink,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: copy.refresh,
+                          onPressed: history.isLoading ? null : refresh,
+                          icon: const Icon(
+                            Icons.refresh_rounded,
+                            color: V2.action,
+                            size: 20,
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                },
+                    Text(copy.subtitle, style: V2.text(12.5, color: V2.muted)),
+                    if (items != null && items.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: V2.surface,
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final value in HistoryFilter.values)
+                              Expanded(
+                                child: Semantics(
+                                  selected: value == filter,
+                                  button: true,
+                                  child: InkWell(
+                                    key: ValueKey(
+                                      'history-filter-${value.name}',
+                                    ),
+                                    borderRadius: BorderRadius.circular(7),
+                                    onTap: () => setState(() => filter = value),
+                                    child: AnimatedContainer(
+                                      duration: V2Motion.of(
+                                        context,
+                                        const Duration(milliseconds: 200),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                        horizontal: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: value == filter
+                                            ? CartColors.aqua
+                                            : V2.surface,
+                                        borderRadius: BorderRadius.circular(7),
+                                      ),
+                                      child: Text(
+                                        '${copy.filter(value)}${value == HistoryFilter.active ? ' (${copy.count(historyFilter(items, value).length)})' : ''}',
+                                        maxLines: 2,
+                                        textAlign: TextAlign.center,
+                                        style: V2.text(
+                                          10.5,
+                                          color: value == filter
+                                              ? V2.action
+                                              : V2.muted,
+                                          weight: value == filter
+                                              ? FontWeight.w700
+                                              : FontWeight.w400,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              if (history.isLoading && items != null)
+                const LinearProgressIndicator(minHeight: 2),
+              if (error != null && items != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 5,
+                  ),
+                  child: Text(
+                    copy.refreshFailed,
+                    style: V2.text(11, color: V2.muted),
+                  ),
+                ),
+              Expanded(
+                child: items == null
+                    ? history.isLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : message(
+                              copy,
+                              offline ? copy.offline : copy.failed,
+                              '',
+                              icon: offline
+                                  ? Icons.cloud_off_outlined
+                                  : Icons.error_outline,
+                              color: offline
+                                  ? V2.muted
+                                  : CartColors.destructive,
+                              action: copy.retry,
+                              onAction: refresh,
+                            )
+                    : items.isEmpty
+                    ? message(
+                        copy,
+                        copy.empty,
+                        copy.emptyBody,
+                        action: copy.shopping,
+                        onAction: () => context.go('/catalogue'),
+                      )
+                    : AnimatedSwitcher(
+                        duration: V2Motion.of(
+                          context,
+                          const Duration(milliseconds: 200),
+                        ),
+                        child: list(items, copy, owner!),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
-}
 
-class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order});
-
-  final Order order;
-
-  @override
-  Widget build(BuildContext context) {
-    final active = !{
-      'DELIVERED',
-      'CANCELLED',
-      'REJECTED',
-    }.contains(order.status);
-    final color = order.status == 'DELIVERED'
-        ? DarmaltonColors.success
-        : {'CANCELLED', 'REJECTED'}.contains(order.status)
-        ? DarmaltonColors.danger
-        : DarmaltonColors.teal;
-
-    return DarmaltonCard(
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LtrText(
-                      order.orderNumber,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_today_outlined,
-                          size: 16,
-                          color: DarmaltonColors.muted,
+  Widget list(List<Order> orders, HistoryCopy copy, String owner) {
+    final selected = historyFilter(orders, filter);
+    final groups = filter == HistoryFilter.all
+        ? [
+            (
+              copy.active,
+              selected.where((o) => trackingActive(o.status)).toList(),
+            ),
+            (
+              copy.past,
+              selected.where((o) => !trackingActive(o.status)).toList(),
+            ),
+          ]
+        : [
+            (
+              filter == HistoryFilter.active
+                  ? copy.active
+                  : copy.filter(filter),
+              selected,
+            ),
+          ];
+    final rows = <Object>[];
+    for (final (heading, items) in groups) {
+      if (items.isNotEmpty) {
+        rows.add('$heading (${copy.count(items.length)})');
+        rows.addAll(items);
+      }
+    }
+    return RefreshIndicator(
+      key: ValueKey('$owner-${filter.name}'),
+      onRefresh: refresh,
+      child: rows.isEmpty
+          ? LayoutBuilder(
+              builder: (_, constraints) => SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: SizedBox(
+                  height: constraints.maxHeight,
+                  child: message(copy, copy.filterEmpty, copy.filterEmptyBody),
+                ),
+              ),
+            )
+          : ListView.builder(
+              key: PageStorageKey('$owner-${filter.name}'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(18, 2, 18, 18),
+              itemCount: rows.length,
+              itemBuilder: (_, index) {
+                final row = rows[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: row is String
+                      ? Text(
+                          row,
+                          style: V2.text(
+                            14,
+                            color: V2.ink,
+                            weight: FontWeight.w700,
+                          ),
+                        )
+                      : HistoryCard(
+                          key: ValueKey((row as Order).id),
+                          order: row,
+                          open: () async {
+                            await context.push('/orders/${row.id}');
+                            if (mounted) await refresh();
+                          },
                         ),
-                        const SizedBox(width: 5),
-                        LtrText(
-                          _date(order.placedAt),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              StatusChip(
-                label: DariStrings.statusLabel(order.status),
-                icon: active
-                    ? Icons.local_shipping_outlined
-                    : order.status == 'DELIVERED'
-                    ? Icons.check_circle_outline
-                    : Icons.cancel_outlined,
-                color: color,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Container(
-                width: 92,
-                height: 78,
-                decoration: BoxDecoration(
-                  color: DarmaltonColors.mint,
-                  borderRadius: BorderRadius.circular(DarmaltonRadius.small),
-                ),
-                child: const Icon(
-                  Icons.medication_outlined,
-                  size: 44,
-                  color: DarmaltonColors.teal,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DariStrings.t(
-                        '${order.items.fold<int>(0, (sum, item) => sum + item.quantity)} محصول',
-                        '${order.items.fold<int>(0, (sum, item) => sum + item.quantity)} item(s)',
-                      ),
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 5),
-                    const Text('مبلغ کل'),
-                    Text(
-                      '${order.grandTotal} ${DariStrings.afn}',
-                      style: const TextStyle(
-                        color: DarmaltonColors.teal,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 20,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/orders/${order.id}'),
-                  icon: const Icon(Icons.info_outline_rounded),
-                  label: const Text('جزئیات'),
-                ),
-              ),
-              if (active) ...[
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => context.push('/orders/${order.id}'),
-                    icon: const Icon(Icons.location_on_outlined),
-                    label: const Text('پیگیری'),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
+                );
+              },
+            ),
     );
   }
-}
 
-String _date(DateTime value) {
-  final date = value.toLocal();
-  return '${date.year.toString().padLeft(4, '0')}/'
-      '${date.month.toString().padLeft(2, '0')}/'
-      '${date.day.toString().padLeft(2, '0')}';
+  Widget message(
+    HistoryCopy copy,
+    String title,
+    String body, {
+    IconData icon = Icons.inventory_2_outlined,
+    Color color = V2.action,
+    String? action,
+    VoidCallback? onAction,
+  }) => Center(
+    child: SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 60),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 88,
+              height: 88,
+              decoration: const BoxDecoration(
+                color: V2.surface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 46, color: color),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: V2.text(19, color: V2.ink, weight: FontWeight.w700),
+            ),
+            if (body.isNotEmpty) ...[
+              const SizedBox(height: 7),
+              Text(
+                body,
+                textAlign: TextAlign.center,
+                style: V2.text(12.5, color: V2.muted),
+              ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onAction,
+                  icon: Icon(
+                    action == copy.shopping
+                        ? Icons.shopping_bag_outlined
+                        : Icons.refresh_rounded,
+                    size: 20,
+                  ),
+                  label: Text(action),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }
