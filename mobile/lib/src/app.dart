@@ -27,6 +27,7 @@ import 'features/catalog/health_article_screen.dart';
 import 'features/checkout/checkout_screen.dart';
 import 'features/orders/order_detail_screen.dart';
 import 'features/orders/order_history_screen.dart';
+import 'features/orders/order_confirmation_screen.dart';
 import 'features/notifications/notifications_screen.dart';
 import 'features/prescription/prescription_screen.dart';
 import 'features/profile/profile_screen.dart';
@@ -142,6 +143,21 @@ final routerProvider = Provider<GoRouter>(
         builder: (_, _) => const ProtectedRoute(
           destination: '/orders',
           child: OrderHistoryScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/orders/:id/confirmation',
+        redirect: (_, state) =>
+            createdOrderForConfirmation(
+                  state.extra,
+                  state.pathParameters['id']!,
+                ) ==
+                null
+            ? '/orders/${state.pathParameters['id']}'
+            : null,
+        builder: (_, state) => ProtectedRoute(
+          destination: '/orders/${state.pathParameters['id']}',
+          child: OrderConfirmationScreen(order: state.extra! as Order),
         ),
       ),
       GoRoute(

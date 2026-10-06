@@ -135,7 +135,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final order = Order.fromJson(response.data!);
       ref.invalidate(ordersProvider);
       ref.invalidate(cartProvider);
-      if (mounted) context.go('/orders/${order.id}');
+      if (mounted) context.go('/orders/${order.id}/confirmation', extra: order);
     } on ApiException catch (error) {
       if (error.statusCode == 401) {
         await ref.read(authProvider.notifier).sessionExpired();

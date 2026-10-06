@@ -194,6 +194,12 @@ GoRouter router() => GoRouter(
       ),
     ),
     GoRoute(
+      path: '/orders/:id/confirmation',
+      builder: (_, state) => Scaffold(
+        body: Text('Created order receipt ${(state.extra! as Order).id}'),
+      ),
+    ),
+    GoRoute(
       path: '/orders/:id',
       builder: (_, state) => Scaffold(
         body: Text('Existing order screen ${state.pathParameters['id']}'),
@@ -402,7 +408,8 @@ void main() {
       await confirm(tester);
       expect(api.posts.single.$1, '/orders/');
       expect(api.posts.single.$2, {'address_id': 'b'});
-      expect(find.text('Existing order screen mock-order'), findsOneWidget);
+      expect(find.text('Created order receipt mock-order'), findsOneWidget);
+      expect(route.canPop(), false);
     },
   );
   testWidgets(

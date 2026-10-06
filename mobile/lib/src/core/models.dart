@@ -549,6 +549,7 @@ class OrderItem {
     required this.quantity,
     required this.unitPrice,
     required this.lineTotal,
+    this.medicineId,
   });
 
   factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
@@ -559,6 +560,7 @@ class OrderItem {
     quantity: json['quantity'] as int,
     unitPrice: json['unit_price'] as String,
     lineTotal: json['line_total'] as String,
+    medicineId: json['medicine_id'] as String?,
   );
 
   final String id;
@@ -568,6 +570,7 @@ class OrderItem {
   final int quantity;
   final String unitPrice;
   final String lineTotal;
+  final String? medicineId;
 }
 
 class Order {
@@ -586,6 +589,8 @@ class Order {
     required this.items,
     required this.placedAt,
     required this.statusHistory,
+    this.prescriptionId,
+    this.prescriptionStatusSnapshot = '',
   });
 
   factory Order.fromJson(Map<String, dynamic> json) => Order(
@@ -611,6 +616,9 @@ class Order {
     statusHistory: (json['status_history'] as List<dynamic>? ?? [])
         .map((item) => OrderStatus.fromJson(item as Map<String, dynamic>))
         .toList(),
+    prescriptionId: json['prescription_id'] as String?,
+    prescriptionStatusSnapshot:
+        json['prescription_status_snapshot'] as String? ?? '',
   );
 
   final String id;
@@ -627,6 +635,8 @@ class Order {
   final List<OrderItem> items;
   final DateTime placedAt;
   final List<OrderStatus> statusHistory;
+  final String? prescriptionId;
+  final String prescriptionStatusSnapshot;
 }
 
 String readableStatus(String status) => status
