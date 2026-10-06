@@ -6,6 +6,7 @@ import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/features/cart/cart_components.dart';
 import 'package:darmalton_pharmacy/src/features/orders/order_confirmation_screen.dart';
 import 'package:darmalton_pharmacy/src/features/orders/order_confirmation_components.dart';
+import 'package:darmalton_pharmacy/src/features/orders/order_tracking_refresh.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/navigation.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/tokens.dart';
@@ -51,6 +52,7 @@ Widget harness(
     authProvider.overrideWith(support.DemoAuth.new),
     cartProvider.overrideWith(support.EmptyCart.new),
     orderProvider.overrideWith((_, _) async => confirmationFixture()),
+    trackingOrderProvider.overrideWith((_, _) async => confirmationFixture()),
     notificationsProvider.overrideWith((_) async => []),
     appSettingsProvider.overrideWith(() => support.Settings(language)),
     medicineProvider.overrideWith(

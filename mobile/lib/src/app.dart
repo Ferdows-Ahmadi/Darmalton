@@ -26,6 +26,7 @@ import 'features/catalog/search_results_screen.dart';
 import 'features/catalog/health_article_screen.dart';
 import 'features/checkout/checkout_screen.dart';
 import 'features/orders/order_detail_screen.dart';
+import 'features/orders/order_tracking_refresh.dart' show trackingRouteObserver;
 import 'features/orders/order_history_screen.dart';
 import 'features/orders/order_confirmation_screen.dart';
 import 'features/notifications/notifications_screen.dart';
@@ -38,7 +39,7 @@ import 'features/settings/settings_screen.dart';
 final routerProvider = Provider<GoRouter>(
   (ref) => GoRouter(
     initialLocation: '/splash',
-    observers: [homeCarouselRouteObserver],
+    observers: [homeCarouselRouteObserver, trackingRouteObserver],
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(
