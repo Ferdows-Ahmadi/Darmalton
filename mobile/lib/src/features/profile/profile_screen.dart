@@ -1,290 +1,315 @@
-import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/design_system.dart';
-import '../../core/localized_text.dart';
-import '../../core/models.dart';
+import '../../core/app_settings.dart';
 import '../../core/providers.dart';
-import '../../core/phone_number.dart';
-import '../../core/strings.dart';
-import '../../core/widgets.dart';
-import '../addresses/address_selector.dart';
+import '../../presentation/v2/motion.dart';
+import '../../presentation/v2/tokens.dart';
+import '../cart/cart_components.dart' show CartColors;
+import '../settings/settings_screen.dart';
+import 'account_components.dart';
+import 'account_copy.dart';
+import 'account_data.dart';
 
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
+  @override
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
 
-  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  bool signingOut = false;
+  String? savedOwner;
+  bool logoutFailed = false;
+
+  void back() => context.canPop() ? context.pop() : context.go('/catalogue');
+
+  Future<void> open(String route) async {
+    final owner = ref.read(authProvider).value?.id;
+    setState(() => savedOwner = null);
+    final result = await context.push<bool>(route);
+    if (!mounted) return;
+    if (route == '/notifications') ref.invalidate(accountUnreadCountProvider);
+    if (route == '/settings/profile' &&
+        result == true &&
+        owner != null &&
+        ref.read(authProvider).value?.id == owner) {
+      setState(() => savedOwner = owner);
+    }
+  }
+
+  Future<void> logout() async {
+    final copy = AccountCopy.of(context);
+    final owner = ref.read(authProvider).value?.id;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('خروج از حساب'),
-        content: const Text('می‌خواهید از حساب کاربری خود خارج شوید؟'),
+        title: Text(copy.signOut),
+        content: Text(copy.confirmSignOut),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('انصراف'),
+            child: Text(copy.cancel),
           ),
-          FilledButton(
+          TextButton(
+            key: const Key('account-confirm-signout'),
+            style: TextButton.styleFrom(
+              foregroundColor: CartColors.destructive,
+            ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('خروج'),
+            child: Text(copy.signOut),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
-    await ref.read(authProvider.notifier).logout();
-    if (context.mounted) context.go('/catalogue');
+    if (!mounted ||
+        confirmed != true ||
+        owner == null ||
+        ref.read(authProvider).value?.id != owner) {
+      return;
+    }
+    setState(() {
+      signingOut = true;
+      logoutFailed = false;
+      savedOwner = null;
+    });
+    try {
+      await ref.read(authProvider.notifier).logout();
+    } catch (_) {
+      if (mounted) setState(() => logoutFailed = true);
+    } finally {
+      if (mounted) setState(() => signingOut = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
-    final orders = ref.watch(ordersProvider);
-
-    return MainScaffold(
-      destination: CustomerDestination.account,
+    final copy = AccountCopy.of(context);
+    final settings = ref.watch(appSettingsProvider);
+    final version = ref.watch(accountVersionProvider);
+    final unread = ref.watch(accountUnreadCountProvider);
+    final user = auth.isLoading || auth.hasError ? null : auth.value;
+    final language = settings.value?.languageCode ?? copy.language;
+    AccountRow row(
+      String key,
+      IconData icon,
+      String title,
+      String body,
+      String route, {
+      int? count,
+    }) => AccountRow(
+      key: Key(key),
+      icon: icon,
+      title: title,
+      subtitle: body,
+      count: count,
+      open: () => open(route),
+    );
+    return PopScope(
+      canPop: !signingOut && context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !signingOut) back();
+      },
       child: Scaffold(
-        appBar: AppBar(title: Text(DariStrings.profile)),
-        body: auth.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => AsyncMessage(
-            message: '$error',
-            onRetry: () => ref.invalidate(authProvider),
-          ),
-          data: (user) => user == null
-              ? EmptyMessage(
-                  'از حساب خارج شده‌اید',
-                  'برای مشاهده حساب کاربری دوباره وارد شوید.',
-                  icon: Icons.person_off_outlined,
-                  actionLabel: 'ورود',
-                  onAction: () => context.go('/login'),
-                )
-              : RefreshIndicator(
-                  onRefresh: () async {
-                    ref.invalidate(authProvider);
-                    ref.invalidate(ordersProvider);
-                    ref.invalidate(addressesProvider);
-                  },
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        backgroundColor: Colors.white,
+        appBar: AccountHeader(back: back, enabled: !signingOut),
+        body: SafeArea(
+          top: false,
+          child: auth.isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : auth.hasError
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      _ProfileRow(
-                        icon: Icons.settings_outlined,
-                        label: DariStrings.t('تنظیمات', 'Settings'),
-                        onTap: () => context.push('/settings'),
-                      ),
-                      _ProfileRow(
-                        icon: Icons.receipt_long_outlined,
-                        label: DariStrings.t('سفارش‌های من', 'My orders'),
-                        onTap: () => context.push('/orders'),
-                      ),
-                      _ProfileHeader(
-                        user: user,
-                        onEdit: () => context.push('/settings/profile'),
-                      ),
-                      const SizedBox(height: 14),
-                      _AccountStats(orders: orders),
-                      const SizedBox(height: 14),
-                      _ProfileRow(
-                        icon: Icons.location_on_outlined,
-                        label: 'آدرس‌های من',
-                        onTap: () => showAddressSelector(context, ref, selectForCheckout: false),
-                      ),
-                      _ProfileRow(
-                        icon: Icons.receipt_long_outlined,
-                        label: 'نسخه‌های من',
-                        onTap: () => context.push('/prescription'),
-                      ),
-                      _ProfileRow(
-                        icon: Icons.support_agent_rounded,
-                        label: 'مرکز کمک',
-                        onTap: () => context.push('/settings/help'),
-                      ),
-                      _ProfileRow(
-                        icon: Icons.info_outline_rounded,
-                        label: 'درباره درملتون',
-                        onTap: () => showAboutDialog(
-                          context: context,
-                          applicationName: DariStrings.appName,
-                          applicationVersion: '1.0.0',
-                          children: const [
-                            Text(
-                              'فروشگاه آنلاین دوا با قیمت و موجودی کنترل‌شده توسط سرور.',
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      _ProfileRow(
-                        icon: Icons.logout_rounded,
-                        label: 'خروج',
-                        danger: true,
-                        onTap: () => _logout(context, ref),
+                      Text(copy.loadFailed, style: V2.text(13)),
+                      TextButton(
+                        onPressed: () => ref.invalidate(authProvider),
+                        child: Text(copy.retry),
                       ),
                     ],
                   ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+                  children: [
+                    Text(
+                      user == null ? copy.guestTitle : copy.title,
+                      style: V2.text(
+                        23,
+                        color: V2.ink,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    if (user != null)
+                      Text(
+                        copy.subtitle,
+                        style: V2.text(12.5, color: V2.muted),
+                      ),
+                    const SizedBox(height: 20),
+                    if (user != null)
+                      AccountSummary(
+                        user: user,
+                        open: () => open('/settings/profile'),
+                      )
+                    else
+                      const AccountGuest(),
+                    AnimatedSize(
+                      duration: V2Motion.of(
+                        context,
+                        const Duration(milliseconds: 180),
+                      ),
+                      child: savedOwner != null && savedOwner == user?.id
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                copy.saved,
+                                style: V2.text(12, color: V2.success),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    const SizedBox(height: 16),
+                    if (user != null) ...[
+                      AccountGroup(
+                        rows: [
+                          row(
+                            'account-orders',
+                            Icons.inventory_2_outlined,
+                            copy.orders,
+                            copy.ordersBody,
+                            '/orders',
+                          ),
+                          row(
+                            'account-addresses',
+                            Icons.location_on_outlined,
+                            copy.addresses,
+                            copy.addressesBody,
+                            '/addresses',
+                          ),
+                          row(
+                            'account-prescriptions',
+                            Icons.description_outlined,
+                            copy.prescriptions,
+                            copy.prescriptionsBody,
+                            '/prescription',
+                          ),
+                          row(
+                            'account-favorites',
+                            Icons.favorite_border_rounded,
+                            copy.favorites,
+                            copy.favoritesBody,
+                            '/favorites',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    AccountGroup(
+                      rows: [
+                        if (user != null)
+                          row(
+                            'account-notifications',
+                            Icons.notifications_none_outlined,
+                            copy.notifications,
+                            copy.notificationsBody,
+                            '/notifications',
+                            count: !unread.isLoading && !unread.hasError
+                                ? unread.value
+                                : null,
+                          ),
+                        AccountRow(
+                          key: const Key('account-language'),
+                          icon: Icons.language_rounded,
+                          title: copy.languageLabel,
+                          subtitle: language == 'en' ? 'English' : 'دری',
+                          open: () {
+                            final current = settings.value;
+                            if (current != null) {
+                              SettingsScreen.selectLanguage(
+                                context,
+                                ref,
+                                current,
+                              );
+                            }
+                          },
+                        ),
+                        row(
+                          'account-settings',
+                          Icons.settings_outlined,
+                          copy.settings,
+                          copy.settingsBody,
+                          '/settings',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    AccountGroup(
+                      rows: [
+                        row(
+                          'account-support',
+                          Icons.headset_mic_outlined,
+                          copy.support,
+                          copy.supportBody,
+                          '/settings/contact',
+                        ),
+                      ],
+                    ),
+                    if (user != null) ...[
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: TextButton.icon(
+                          key: const Key('account-signout'),
+                          style: TextButton.styleFrom(
+                            backgroundColor: CartColors.destructiveSurface,
+                            foregroundColor: CartColors.destructive,
+                            minimumSize: const Size(48, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: signingOut ? null : logout,
+                          icon: signingOut
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.logout_rounded, size: 22),
+                          label: Text(
+                            copy.signOut,
+                            style: V2.text(
+                              13,
+                              color: CartColors.destructive,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (logoutFailed)
+                        Text(
+                          copy.signOutFailed,
+                          style: V2.text(12, color: CartColors.destructive),
+                        ),
+                    ],
+                    if (!version.isLoading &&
+                        !version.hasError &&
+                        version.value?.isNotEmpty == true) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        copy.version(version.value!),
+                        textAlign: TextAlign.center,
+                        style: V2.text(10.5, color: V2.muted),
+                      ),
+                    ],
+                  ],
                 ),
         ),
       ),
     );
   }
-}
-
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.user, required this.onEdit});
-
-  final User user;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) => DarmaltonCard(
-    child: Row(
-      children: [
-        CircleAvatar(
-          radius: 48,
-          backgroundColor: DarmaltonColors.mint,
-          foregroundColor: DarmaltonColors.teal,
-          child: Text(
-            user.displayName.substring(0, 1),
-            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                user.displayName,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 2),
-              LtrText(
-                user.phone?.isNotEmpty == true
-                    ? formatAfghanPhone(user.phone!)
-                    : user.email,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('ویرایش پروفایل'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class _AccountStats extends StatelessWidget {
-  const _AccountStats({required this.orders});
-
-  final AsyncValue<List<Order>> orders;
-
-  @override
-  Widget build(BuildContext context) => DarmaltonCard(
-    child: _Stat(
-      icon: Icons.shopping_bag_outlined,
-      label: 'سفارش‌های من',
-      value: orders.when(
-        data: (items) => '${items.length}',
-        loading: () => '...',
-        error: (_, _) => '—',
-      ),
-      subtitle: 'همه سفارش‌ها',
-    ),
-  );
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      CircleAvatar(
-        backgroundColor: DarmaltonColors.mint,
-        foregroundColor: DarmaltonColors.teal,
-        child: Icon(icon),
-      ),
-      const SizedBox(width: 10),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label),
-          Text(
-            value,
-            style: const TextStyle(
-              color: DarmaltonColors.teal,
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
-    ],
-  );
-}
-
-class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.danger = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool danger;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: DarmaltonCard(
-      padding: EdgeInsets.zero,
-      onTap: onTap,
-      child: ListTile(
-        leading: Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: danger
-                ? DarmaltonColors.danger.withValues(alpha: 0.10)
-                : DarmaltonColors.mint,
-            borderRadius: BorderRadius.circular(DarmaltonRadius.small),
-          ),
-          child: Icon(
-            icon,
-            color: danger ? DarmaltonColors.danger : DarmaltonColors.teal,
-          ),
-        ),
-        title: Text(
-          label,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: danger ? DarmaltonColors.danger : null,
-          ),
-        ),
-        trailing: const Icon(Icons.chevron_left_rounded),
-      ),
-    ),
-  );
 }

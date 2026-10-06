@@ -32,6 +32,7 @@ import 'features/orders/order_confirmation_screen.dart';
 import 'features/notifications/notifications_screen.dart';
 import 'features/prescription/prescription_screen.dart';
 import 'features/profile/profile_screen.dart';
+import 'features/profile/profile_edit_screen.dart';
 import 'features/settings/account_settings_screen.dart';
 import 'features/settings/settings_info_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -168,32 +169,11 @@ final routerProvider = Provider<GoRouter>(
           child: OrderDetailScreen(id: state.pathParameters['id']!),
         ),
       ),
-      GoRoute(
-        path: '/profile',
-        builder: (_, _) => const FallbackBackScope(
-          fallbackPath: '/catalogue',
-          child: ProtectedRoute(
-            destination: '/profile',
-            child: ProfileScreen(),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: '/settings',
-        builder: (_, _) => const ProtectedRoute(
-          destination: '/settings',
-          child: SettingsScreen(),
-        ),
-      ),
+      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/settings/profile',
-        builder: (_, _) => const FallbackBackScope(
-          fallbackPath: '/settings',
-          child: ProtectedRoute(
-            destination: '/settings/profile',
-            child: ProfileEditScreen(),
-          ),
-        ),
+        builder: (_, _) => const ProfileEditScreen(),
       ),
       GoRoute(
         path: '/settings/security',

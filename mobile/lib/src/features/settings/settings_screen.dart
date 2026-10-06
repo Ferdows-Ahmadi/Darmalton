@@ -15,10 +15,13 @@ import '../addresses/address_selector.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _update(WidgetRef ref, AppSettings current, AppSettings next) =>
-      ref.read(appSettingsProvider.notifier).save(next);
+  static Future<void> _update(
+    WidgetRef ref,
+    AppSettings current,
+    AppSettings next,
+  ) => ref.read(appSettingsProvider.notifier).save(next);
 
-  Future<void> _selectLanguage(
+  static Future<void> selectLanguage(
     BuildContext context,
     WidgetRef ref,
     AppSettings current,
@@ -156,7 +159,7 @@ class SettingsScreen extends ConsumerWidget {
                             : 'دری (افغانستان)',
                       ),
                       trailing: const Icon(Icons.chevron_left_rounded),
-                      onTap: () => _selectLanguage(context, ref, current),
+                      onTap: () => selectLanguage(context, ref, current),
                     ),
                     const Divider(height: 1),
                     SwitchListTile(

@@ -130,6 +130,10 @@ class AuthController extends AsyncNotifier<User?> {
     required String lastName,
     required String phone,
   }) async {
+    final current = state.value;
+    if (current == null || state.isLoading || state.hasError) {
+      throw const ApiException('Authentication required', statusCode: 401);
+    }
     final response = await _api.patch<Map<String, dynamic>>(
       '/auth/me/',
       data: {
@@ -138,7 +142,15 @@ class AuthController extends AsyncNotifier<User?> {
         'phone': phone.trim(),
       },
     );
-    state = AsyncData(User.fromJson(response.data!));
+    final updated = User.fromJson(response.data!);
+    // A late save must not restore an account after logout or a user switch.
+    if (state.isLoading ||
+        state.hasError ||
+        state.value?.id != current.id ||
+        updated.id != current.id) {
+      throw const ApiException('Profile request superseded', statusCode: 401);
+    }
+    state = AsyncData(updated);
   }
 
   Future<void> updatePreferredLanguage(String languageCode) async {

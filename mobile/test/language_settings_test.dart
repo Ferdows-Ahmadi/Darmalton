@@ -66,6 +66,8 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('account-menu-button')));
       await pumpUi(tester);
+      await tester.ensureVisible(find.text('تنظیمات').last);
+      await pumpUi(tester);
       await tester.tap(find.text('تنظیمات').last);
       await pumpUi(tester);
       expect(find.text('متن بزرگ‌تر'), findsNothing);
@@ -95,6 +97,8 @@ void main() {
     expect(find.text('خانه'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('account-menu-button')));
+    await pumpUi(tester);
+    await tester.ensureVisible(find.text('تنظیمات').last);
     await pumpUi(tester);
     await tester.tap(find.text('تنظیمات').last);
     await pumpUi(tester);
@@ -180,6 +184,8 @@ void main() {
 
       await tester.tap(find.byKey(const Key('account-menu-button')));
       await pumpUi(tester);
+      await tester.ensureVisible(find.text('تنظیمات').last);
+      await pumpUi(tester);
       await tester.tap(find.text('تنظیمات').last);
       await pumpUi(tester);
       await tester.tap(find.text('زبان برنامه'));
@@ -212,12 +218,12 @@ void main() {
     await tester.tap(find.byKey(const Key('account-menu-button')));
     await pumpUi(tester);
 
-    expect(find.text('حساب کاربری'), findsOneWidget);
+    expect(find.text('حساب کاربری من'), findsOneWidget);
     expect(find.text('سفارش‌های من'), findsWidgets);
     expect(find.text('تنظیمات'), findsOneWidget);
-    expect(find.byKey(const ValueKey('nav-favorites')), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-favorites')), findsNothing);
     expect(find.byKey(const ValueKey('nav-account')), findsNothing);
-    expect(find.text(DariStrings.profile), findsOneWidget);
+    expect(find.byKey(const Key('account-back')), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await pumpUi(tester);
