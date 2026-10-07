@@ -1,40 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import '../../core/api_client.dart';
 import '../../core/models.dart';
-import '../../core/providers.dart';
+import '../notifications/notification_data.dart';
 
-// A filtered pagination count is authoritative even with more than 12 unread
-// notifications. Account's bell and row consume this same owner-scoped value.
-final accountUnreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
-  final auth = ref.watch(authProvider);
-  final user = auth.isLoading || auth.hasError ? null : auth.value;
-  if (!ref.mounted) throw StateError('Account request superseded');
-  if (user == null) return 0;
-  try {
-    final response = await ref
-        .read(apiClientProvider)
-        .get<Map<String, dynamic>>(
-          '/notifications/',
-          query: {'unread': 'true'},
-        );
-    if (!ref.mounted || ref.read(authProvider).value?.id != user.id) {
-      throw StateError('Account request superseded');
-    }
-    final count = response.data?['count'];
-    if (count is! int || count < 0) {
-      throw const FormatException('Invalid unread count');
-    }
-    return count;
-  } on ApiException catch (error) {
-    if (error.statusCode == 401 &&
-        ref.mounted &&
-        ref.read(authProvider).value?.id == user.id) {
-      await ref.read(authProvider.notifier).sessionExpired();
-    }
-    rethrow;
-  }
-}, retry: (_, _) => null);
+// Every bell and the Account row share the same server unread count.
+final accountUnreadCountProvider = unreadCountProvider;
 
 final accountVersionProvider = FutureProvider.autoDispose<String>((ref) async {
   final info = await PackageInfo.fromPlatform();

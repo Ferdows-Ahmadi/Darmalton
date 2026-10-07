@@ -36,10 +36,20 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          options.extra.putIfAbsent('_authGeneration', () => _authGeneration);
           options.baseUrl = await _endpointManager.ensureResolved();
           if (handler.isCompleted) return;
           final token = await _storage.read(key: 'access_token');
           if (handler.isCompleted) return;
+          if (options.extra['_authGeneration'] != _authGeneration) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.cancel,
+              ),
+            );
+            return;
+          }
           if (token != null && shouldAttachAuthorization(options)) {
             options.headers['Authorization'] = 'Bearer $token';
           }
@@ -48,24 +58,21 @@ class ApiClient {
         onError: (error, handler) async {
           if (error.response?.statusCode == 401 &&
               !error.requestOptions.extra.containsKey('retried')) {
-            final refresh = await _storage.read(key: 'refresh_token');
-            if (refresh != null) {
+            if (error.requestOptions.extra['_authGeneration'] ==
+                _authGeneration) {
               try {
-                final response = await _dio.post<Map<String, dynamic>>(
-                  '/auth/refresh/',
-                  data: {'refresh': refresh},
-                  options: Options(
-                    extra: {'retried': true, 'skipAuthorization': true},
-                  ),
+                final token = await _refreshAccessToken(
+                  _authGeneration,
+                  error.requestOptions.headers['Authorization'] as String?,
                 );
-                await saveTokens(response.data!);
-                final request = error.requestOptions;
-                request.extra['retried'] = true;
-                request.headers['Authorization'] =
-                    'Bearer ${response.data!['access']}';
-                return handler.resolve(await _dio.fetch(request));
-              } on DioException {
-                await clearTokens();
+                if (token != null) {
+                  final request = error.requestOptions;
+                  request.extra['retried'] = true;
+                  request.headers['Authorization'] = 'Bearer $token';
+                  return handler.resolve(await _dio.fetch(request));
+                }
+              } on DioException catch (refreshError) {
+                return handler.next(refreshError);
               }
             }
           }
@@ -86,6 +93,60 @@ class ApiClient {
   final Dio _dio;
   final FlutterSecureStorage _storage;
   final ApiEndpointManager _endpointManager;
+  int _authGeneration = 0, _refreshGeneration = -1;
+  Future<String?>? _refreshingTokens;
+  Future<void> _tokenWrites = Future<void>.value();
+
+  Future<void> _serializeTokenWrite(Future<void> Function() write) {
+    final task = _tokenWrites.then((_) => write());
+    _tokenWrites = task.catchError((Object _) {});
+    return task;
+  }
+
+  Future<String?> _refreshAccessToken(int generation, String? rejected) {
+    final current = _refreshingTokens;
+    if (current != null && _refreshGeneration == generation) return current;
+    late final Future<String?> task;
+    task = _performTokenRefresh(generation, rejected).whenComplete(() {
+      if (identical(_refreshingTokens, task)) _refreshingTokens = null;
+    });
+    _refreshGeneration = generation;
+    return _refreshingTokens = task;
+  }
+
+  Future<String?> _performTokenRefresh(int generation, String? rejected) async {
+    final refresh = await _storage.read(key: 'refresh_token');
+    if (generation != _authGeneration || refresh == null) return null;
+    final access = await _storage.read(key: 'access_token');
+    // A late 401 may belong to a token that another request already rotated.
+    if (access != null && rejected != null && rejected != 'Bearer $access') {
+      return access;
+    }
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/auth/refresh/',
+        data: {'refresh': refresh},
+        options: Options(
+          extra: {
+            'retried': true,
+            'skipAuthorization': true,
+            '_authGeneration': generation,
+          },
+        ),
+      );
+      // Logout or account switching must win over a delayed refresh response.
+      if (generation != _authGeneration) return null;
+      await _writeTokens(response.data!);
+      if (generation != _authGeneration) return null;
+      return response.data!['access'] as String;
+    } on DioException catch (error) {
+      if (generation == _authGeneration &&
+          {401, 403}.contains(error.response?.statusCode)) {
+        await clearTokens();
+      }
+      rethrow;
+    }
+  }
 
   static String normalizeApiBaseUrl(String value) {
     return ApiEndpointManager.normalizeApiBaseUrl(value);
@@ -171,19 +232,28 @@ class ApiClient {
   }
 
   Future<void> saveTokens(Map<String, dynamic> payload) async {
-    await _storage.write(
-      key: 'access_token',
-      value: payload['access'] as String,
-    );
-    final refresh = payload['refresh'] as String?;
-    if (refresh != null) {
-      await _storage.write(key: 'refresh_token', value: refresh);
-    }
+    _authGeneration++;
+    await _writeTokens(payload);
   }
 
+  Future<void> _writeTokens(Map<String, dynamic> payload) =>
+      _serializeTokenWrite(() async {
+        await _storage.write(
+          key: 'access_token',
+          value: payload['access'] as String,
+        );
+        final refresh = payload['refresh'] as String?;
+        if (refresh != null) {
+          await _storage.write(key: 'refresh_token', value: refresh);
+        }
+      });
+
   Future<void> clearTokens() async {
-    await _storage.delete(key: 'access_token');
-    await _storage.delete(key: 'refresh_token');
+    _authGeneration++;
+    await _serializeTokenWrite(() async {
+      await _storage.delete(key: 'access_token');
+      await _storage.delete(key: 'refresh_token');
+    });
   }
 
   ApiException _mapError(DioException error) {

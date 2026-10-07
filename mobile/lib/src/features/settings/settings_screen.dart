@@ -191,21 +191,20 @@ class SettingsScreen extends ConsumerWidget {
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    SwitchListTile(
-                      secondary: const Icon(
+                    ListTile(
+                      leading: const Icon(
                         Icons.notifications_active_outlined,
                         color: DarmaltonColors.teal,
                       ),
                       title: const Text('اعلان‌های برنامه'),
-                      subtitle: const Text(
-                        'یادآوری نسخه و سفارش در داخل برنامه.',
+                      subtitle: Text(
+                        DariStrings.t(
+                          'اجازه و تنظیمات واقعی اعلان دستگاه',
+                          'Device alert permissions and settings',
+                        ),
                       ),
-                      value: current.notifications,
-                      onChanged: (value) => _update(
-                        ref,
-                        current,
-                        current.copyWith(notifications: value),
-                      ),
+                      trailing: const Icon(Icons.chevron_left_rounded),
+                      onTap: () => context.push('/notifications'),
                     ),
                     const Divider(height: 1),
                     SwitchListTile(

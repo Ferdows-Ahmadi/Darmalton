@@ -4,6 +4,7 @@ import '../../core/strings.dart';
 import 'tokens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
+import '../../features/notifications/notification_data.dart';
 
 class V2Wordmark extends StatelessWidget {
   const V2Wordmark({super.key});
@@ -41,14 +42,7 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
-    final unread = user == null
-        ? 0
-        : ref
-                  .watch(notificationsProvider)
-                  .value
-                  ?.where((n) => !n.isRead)
-                  .length ??
-              0;
+    final unread = user == null ? 0 : ref.watch(unreadCountProvider).value ?? 0;
     if (homeSearchProgress != null) {
       final opacity = ((homeSearchProgress! - .8) / .2).clamp(0.0, 1.0);
       final active = homeSearchProgress! >= .8;

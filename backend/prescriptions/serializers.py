@@ -229,6 +229,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             "message",
             "title_en",
             "message_en",
+            "event_status",
             "prescription_id",
             "order_id",
             "read_at",

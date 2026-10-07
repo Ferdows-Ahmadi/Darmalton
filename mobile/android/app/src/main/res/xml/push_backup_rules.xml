@@ -1,0 +1,3 @@
+<full-backup-content>
+    <exclude domain="sharedpref" path="darmalton_push.xml" />
+</full-backup-content>

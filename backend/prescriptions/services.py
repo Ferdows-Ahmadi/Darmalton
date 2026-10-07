@@ -170,6 +170,7 @@ def notify_order(order, *, placed=False):
         user=order.customer,
         order=order,
         kind=(Notification.Kind.ORDER_PLACED if placed else Notification.Kind.ORDER_STATUS_CHANGED),
+        event_status=order.status,
         title=title,
         message=message,
         title_en=title_en,

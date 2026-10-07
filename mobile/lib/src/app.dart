@@ -30,6 +30,8 @@ import 'features/orders/order_tracking_refresh.dart' show trackingRouteObserver;
 import 'features/orders/order_history_screen.dart';
 import 'features/orders/order_confirmation_screen.dart';
 import 'features/notifications/notifications_screen.dart';
+import 'features/notifications/notification_open_screen.dart';
+import 'features/notifications/push_runtime.dart';
 import 'features/prescription/prescription_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/profile/profile_edit_screen.dart';
@@ -135,10 +137,12 @@ final routerProvider = Provider<GoRouter>(
       ),
       GoRoute(
         path: '/notifications',
-        builder: (_, _) => const ProtectedRoute(
-          destination: '/notifications',
-          child: NotificationsScreen(),
-        ),
+        builder: (_, _) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/notifications/:id',
+        builder: (_, state) =>
+            NotificationOpenScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/orders',
@@ -238,6 +242,7 @@ class PharmacyApp extends ConsumerWidget {
         ref.watch(appSettingsProvider).value ?? const AppSettings();
     DariStrings.configure(settings.languageCode);
     return MaterialApp.router(
+      scaffoldMessengerKey: notificationMessengerKey,
       title: DariStrings.appName,
       debugShowCheckedModeBanner: false,
       locale: settings.languageCode == 'en'
@@ -260,7 +265,7 @@ class PharmacyApp extends ConsumerWidget {
             textDirection: settings.languageCode == 'en'
                 ? TextDirection.ltr
                 : TextDirection.rtl,
-            child: child ?? const SizedBox.shrink(),
+            child: NotificationRuntime(child: child ?? const SizedBox.shrink()),
           ),
         );
       },

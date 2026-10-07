@@ -7,6 +7,12 @@ plugins {
 }
 
 val keystorePropertiesFile = rootProject.file("key.properties")
+// An unconfigured workstation builds a usable inbox and reports push unavailable.
+// Development and release require their own matching Firebase registrations.
+if (file("google-services.json").exists() || file("src/debug/google-services.json").exists() ||
+    file("src/release/google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use(keystoreProperties::load)
@@ -62,4 +68,10 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
+    implementation("com.google.firebase:firebase-messaging")
+    testImplementation("junit:junit:4.13.2")
 }

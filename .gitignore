@@ -38,6 +38,7 @@ mobile/android/local.properties
 mobile/android/key.properties
 *.jks
 *.keystore
+google-services.json
 
 # IDE and OS
 .vscode/settings.json

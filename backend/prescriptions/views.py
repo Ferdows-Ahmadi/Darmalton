@@ -219,6 +219,12 @@ class NotificationViewSet(
     serializer_class = NotificationSerializer
     queryset = Notification.objects.none()
 
+    @action(detail=False, methods=["get"], url_path="unread-count")
+    def unread_count(self, request):
+        return response.Response(
+            {"count": Notification.objects.filter(user=request.user, read_at__isnull=True).count()}
+        )
+
     def get_queryset(self):
         queryset = Notification.objects.filter(user=self.request.user).select_related(
             "prescription", "order"
@@ -229,9 +235,12 @@ class NotificationViewSet(
 
     @action(detail=False, methods=["post"], url_path="read-all")
     def read_all(self, request):
+        # This snapshot cutoff leaves events committed after the action unread.
+        cutoff = timezone.now()
         updated = (
             self.get_queryset()
             .filter(read_at__isnull=True)
+            .filter(created_at__lte=cutoff)
             .update(read_at=timezone.now(), updated_at=timezone.now())
         )
         return response.Response({"updated": updated})

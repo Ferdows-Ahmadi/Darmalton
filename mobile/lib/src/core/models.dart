@@ -761,6 +761,7 @@ class AppNotification {
     required this.isRead,
     this.prescriptionId,
     this.orderId,
+    this.eventStatus = '',
   });
 
   factory AppNotification.fromJson(Map<String, dynamic> json) =>
@@ -773,6 +774,7 @@ class AppNotification {
         messageEn: json['message_en'] as String? ?? '',
         prescriptionId: json['prescription_id'] as String?,
         orderId: json['order_id'] as String?,
+        eventStatus: json['event_status'] as String? ?? '',
         createdAt: DateTime.parse(json['created_at'] as String),
         isRead: json['read_at'] != null,
       );
@@ -785,6 +787,7 @@ class AppNotification {
   final String messageEn;
   final String? prescriptionId;
   final String? orderId;
+  final String eventStatus;
   final DateTime createdAt;
   final bool isRead;
 

@@ -6,6 +6,7 @@ import 'app_settings.dart';
 import 'google_identity_service.dart';
 import 'guest_session.dart';
 import 'models.dart';
+import 'push_session.dart';
 
 final apiEndpointManagerProvider = Provider<ApiEndpointManager>((ref) {
   final manager = ApiEndpointManager();
@@ -193,6 +194,7 @@ class AuthController extends AsyncNotifier<User?> {
         'confirmation': confirmation.trim(),
       },
     );
+    await ref.read(pushSessionProvider).clear(_api);
     final userId = state.value?.id;
     if (userId != null) {
       await ref.read(localCacheProvider).clearPrivateCache(userId);
@@ -203,6 +205,7 @@ class AuthController extends AsyncNotifier<User?> {
   }
 
   Future<void> logout() async {
+    await ref.read(pushSessionProvider).clear(_api);
     final userId = state.value?.id;
     if (userId != null) {
       await ref.read(localCacheProvider).clearPrivateCache(userId);
@@ -213,6 +216,7 @@ class AuthController extends AsyncNotifier<User?> {
   }
 
   Future<void> sessionExpired() async {
+    await ref.read(pushSessionProvider).clear(_api);
     final userId = state.value?.id;
     if (userId != null) {
       await ref.read(localCacheProvider).clearPrivateCache(userId);
