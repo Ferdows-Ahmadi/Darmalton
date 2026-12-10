@@ -5,12 +5,18 @@ ThemeData buildV2Theme() {
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: 'Vazirmatn',
-    scaffoldBackgroundColor: Colors.white,
+    scaffoldBackgroundColor: V2.surface,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: V2.brand,
+      seedColor: V2.action,
       primary: V2.action,
       onPrimary: Colors.white,
       surface: Colors.white,
+      secondary: V2.action,
+      secondaryContainer: V2.tint,
+      primaryContainer: V2.tint,
+      onPrimaryContainer: V2.ink,
+      outline: V2.muted,
+      outlineVariant: V2.line,
       error: V2.danger,
     ),
   );
@@ -37,12 +43,12 @@ ThemeData buildV2Theme() {
       labelLarge: V2.text(14, weight: FontWeight.w700, color: V2.action),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: Colors.white,
+      backgroundColor: V2.surface,
       foregroundColor: V2.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: true,
+      centerTitle: false,
       titleTextStyle: V2.text(20, weight: FontWeight.w700, color: V2.ink),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -50,7 +56,7 @@ ThemeData buildV2Theme() {
         minimumSize: const Size(48, 48),
         backgroundColor: V2.action,
         foregroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(borderRadius: V2.cardRadius),
+        shape: const StadiumBorder(),
         textStyle: V2.text(14, weight: FontWeight.w700),
       ),
     ),
@@ -59,7 +65,7 @@ ThemeData buildV2Theme() {
         minimumSize: const Size(48, 48),
         foregroundColor: V2.action,
         side: const BorderSide(color: V2.action),
-        shape: const RoundedRectangleBorder(borderRadius: V2.cardRadius),
+        shape: const StadiumBorder(),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -84,7 +90,7 @@ ThemeData buildV2Theme() {
       elevation: 0,
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: Colors.transparent,
+      indicatorColor: V2.tint,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => V2.text(
           11,
@@ -100,6 +106,18 @@ ThemeData buildV2Theme() {
           color: states.contains(WidgetState.selected) ? V2.action : V2.muted,
         ),
       ),
+    ),
+    cardTheme: const CardThemeData(
+      color: Colors.white,
+      elevation: 1,
+      shadowColor: Color(0x18153A51),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: V2.cardRadius),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      surfaceTintColor: Colors.transparent,
     ),
     dividerTheme: const DividerThemeData(color: V2.line, thickness: 1),
     snackBarTheme: const SnackBarThemeData(

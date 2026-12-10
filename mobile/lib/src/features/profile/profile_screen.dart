@@ -1,3 +1,5 @@
+import '../../core/customer_navigation.dart';
+import '../../presentation/v2/navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +23,43 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool signingOut = false;
   String? savedOwner;
   bool logoutFailed = false;
+
+  GoRouter? _router;
+  bool _accountVisible = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final router = GoRouter.maybeOf(context);
+    if (identical(router, _router)) return;
+    _router?.routerDelegate.removeListener(_routeChanged);
+    _router = router;
+    _accountVisible =
+        router?.routeInformationProvider.value.uri.path == '/profile';
+    router?.routerDelegate.addListener(_routeChanged);
+  }
+
+  void _routeChanged() {
+    final visible =
+        _router?.routeInformationProvider.value.uri.path == '/profile';
+    if (visible && !_accountVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_accountVisible) return;
+        final user = ref.read(authProvider).value;
+        if (user != null) {
+          for (final path in ['/orders/', '/prescriptions/']) {
+            ref.invalidate(accountCountProvider((user.id, path)));
+          }
+        }
+      });
+    }
+    _accountVisible = visible;
+  }
+
+  @override
+  void dispose() {
+    _router?.routerDelegate.removeListener(_routeChanged);
+    super.dispose();
+  }
 
   void back() => context.canPop() ? context.pop() : context.go('/catalogue');
 
@@ -112,7 +151,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (!didPop && !signingOut) back();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: V2.surface,
+        bottomNavigationBar: V2Navigation(
+          destination: CustomerDestination.account,
+          languageCode: Localizations.localeOf(context).languageCode,
+        ),
         appBar: AccountHeader(back: back, enabled: !signingOut),
         body: SafeArea(
           top: false,
@@ -132,22 +175,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 )
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                   children: [
-                    Text(
-                      user == null ? copy.guestTitle : copy.title,
-                      style: V2.text(
-                        23,
-                        color: V2.ink,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                    if (user != null)
-                      Text(
-                        copy.subtitle,
-                        style: V2.text(12.5, color: V2.muted),
-                      ),
-                    const SizedBox(height: 20),
                     if (user != null)
                       AccountSummary(
                         user: user,
@@ -170,16 +199,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             )
                           : const SizedBox.shrink(),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
                     if (user != null) ...[
+                      AccountShortcuts(userId: user.id, open: open),
+                      const SizedBox(height: 12),
                       AccountGroup(
                         rows: [
                           row(
-                            'account-orders',
-                            Icons.inventory_2_outlined,
-                            copy.orders,
-                            copy.ordersBody,
-                            '/orders',
+                            'account-personal',
+                            Icons.person_outline,
+                            copy.t('معلومات شخصی', 'Personal information'),
+                            copy.editSubtitle,
+                            '/settings/profile',
                           ),
                           row(
                             'account-addresses',
@@ -188,19 +219,57 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             copy.addressesBody,
                             '/addresses',
                           ),
-                          row(
-                            'account-prescriptions',
-                            Icons.description_outlined,
-                            copy.prescriptions,
-                            copy.prescriptionsBody,
-                            '/prescription',
-                          ),
-                          row(
-                            'account-favorites',
-                            Icons.favorite_border_rounded,
-                            copy.favorites,
-                            copy.favoritesBody,
-                            '/favorites',
+                          AccountRow(
+                            key: const Key('account-payment'),
+                            icon: Icons.payments_outlined,
+                            title: copy.t('شیوهٔ پرداخت', 'Payment method'),
+                            subtitle: copy.t(
+                              'پرداخت نقدی هنگام تحویل',
+                              'Cash on delivery',
+                            ),
+                            open: () => showModalBottomSheet<void>(
+                              context: context,
+                              showDragHandle: true,
+                              builder: (_) => SafeArea(
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    24,
+                                    4,
+                                    24,
+                                    24,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Icon(
+                                        Icons.payments_outlined,
+                                        color: V2.action,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        copy.t(
+                                          'پرداخت نقدی هنگام تحویل',
+                                          'Cash on delivery',
+                                        ),
+                                        style: V2.text(
+                                          18,
+                                          color: V2.ink,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        copy.t(
+                                          'مبلغ نهایی را پیش از ثبت سفارش می‌بینید و هنگام تحویل می‌پردازید.',
+                                          'Review the final amount before placing your order and pay when it arrives.',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -235,10 +304,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             }
                           },
                         ),
+                        if (user != null)
+                          row(
+                            'account-security',
+                            Icons.lock_outline_rounded,
+                            copy.t('امنیت و رمز عبور', 'Password and security'),
+                            '',
+                            '/settings/security',
+                          ),
                         row(
                           'account-settings',
                           Icons.settings_outlined,
-                          copy.settings,
+                          copy.t('تنظیمات دستگاه', 'Device preferences'),
                           copy.settingsBody,
                           '/settings',
                         ),
@@ -248,13 +325,62 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     AccountGroup(
                       rows: [
                         row(
-                          'account-support',
-                          Icons.headset_mic_outlined,
-                          copy.support,
-                          copy.supportBody,
-                          '/settings/contact',
+                          'account-about',
+                          Icons.info_outline,
+                          copy.t('دربارهٔ درملتون', 'About Darmalton'),
+                          copy.t('معلومات داروخانه', 'Pharmacy information'),
+                          '/settings/about',
+                        ),
+                        row(
+                          'account-privacy',
+                          Icons.shield_outlined,
+                          copy.t('حریم خصوصی', 'Privacy policy'),
+                          '',
+                          '/settings/privacy',
+                        ),
+                        row(
+                          'account-terms',
+                          Icons.gavel_outlined,
+                          copy.t('شرایط استفاده', 'Terms of use'),
+                          '',
+                          '/settings/terms',
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+                    Material(
+                      color: const Color(0xffe0ebff),
+                      borderRadius: BorderRadius.circular(14),
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        key: const Key('account-support'),
+                        leading: const Icon(
+                          Icons.support_agent_rounded,
+                          color: V2.action,
+                          size: 29,
+                        ),
+                        title: Text(
+                          copy.support,
+                          style: V2.text(
+                            15,
+                            color: V2.ink,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                        subtitle: Text(
+                          copy.t(
+                            'راهنمای سفارش‌ و نسخه',
+                            'Help with orders and prescriptions',
+                          ),
+                          style: V2.text(12),
+                        ),
+                        trailing: const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: V2.action,
+                          size: 20,
+                        ),
+                        onTap: () => open('/settings/contact'),
+                      ),
                     ),
                     if (user != null) ...[
                       const SizedBox(height: 18),

@@ -1,3 +1,4 @@
+import '../../presentation/v2/care_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -218,7 +219,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         if (!didPop && !saving) back();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: V2.surface,
         appBar: AccountHeader(back: back, enabled: !saving),
         body: SafeArea(
           top: false,
@@ -227,17 +228,10 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
                   children: [
-                    Text(
-                      copy.edit,
-                      style: V2.text(
-                        23,
-                        color: V2.ink,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      copy.editSubtitle,
-                      style: V2.text(12.5, color: V2.muted),
+                    CareHeading(
+                      icon: Icons.person_outline_rounded,
+                      title: copy.edit,
+                      detail: copy.editSubtitle,
                     ),
                     const SizedBox(height: 24),
                     if (auth.hasError) ...[

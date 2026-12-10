@@ -68,7 +68,9 @@ class Cache extends LocalCacheStore {
 
 class Api implements ApiClient {
   ApiException? failure;
+  bool embedFamily = false;
   final queries = <Map<String, dynamic>?>[];
+  List<Map<String, dynamic>> members = [sku('a'), sku('b')];
   @override
   Future<Response<T>> get<T>(
     String path, {
@@ -77,13 +79,22 @@ class Api implements ApiClient {
   }) async {
     if (failure != null) throw failure!;
     queries.add(query);
+    final page = query?['page'] as int? ?? 1;
+    final start = (page - 1) * 60;
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       data:
-          (path == '/medicines/a/'
-                  ? sku('a')
+          (path != '/medicines/'
+                  ? {
+                      ...sku(path.split('/')[2]),
+                      if (embedFamily) 'family_variants': members,
+                    }
                   : {
-                      'results': [family().toJson()],
+                      'count': members.length,
+                      'results': members.skip(start).take(60).toList(),
+                      'next': members.length > start + 60
+                          ? '/medicines/?page=${page + 1}'
+                          : null,
                     })
               as T,
     );
@@ -140,6 +151,82 @@ Widget harness(
 }
 
 void main() {
+  testWidgets('Android sharing transmits only the displayed exact pack', (
+    tester,
+  ) async {
+    DariStrings.configure('en');
+    addTearDown(() => DariStrings.configure('fa'));
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = MethodChannel('darmalton/share');
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    for (final id in ['a', 'b']) {
+      final m = Medicine.fromJson(sku(id));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: SharePackButton(medicine: m)),
+        ),
+      );
+      await tester.tap(find.byTooltip('Share pack'));
+      await tester.pump();
+      expect(calls.last.method, 'pack');
+      expect(calls.last.arguments, contains(m.sku));
+      expect(calls.last.arguments, contains(m.strength));
+      expect(calls.last.arguments, contains(m.packSize));
+      expect(calls.last.arguments, isNot(contains('http')));
+    }
+    expect(calls[0].arguments, isNot(equals(calls[1].arguments)));
+  });
+  for (final lang in ['en', 'fa']) {
+    testWidgets('$lang shows the selected pack’s supplied use and storage', (
+      tester,
+    ) async {
+      DariStrings.configure(lang);
+      addTearDown(() => DariStrings.configure('fa'));
+      final item = Medicine.fromJson({
+        ...sku('a'),
+        'retail': {
+          'use': {'fa': 'متن تأییدشده روی برچسپ', 'en': 'Supplied label text'},
+          'storage': {
+            'fa': 'متن نگهداری روی برچسپ',
+            'en': 'Supplied storage text',
+          },
+        },
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: V2ProductInformation(medicine: item),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('detail-info-1')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          lang == 'fa' ? 'متن تأییدشده روی برچسپ' : 'Supplied label text',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('detail-info-2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          lang == 'fa' ? 'متن نگهداری روی برچسپ' : 'Supplied storage text',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Original storage text'), findsNothing);
+    });
+  }
+
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     final loader = FontLoader('Vazirmatn')
@@ -155,7 +242,8 @@ void main() {
       expect(live.family.variants.map((m) => m.id), ['a', 'b']);
       expect(api.queries.last, {
         'family_code': 'family-one',
-        'family_listing': true,
+        'page_size': 60,
+        'page': 1,
       });
       api.failure = const ApiException('offline');
       final offline = await repo.load('a');
@@ -172,6 +260,38 @@ void main() {
       );
       api.failure = const ApiException('missing', statusCode: 404);
       await expectLater(repo.load('a'), throwsA(isA<ApiException>()));
+    },
+  );
+  test(
+    'details include later pages and keep the opened SKU selected',
+    () async {
+      final api = Api()
+        ..members = [
+          for (var index = 0; index < 64; index++) sku('sku-$index'),
+          sku('opened', rx: true, stock: 0),
+        ];
+      final repo = ProductDetailRepository(api, Cache());
+      final result = await repo.load('opened');
+      expect(result.family.variants.length, 65);
+      expect(result.family.id, 'opened');
+      expect(result.family.prescriptionRequired, true);
+      expect(result.family.inStock, false);
+      expect(api.queries.last?['page'], 2);
+      api.members.removeLast();
+      await expectLater(repo.load('opened'), throwsA(isA<ApiException>()));
+    },
+  );
+  test(
+    'embedded family keeps the opened pack with one public request',
+    () async {
+      final api = Api()..embedFamily = true;
+      final detail = await ProductDetailRepository(api, Cache()).load('b');
+      expect(api.queries, [
+        {'include_variants': true},
+      ]);
+      expect(detail.family.id, 'b');
+      expect(detail.family.variants.map((m) => m.id), ['a', 'b']);
+      expect(detail.family.price, '100.00');
     },
   );
   for (final language in ['fa', 'en']) {
@@ -198,7 +318,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byKey(const ValueKey('nav-home')), findsNothing);
             expect(find.textContaining('70 available'), findsNothing);
-            final strength = find.byKey(const ValueKey('strength-10mg'));
+            final strength = find.byKey(const ValueKey('variant-b'));
             await tester.ensureVisible(strength);
             await tester.tap(strength);
             await tester.pumpAndSettle();
@@ -237,7 +357,7 @@ void main() {
               );
               await tester.pumpAndSettle();
             }
-            await tester.tap(find.byKey(const ValueKey('strength-5mg')));
+            await tester.tap(find.byKey(const ValueKey('variant-a')));
             await tester.pumpAndSettle();
             for (var i = 0; i < 4; i++) {
               await tester.drag(
@@ -296,7 +416,7 @@ void main() {
         tester.widget<PageView>(find.byType(PageView)).controller!.page,
         1,
       );
-      await tester.tap(find.byKey(const ValueKey('strength-10mg')));
+      await tester.tap(find.byKey(const ValueKey('variant-b')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('quantity-plus')));
       await tester.tap(find.byKey(const Key('quantity-plus')));
@@ -318,6 +438,27 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'a stocked pack with no price shows stock and disables purchase',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      DariStrings.configure('en');
+      addTearDown(() => DariStrings.configure('fa'));
+      final medicine = Medicine.fromJson({...sku('a'), 'price': null});
+      await tester.pumpWidget(
+        harness(() async => ProductDetailData(medicine, live: true), CartSpy()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ChoiceChip), findsNothing);
+      final buy = find.byKey(const Key('detail-purchase'));
+      await tester.ensureVisible(buy);
+      expect(tester.widget<FilledButton>(buy).onPressed, isNull);
+      expect(find.text('Live price unavailable'), findsOneWidget);
+      expect(find.text('In stock'), findsOneWidget);
+    },
+  );
+
   testWidgets('cached data hides money and disables purchase', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -364,7 +505,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('strength-10mg')));
+      await tester.tap(find.byKey(const ValueKey('variant-b')));
       await tester.pumpAndSettle();
       final buy = find.byKey(const Key('detail-purchase'));
       await tester.ensureVisible(buy);

@@ -29,8 +29,8 @@ Widget navigationHarness({required String initialLocation}) {
       GoRoute(
         path: '/orders',
         builder: (_, _) => const MainScaffold(
-          destination: CustomerDestination.account,
-          child: Scaffold(body: Text('سفارش‌ها')),
+          destination: CustomerDestination.orders,
+          child: Scaffold(body: Text('سفارش‌ها', key: Key('orders-page-body'))),
         ),
       ),
       GoRoute(
@@ -46,6 +46,11 @@ Widget navigationHarness({required String initialLocation}) {
   return ProviderScope(child: MaterialApp.router(routerConfig: router));
 }
 
+class OfflineGuestSession extends AuthController {
+  @override
+  Future<User?> build() async => null;
+}
+
 class EmptyTestCart extends CartController {
   @override
   Future<Cart> build() async =>
@@ -57,7 +62,10 @@ void main() {
     tester,
   ) async {
     final c = ProviderContainer(
-      overrides: [cartProvider.overrideWith(EmptyTestCart.new)],
+      overrides: [
+        cartProvider.overrideWith(EmptyTestCart.new),
+        authProvider.overrideWith(OfflineGuestSession.new),
+      ],
     );
     addTearDown(c.dispose);
     final usable = ValueNotifier(true);
@@ -88,7 +96,10 @@ void main() {
   });
   test('offline banner dismissal lasts until a new outage', () {
     final container = ProviderContainer(
-      overrides: [cartProvider.overrideWith(EmptyTestCart.new)],
+      overrides: [
+        cartProvider.overrideWith(EmptyTestCart.new),
+        authProvider.overrideWith(OfflineGuestSession.new),
+      ],
     );
     addTearDown(container.dispose);
 
@@ -111,7 +122,10 @@ void main() {
     DariStrings.configure('en');
     addTearDown(() => DariStrings.configure('fa'));
     final container = ProviderContainer(
-      overrides: [cartProvider.overrideWith(EmptyTestCart.new)],
+      overrides: [
+        cartProvider.overrideWith(EmptyTestCart.new),
+        authProvider.overrideWith(OfflineGuestSession.new),
+      ],
     );
     addTearDown(container.dispose);
     container.read(offlineProvider.notifier).markOffline();
@@ -156,8 +170,8 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.text('خانه'), findsWidgets);
-    expect(find.text('سفارش‌ها'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'خانه'), findsOneWidget);
+    expect(find.byKey(const Key('orders-page-body')), findsNothing);
   });
 
   testWidgets('back from a nested route returns to its previous route', (

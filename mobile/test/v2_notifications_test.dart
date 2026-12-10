@@ -407,10 +407,10 @@ void main() {
             matching: find.byType(Icon),
           ),
         );
-        expect(icon.textDirection, TextDirection.ltr);
+        expect(icon.icon!.matchTextDirection, isTrue);
         expect(
           t.getCenter(find.byKey(const Key('notifications-back'))).dx,
-          lessThan(60),
+          language == 'en' ? lessThan(60) : greaterThan(330),
         );
         expect(find.byKey(const Key('nav-cart')), findsNothing);
         expect(api.reads, 0);

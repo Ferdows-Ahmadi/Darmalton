@@ -1,4 +1,6 @@
 import 'strings.dart';
+import 'pricing.dart';
+export 'pricing.dart';
 
 class User {
   const User({
@@ -17,8 +19,9 @@ class User {
     firstName: json['first_name'] as String? ?? '',
     lastName: json['last_name'] as String? ?? '',
     role: json['role'] as String? ?? 'CUSTOMER',
-    preferredLanguage: (json['preferred_language'] as String?) == 'en'
-        ? 'en'
+    preferredLanguage:
+        const {'en', 'fa', 'ps'}.contains(json['preferred_language'])
+        ? json['preferred_language'] as String
         : 'fa',
     phone: json['phone'] as String?,
   );
@@ -235,6 +238,94 @@ List<HealthArticle> normalizeHealthArticles(Iterable<HealthArticle> articles) {
   return rows.take(12).toList(growable: false);
 }
 
+class MedicineRetail {
+  const MedicineRetail(
+    this.name,
+    this.strength,
+    this.pack,
+    this.imageUrl,
+    this.relatedSkus, [
+    this.ingredients = const [],
+    this.thumbnailUrl,
+    this.detailImageUrl,
+    this.form = const {},
+    this.variantLabel = const {},
+    this.generic = const {},
+    this.description,
+    this.use,
+    this.storage,
+  ]);
+  final Map<String, String> name, strength, pack;
+  final String? imageUrl, thumbnailUrl, detailImageUrl;
+  final Map<String, String> form, variantLabel, generic;
+  final Map<String, String>? description, use, storage;
+  final List<String> relatedSkus, ingredients;
+
+  factory MedicineRetail.fromJson(Map<String, dynamic> json) {
+    Map<String, String> localized(String field) =>
+        Map<String, String>.from(json[field] as Map? ?? const {});
+    const rejectedKinds = {'fallback', 'owner-directed prelaunch pack artwork'};
+    // Older cached projections omitted image_kind. Reject the two withdrawn
+    // revisions by source checksum; a future sourced replacement is unaffected.
+    const withdrawnRevisions = {
+      '1f067b15ccf829c237ba5518a60d1aee1152937b0145f91e6aadcb4da723ed90',
+      '814936d0da3cf38bfd193d517332089664873a44636f242a99bd33a77fdc6ecd',
+    };
+    final unavailable =
+        rejectedKinds.contains(json['image_kind']) ||
+        ['thumbnail_url', 'image_url', 'detail_image_url'].any((k) {
+          final value = json[k];
+          return value is String &&
+              value.contains('?') &&
+              withdrawnRevisions.contains(
+                Uri.tryParse(value)?.queryParameters['v'],
+              );
+        });
+    return MedicineRetail(
+      localized('name'),
+      localized('strength'),
+      localized('pack'),
+      unavailable ? null : json['image_url'] as String?,
+      List<String>.from(json['related_skus'] as List? ?? const []),
+      List<String>.from(
+        (json['source_detail'] as Map?)?['ingredients'] as List? ?? const [],
+      ),
+      unavailable ? null : json['thumbnail_url'] as String?,
+      unavailable ? null : json['detail_image_url'] as String?,
+      localized('form'),
+      localized('variant_label'),
+      localized('generic_name'),
+      json.containsKey('description') ? localized('description') : null,
+      json.containsKey('use') ? localized('use') : null,
+      json.containsKey('storage') ? localized('storage') : null,
+    );
+  }
+
+  String display(Map<String, String> values) =>
+      label(values, DariStrings.isEnglish ? 'en' : 'fa');
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'strength': strength,
+    'pack': pack,
+    'image_url': imageUrl,
+    'thumbnail_url': thumbnailUrl,
+    'detail_image_url': detailImageUrl,
+    'form': form,
+    'variant_label': variantLabel,
+    'generic_name': generic,
+    if (description != null) 'description': description,
+    if (use != null) 'use': use,
+    if (storage != null) 'storage': storage,
+    'related_skus': relatedSkus,
+    if (ingredients.isNotEmpty) 'source_detail': {'ingredients': ingredients},
+  };
+
+  String label(Map<String, String> field, String language) =>
+      field[language]?.trim().isNotEmpty == true
+      ? field[language]!.trim()
+      : field['en']?.trim() ?? '';
+}
+
 class Medicine {
   const Medicine({
     required this.id,
@@ -255,60 +346,88 @@ class Medicine {
     required this.availableQuantity,
     required this.price,
     this.sku = '',
+    this.manufacturerDari = '',
+    this.genericNameDari = '',
     this.categorySlug = '',
     this.storageInstructions = '',
     this.imageUrls = const [],
     this.familyCode = '',
     this.familyVariants = const [],
+    this.retail,
+    this.dispensingStatus,
+    this.demoPurchaseMode,
+    this.pricing,
   });
 
-  factory Medicine.fromJson(Map<String, dynamic> json) => Medicine(
-    id: json['id'] as String,
-    brandName: json['brand_name'] as String,
-    brandNameDari: json['brand_name_dari'] as String? ?? '',
-    genericName: json['generic_name'] as String? ?? '',
-    strength: json['strength'] as String? ?? '',
-    dosageForm:
-        (json['dosage_form'] as Map<String, dynamic>?)?['name'] as String? ??
-        '',
-    dosageFormDari:
-        (json['dosage_form'] as Map<String, dynamic>?)?['name_dari']
-            as String? ??
-        '',
-    packSize: json['pack_size'] as String? ?? '',
-    categoryName:
-        (json['category'] as Map<String, dynamic>?)?['name'] as String? ?? '',
-    categoryNameDari:
-        (json['category'] as Map<String, dynamic>?)?['name_dari'] as String? ??
-        '',
-    manufacturer:
-        (json['manufacturer'] as Map<String, dynamic>?)?['name'] as String? ??
-        'Not listed',
-    description: json['description'] as String? ?? '',
-    descriptionDari: json['description_dari'] as String? ?? '',
-    imageUrl: json['image_url'] as String? ?? '',
-    prescriptionRequired: json['prescription_required'] as bool? ?? false,
-    availableQuantity: json['available_quantity'] as int? ?? 0,
-    price: json['price'] as String?,
-    sku: json['sku'] as String? ?? '',
-    categorySlug:
-        (json['category'] as Map<String, dynamic>?)?['slug'] as String? ?? '',
-    storageInstructions: json['storage_instructions'] as String? ?? '',
-    imageUrls: (json['images'] as List? ?? const [])
-        .map((image) => (image as Map)['image_url'] as String? ?? '')
-        .where((url) => url.isNotEmpty)
-        .toList(growable: false),
-    familyCode: json['family_code'] as String? ?? '',
-    familyVariants: (json['family_variants'] as List? ?? const [])
-        .map((v) => Medicine.fromJson(Map<String, dynamic>.from(v as Map)))
-        .toList(growable: false),
-  );
+  factory Medicine.fromJson(Map<String, dynamic> json) {
+    final pricing = PriceQuote.tryParse(
+      json['pricing'],
+      json['id'] as String,
+      json['price'] as String?,
+    );
+    return Medicine(
+      id: json['id'] as String,
+      brandName: json['brand_name'] as String,
+      brandNameDari: json['brand_name_dari'] as String? ?? '',
+      genericName: json['generic_name'] as String? ?? '',
+      genericNameDari: json['generic_name_dari'] as String? ?? '',
+      strength: json['strength'] as String? ?? '',
+      dosageForm:
+          (json['dosage_form'] as Map<String, dynamic>?)?['name'] as String? ??
+          '',
+      dosageFormDari:
+          (json['dosage_form'] as Map<String, dynamic>?)?['name_dari']
+              as String? ??
+          '',
+      packSize: json['pack_size'] as String? ?? '',
+      categoryName:
+          (json['category'] as Map<String, dynamic>?)?['name'] as String? ?? '',
+      categoryNameDari:
+          (json['category'] as Map<String, dynamic>?)?['name_dari']
+              as String? ??
+          '',
+      manufacturer:
+          (json['manufacturer'] as Map<String, dynamic>?)?['name'] as String? ??
+          '',
+      manufacturerDari:
+          (json['manufacturer'] as Map<String, dynamic>?)?['name_dari']
+              as String? ??
+          '',
+      description: json['description'] as String? ?? '',
+      descriptionDari: json['description_dari'] as String? ?? '',
+      imageUrl: json['image_url'] as String? ?? '',
+      prescriptionRequired: json['prescription_required'] as bool? ?? false,
+      availableQuantity: json['available_quantity'] as int? ?? 0,
+      price: json['pricing'] != null && pricing == null
+          ? null
+          : json['price'] as String?,
+      pricing: pricing,
+      sku: json['sku'] as String? ?? '',
+      categorySlug:
+          (json['category'] as Map<String, dynamic>?)?['slug'] as String? ?? '',
+      storageInstructions: json['storage_instructions'] as String? ?? '',
+      imageUrls: (json['images'] as List? ?? const [])
+          .map((image) => (image as Map)['image_url'] as String? ?? '')
+          .where((url) => url.isNotEmpty)
+          .toList(growable: false),
+      retail: json['retail'] is Map<String, dynamic>
+          ? MedicineRetail.fromJson(json['retail'] as Map<String, dynamic>)
+          : null,
+      dispensingStatus: json['dispensing_status'] as String?,
+      demoPurchaseMode: json['demo_purchase_mode'] as String?,
+      familyCode: json['family_code'] as String? ?? '',
+      familyVariants: (json['family_variants'] as List? ?? const [])
+          .map((v) => Medicine.fromJson(Map<String, dynamic>.from(v as Map)))
+          .toList(growable: false),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'brand_name': brandName,
     'brand_name_dari': brandNameDari,
     'generic_name': genericName,
+    'generic_name_dari': genericNameDari,
     'strength': strength,
     'dosage_form': {'name': dosageForm, 'name_dari': dosageFormDari},
     'pack_size': packSize,
@@ -317,16 +436,20 @@ class Medicine {
       'name_dari': categoryNameDari,
       'slug': categorySlug,
     },
-    'manufacturer': {'name': manufacturer},
+    'manufacturer': {'name': manufacturer, 'name_dari': manufacturerDari},
     'description': description,
     'description_dari': descriptionDari,
     'image_url': imageUrl,
     'prescription_required': prescriptionRequired,
     'available_quantity': availableQuantity,
     'price': price,
+    'pricing': pricing?.toJson(),
     'sku': sku,
     'storage_instructions': storageInstructions,
     'images': imageUrls.map((url) => {'image_url': url}).toList(),
+    if (retail != null) 'retail': retail!.toJson(),
+    if (dispensingStatus != null) 'dispensing_status': dispensingStatus,
+    if (demoPurchaseMode != null) 'demo_purchase_mode': demoPurchaseMode,
     'family_code': familyCode,
     'family_variants': familyVariants.map((v) => v.toJson()).toList(),
   };
@@ -337,6 +460,7 @@ class Medicine {
     // entries are descriptive metadata only and must be refreshed before sale.
     'available_quantity': 0,
     'price': null,
+    'pricing': null,
     'family_variants': familyVariants.map((v) => v.toCacheJson()).toList(),
   };
 
@@ -357,26 +481,79 @@ class Medicine {
   final bool prescriptionRequired;
   final int availableQuantity;
   final String? price;
+  final PriceQuote? pricing;
+  String? get currentPrice =>
+      pricing == null ||
+          (pricing!.isFresh && (!pricing!.eligible || pricing!.isCurrentOffer))
+      ? price
+      : null;
   final String sku;
   final String categorySlug;
   final String storageInstructions;
   final List<String> imageUrls;
+  final MedicineRetail? retail;
+  final String? dispensingStatus, demoPurchaseMode;
+  String get retailImage => retail == null
+      ? imageUrl
+      : (retail!.thumbnailUrl ?? retail!.imageUrl ?? '');
+  String get detailImage => retail == null
+      ? imageUrl
+      : (retail!.detailImageUrl ?? retail!.imageUrl ?? '');
+  String? get retailPackSummary {
+    final item = retail;
+    if (item == null) return null;
+    final language = DariStrings.isEnglish ? 'en' : 'fa';
+    return [
+      item.label(item.strength, language),
+      item.label(item.pack, language),
+    ].where((value) => value.isNotEmpty).join(' · ');
+  }
+
+  bool get needsDispensingReview => dispensingStatus == null
+      ? retail != null
+      : !const {'prescription', 'non_prescription'}.contains(dispensingStatus);
+  bool get canOrder =>
+      !needsDispensingReview ||
+      (const bool.fromEnvironment('DARMALTON_DEMO') &&
+          (demoPurchaseMode ==
+              (prescriptionRequired ? 'prescription' : 'standard')));
   final String familyCode;
+  final String manufacturerDari, genericNameDari;
+  String get displayManufacturer =>
+      !DariStrings.isEnglish && manufacturerDari.trim().isNotEmpty
+      ? manufacturerDari
+      : manufacturer;
+  String get displayGenericName =>
+      retail != null && retail!.display(retail!.generic).isNotEmpty
+      ? retail!.display(retail!.generic)
+      : !DariStrings.isEnglish && genericNameDari.trim().isNotEmpty
+      ? genericNameDari
+      : genericName;
   final List<Medicine> familyVariants;
   List<Medicine> get variants =>
       familyVariants.isEmpty ? [this] : familyVariants;
   String get familyKey => familyCode.isEmpty ? 'sku:$id' : 'family:$familyCode';
 
-  bool get inStock => availableQuantity > 0 && price != null;
-  String get displayName => DariStrings.isEnglish || brandNameDari.isEmpty
-      ? brandName
-      : brandNameDari;
-  String get displayDescription =>
-      DariStrings.isEnglish || descriptionDari.isEmpty
+  bool get inStock => availableQuantity > 0 && currentPrice != null;
+  String get displayName {
+    final labels = retail;
+    final name =
+        labels?.label(labels.name, DariStrings.isEnglish ? 'en' : 'fa') ?? '';
+    if (name.isNotEmpty) return name;
+    return DariStrings.isEnglish || brandNameDari.isEmpty
+        ? brandName
+        : brandNameDari;
+  }
+
+  String get displayDescription => retail?.description != null
+      ? retail!.display(retail!.description!)
+      : DariStrings.isEnglish || descriptionDari.isEmpty
       ? description
       : descriptionDari;
   String get displayDosageForm =>
-      DariStrings.isEnglish || dosageFormDari.isEmpty
+      retail != null && retail!.display(retail!.form).isNotEmpty
+      ? retail!.display(retail!.form)
+      : DariStrings.isEnglish || dosageFormDari.isEmpty
       ? dosageForm
       : dosageFormDari;
   String get displayCategory =>
@@ -385,27 +562,97 @@ class Medicine {
       : categoryNameDari;
 }
 
-/// Consolidate previously cached SKU rows only by explicit backend family IDs.
+int compareMedicineSku(Medicine a, Medicine b) {
+  final bySku = a.sku.compareTo(b.sku);
+  return bySku == 0 ? a.id.compareTo(b.id) : bySku;
+}
+
+/// Retained grouped payloads identify the representative by ID. Historical
+/// synthetic parents have no selectable ID, so use the same stable SKU order.
+Medicine representativeMedicine(Medicine row) {
+  if (row.familyVariants.isEmpty) return row;
+  return row.familyVariants.where((v) => v.id == row.id).firstOrNull ??
+      row.familyVariants.reduce(
+        (a, b) => compareMedicineSku(a, b) <= 0 ? a : b,
+      );
+}
+
+/// Keep the backend's family order. Older flat caches and saved SKU lists
+/// use the same representative rule within their own eligible rows.
 List<Medicine> groupMedicineFamilies(Iterable<Medicine> rows) {
-  final grouped = <String, Medicine>{};
+  final membership = <String, String>{
+    for (final row in rows)
+      for (final member in row.familyVariants) member.id: row.familyKey,
+  };
+  final groups = <String, List<Medicine>>{};
   for (final row in rows) {
-    final previous = grouped[row.familyKey];
-    if (previous == null) {
-      grouped[row.familyKey] = row;
-    } else {
-      final members = {
-        for (final m in previous.variants) m.id: m,
-        for (final m in row.variants) m.id: m,
-      };
-      grouped[row.familyKey] = Medicine.fromJson({
-        ...previous.toJson(),
-        'family_variants': members.values
-            .map((m) => {...m.toJson(), 'family_variants': []})
-            .toList(),
-      });
-    }
+    final key = membership[row.id] ?? row.familyKey;
+    groups.putIfAbsent(key, () => []).add(row);
   }
-  return grouped.values.toList();
+  return groups.values.map((group) {
+    if (group.length == 1) return group.single;
+    final representative = group
+        .map(representativeMedicine)
+        .reduce((a, b) => compareMedicineSku(a, b) <= 0 ? a : b);
+    final members = {
+      for (final row in group)
+        for (final m in row.variants) m.id: m,
+      representative.id: representative,
+    };
+    return Medicine.fromJson({
+      ...representative.toJson(),
+      'family_code': group
+          .firstWhere(
+            (m) => m.familyCode.isNotEmpty,
+            orElse: () => representative,
+          )
+          .familyCode,
+      'family_variants': [
+        for (final m in (members.values.toList()..sort(compareMedicineSku)))
+          {...m.toJson(), 'family_variants': []},
+      ],
+    });
+  }).toList();
+}
+
+class CartAuthorization {
+  const CartAuthorization(
+    this.status,
+    this.limit,
+    this.remaining,
+    this.expiresAt,
+  );
+  factory CartAuthorization.fromJson(Map<String, dynamic> j) =>
+      CartAuthorization(
+        j['status'] as String? ?? '',
+        j['max_quantity'] as int? ?? 0,
+        j['remaining_quantity'] as int? ?? 0,
+        DateTime.tryParse(j['expires_at'] as String? ?? ''),
+      );
+  final String status;
+  final int limit, remaining;
+  final DateTime? expiresAt;
+  bool get approved =>
+      status == 'APPROVED' &&
+      (expiresAt == null || expiresAt!.isAfter(DateTime.now()));
+}
+
+class ExactPackSnapshot {
+  const ExactPackSnapshot(this.fields);
+  final Map<String, dynamic> fields;
+  static ExactPackSnapshot? parse(dynamic value) =>
+      value is Map<String, dynamic> ? ExactPackSnapshot(value) : null;
+  String field(String key) => fields[key] as String? ?? '';
+  String localized(String en, String fa) =>
+      !DariStrings.isEnglish && field(fa).isNotEmpty ? field(fa) : field(en);
+  String get name => localized('name_en', 'name_fa');
+  String get strength => localized('strength', 'strength_fa');
+  String get form => localized('dosage_form', 'dosage_form_fa');
+  String get size => localized('pack_size', 'pack_size_fa');
+  String get sku => field('sku');
+  String get thumbnail => field('thumbnail_url');
+  String get metadata =>
+      [strength, size].where((s) => s.isNotEmpty).join(' · ');
 }
 
 class CartItem {
@@ -417,6 +664,8 @@ class CartItem {
     required this.unitPrice,
     required this.lineTotal,
     this.prescriptionId,
+    this.pricing,
+    this.authorization,
   });
 
   factory CartItem.fromJson(Map<String, dynamic> json) => CartItem(
@@ -427,6 +676,16 @@ class CartItem {
     unitPrice: json['unit_price'] as String?,
     lineTotal: json['line_total'] as String?,
     prescriptionId: json['prescription'] as String?,
+    authorization: json['authorization'] is Map<String, dynamic>
+        ? CartAuthorization.fromJson(
+            json['authorization'] as Map<String, dynamic>,
+          )
+        : null,
+    pricing: PriceQuote.tryParse(
+      json['pricing'],
+      (json['medicine'] as Map)['id'] as String,
+      json['unit_price'] as String?,
+    ),
   );
 
   final String id;
@@ -436,10 +695,21 @@ class CartItem {
   final String? unitPrice;
   final String? lineTotal;
   final String? prescriptionId;
+  final PriceQuote? pricing;
+  final CartAuthorization? authorization;
 }
 
 class Cart {
-  const Cart({required this.id, required this.items, required this.subtotal});
+  const Cart({
+    required this.id,
+    required this.items,
+    required this.subtotal,
+    this.branchId = '',
+    this.pricingVersion = '',
+    this.reviewRequired = false,
+    this.quoteExpiresAt,
+    this.serverTime,
+  });
 
   factory Cart.fromJson(Map<String, dynamic> json) => Cart(
     id: json['id'] as String,
@@ -447,11 +717,21 @@ class Cart {
         .map((item) => CartItem.fromJson(item as Map<String, dynamic>))
         .toList(),
     subtotal: json['subtotal'] as String? ?? '0.00',
+    branchId: json['branch_id'] as String? ?? '',
+    pricingVersion: json['pricing_version'] as String? ?? '',
+    reviewRequired: json['review_required'] == true,
+    quoteExpiresAt: DateTime.tryParse(
+      json['quote_expires_at'] as String? ?? '',
+    ),
+    serverTime: DateTime.tryParse(json['server_time'] as String? ?? ''),
   );
 
   final String id;
   final List<CartItem> items;
   final String subtotal;
+  final String branchId, pricingVersion;
+  final bool reviewRequired;
+  final DateTime? quoteExpiresAt, serverTime;
 }
 
 class Address {
@@ -550,10 +830,12 @@ class OrderItem {
     required this.unitPrice,
     required this.lineTotal,
     this.medicineId,
+    this.pack,
   });
 
   factory OrderItem.fromJson(Map<String, dynamic> json) => OrderItem(
     id: json['id'] as String,
+    pack: ExactPackSnapshot.parse(json['pack']),
     medicineName: json['medicine_name'] as String,
     strength: json['strength'] as String? ?? '',
     dosageForm: json['dosage_form'] as String? ?? '',
@@ -571,6 +853,9 @@ class OrderItem {
   final String unitPrice;
   final String lineTotal;
   final String? medicineId;
+  final ExactPackSnapshot? pack;
+  String get displayName =>
+      pack?.name.isNotEmpty == true ? pack!.name : medicineName;
 }
 
 class Order {
@@ -590,6 +875,7 @@ class Order {
     required this.placedAt,
     required this.statusHistory,
     this.prescriptionId,
+    this.grossSubtotal,
     this.prescriptionStatusSnapshot = '',
   });
 
@@ -600,6 +886,7 @@ class Order {
     paymentMethod: json['payment_method'] as String? ?? 'CASH_ON_DELIVERY',
     paymentStatus: json['payment_status'] as String? ?? 'UNPAID',
     currencyCode: json['currency_code'] as String? ?? 'AFN',
+    grossSubtotal: json['gross_subtotal'] as String?,
     subtotal: json['subtotal'] as String? ?? '0.00',
     deliveryFee: json['delivery_fee'] as String? ?? '0.00',
     discountTotal: json['discount_total'] as String? ?? '0.00',
@@ -628,6 +915,8 @@ class Order {
   final String paymentStatus;
   final String currencyCode;
   final String subtotal;
+  final String? grossSubtotal;
+  int get packCount => items.fold(0, (sum, i) => sum + i.quantity);
   final String deliveryFee;
   final String discountTotal;
   final String grandTotal;
@@ -651,6 +940,8 @@ class AuthorizedMedicine {
     required this.medicineName,
     required this.maxQuantity,
     required this.instructions,
+    this.pack,
+    this.remainingQuantity,
   });
 
   factory AuthorizedMedicine.fromJson(Map<String, dynamic> json) =>
@@ -658,6 +949,8 @@ class AuthorizedMedicine {
         id: json['id'] as String,
         medicineId: json['medicine_id'] as String,
         medicineName: json['medicine_name'] as String,
+        pack: ExactPackSnapshot.parse(json['pack']),
+        remainingQuantity: json['remaining_quantity'] as int?,
         maxQuantity: json['max_quantity'] as int,
         instructions: json['instructions'] as String? ?? '',
       );
@@ -666,6 +959,8 @@ class AuthorizedMedicine {
   final String medicineId;
   final String medicineName;
   final int maxQuantity;
+  final int? remainingQuantity;
+  final ExactPackSnapshot? pack;
   final String instructions;
 }
 
@@ -706,12 +1001,14 @@ class Prescription {
     required this.authorizedMedicines,
     required this.history,
     this.expiresAt,
+    this.authorizationStatus,
   });
 
   factory Prescription.fromJson(Map<String, dynamic> json) => Prescription(
     id: json['id'] as String,
     patientName: json['patient_name'] as String? ?? '',
     status: json['status'] as String,
+    authorizationStatus: json['authorization_status'] as String?,
     customerVisibleNote: json['customer_visible_note'] as String? ?? '',
     clarificationRequest: json['clarification_request'] as String? ?? '',
     customerResponse: json['customer_response'] as String? ?? '',
@@ -745,6 +1042,9 @@ class Prescription {
   final bool canCancel;
   final bool canRespond;
   final bool canAddToCart;
+  final String? authorizationStatus;
+  String get effectiveStatus => authorizationStatus ?? status;
+  bool get hasUsableApproval => effectiveStatus == 'APPROVED' && canAddToCart;
   final List<AuthorizedMedicine> authorizedMedicines;
   final List<PrescriptionHistory> history;
 }
@@ -757,6 +1057,8 @@ class AppNotification {
     required this.message,
     required this.titleEn,
     required this.messageEn,
+    this.titlePs = '',
+    this.messagePs = '',
     required this.createdAt,
     required this.isRead,
     this.prescriptionId,
@@ -770,6 +1072,8 @@ class AppNotification {
         kind: json['kind'] as String,
         title: json['title'] as String,
         message: json['message'] as String,
+        titlePs: json['title_ps'] as String? ?? '',
+        messagePs: json['message_ps'] as String? ?? '',
         titleEn: json['title_en'] as String? ?? '',
         messageEn: json['message_en'] as String? ?? '',
         prescriptionId: json['prescription_id'] as String?,
@@ -783,6 +1087,7 @@ class AppNotification {
   final String kind;
   final String title;
   final String message;
+  final String titlePs, messagePs;
   final String titleEn;
   final String messageEn;
   final String? prescriptionId;
@@ -812,6 +1117,7 @@ String prescriptionStatusLabel(String status) => switch (status) {
   ),
   'APPROVED' => DariStrings.t('تأییدشده', 'Approved'),
   'REJECTED' => DariStrings.t('ردشده', 'Rejected'),
+  'USED' => DariStrings.t('استفاده‌شده', 'Used'),
   'EXPIRED' => DariStrings.t('منقضی‌شده', 'Expired'),
   'CANCELLED' => DariStrings.t('لغوشده', 'Cancelled'),
   _ => readableStatus(status),

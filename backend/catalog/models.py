@@ -3,7 +3,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 from PIL import Image, UnidentifiedImageError
 
@@ -150,6 +150,35 @@ class DosageForm(TimeStampedUUIDModel):
         return self.name
 
 
+class SourcedMedicineQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        from copy import copy
+
+        from .sourced_import import validate_sourced_medicine_write
+
+        with transaction.atomic():
+            sourced = self.select_for_update().filter(source_inventory__has_key="sourced_catalogue")
+            for original in sourced:
+                candidate = copy(original)
+                for field, value in kwargs.items():
+                    if hasattr(value, "resolve_expression"):
+                        raise ValidationError(
+                            "Update source-imported medicines individually "
+                            "through reviewed catalogue editing."
+                        )
+                    setattr(candidate, field, value)
+                validate_sourced_medicine_write(candidate, original=original)
+            return super().update(**kwargs)
+
+    def bulk_create(self, objs, *args, **kwargs):
+        from .sourced_import import validate_sourced_medicine_write
+
+        objs = list(objs)
+        for obj in objs:
+            validate_sourced_medicine_write(obj)
+        return super().bulk_create(objs, *args, **kwargs)
+
+
 class Medicine(TimeStampedUUIDModel):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", "Draft"
@@ -201,6 +230,7 @@ class Medicine(TimeStampedUUIDModel):
         db_index=True,
     )
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    objects = SourcedMedicineQuerySet.as_manager()
 
     class Meta:
         ordering = ("brand_name",)
@@ -212,6 +242,20 @@ class Medicine(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"{self.brand_name} {self.strength}".strip()
+
+    def clean(self):
+        super().clean()
+        self._validate_sourced_write()
+
+    def _validate_sourced_write(self):
+        from .sourced_import import validate_sourced_medicine_write
+
+        original = None if self._state.adding else type(self).objects.filter(pk=self.pk).first()
+        validate_sourced_medicine_write(self, original=original)
+
+    def save(self, *args, **kwargs):
+        self._validate_sourced_write()
+        super().save(*args, **kwargs)
 
 
 class MedicineImportJob(TimeStampedUUIDModel):
@@ -372,3 +416,80 @@ class InventoryBatch(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"{self.medicine} / {self.batch_number}"
+
+
+class AutomaticPromotion(TimeStampedUUIDModel):
+    """One exact SKU, fulfillment branch and channel; no campaign stacking."""
+
+    class Channel(models.TextChoices):
+        MOBILE = "mobile", "Mobile"
+        WEB = "web", "Website"
+
+    name = models.CharField(max_length=160)
+    medicine = models.ForeignKey(Medicine, on_delete=models.RESTRICT, related_name="promotions")
+    branch = models.ForeignKey(PharmacyBranch, on_delete=models.RESTRICT, related_name="promotions")
+    channel = models.CharField(max_length=12, choices=Channel.choices)
+    percent_off = models.DecimalField(max_digits=5, decimal_places=2)
+    enabled = models.BooleanField(default=False)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    is_development_test = models.BooleanField(default=False)
+    development_tag = models.CharField(max_length=100, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(percent_off__gt=0, percent_off__lt=100), name="promotion_percent_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(ends_at__gt=models.F("starts_at")), name="promotion_window_valid"
+            ),
+        ]
+        indexes = [models.Index(fields=("medicine", "branch", "channel", "enabled"))]
+
+    def clean(self):
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": "End time must be after the start time."})
+        if self.percent_off is not None and not 0 < self.percent_off < 100:
+            raise ValidationError(
+                {"percent_off": "Use a percentage greater than zero and less than 100."}
+            )
+        if self.enabled and self.medicine_id and self.branch_id and self.starts_at and self.ends_at:
+            conflict = (
+                type(self)
+                .objects.filter(
+                    medicine_id=self.medicine_id,
+                    branch_id=self.branch_id,
+                    channel=self.channel,
+                    enabled=True,
+                    starts_at__lt=self.ends_at,
+                    ends_at__gt=self.starts_at,
+                )
+                .exclude(pk=self.pk)
+            )
+            if conflict.exists():
+                raise ValidationError(
+                    "An enabled promotion already overlaps this exact SKU, branch and channel."
+                )
+
+    def save(self, *args, **kwargs):
+        # A persistent SKU row acts as the mutex even when the scope has no
+        # promotion yet. PostgreSQL row locks prevent concurrent first inserts.
+        with transaction.atomic():
+            old_id = (
+                type(self).objects.filter(pk=self.pk).values_list("medicine_id", flat=True).first()
+            )
+            ids = {value for value in (old_id, self.medicine_id) if value}
+            list(Medicine.objects.select_for_update().filter(pk__in=ids).order_by("pk"))
+            self.full_clean()
+            super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            Medicine.objects.select_for_update().get(pk=self.medicine_id)
+            return super().delete(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} / {self.medicine.sku} / {self.channel}"

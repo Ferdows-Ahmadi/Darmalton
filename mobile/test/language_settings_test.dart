@@ -1,4 +1,6 @@
 import 'package:darmalton_pharmacy/src/app.dart';
+import 'package:darmalton_pharmacy/src/review/completion_app.dart';
+import 'package:go_router/go_router.dart';
 import 'package:darmalton_pharmacy/src/core/app_settings.dart';
 import 'package:darmalton_pharmacy/src/core/local_cache.dart';
 import 'package:darmalton_pharmacy/src/core/models.dart';
@@ -47,9 +49,48 @@ Widget languageHarness(MemorySettingsCache cache) => ProviderScope(
 Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(const Duration(milliseconds: 350));
 }
 
 void main() {
+  testWidgets(
+    'the review app shares the saved locale, Home landing and customer controls',
+    (tester) async {
+      final cache = MemorySettingsCache()..settings = {'language_code': 'en'};
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localCacheProvider.overrideWithValue(cache),
+            authProvider.overrideWith(FixedLanguageAuthController.new),
+          ],
+          child: const CompletionPreviewApp(),
+        ),
+      );
+      await pumpUi(tester);
+      final home = tester.element(find.byKey(const Key('home-search')));
+      expect(Localizations.localeOf(home).languageCode, 'en');
+      final router = GoRouter.of(home);
+      expect(router.state.uri.path, '/catalogue');
+      router.go('/categories');
+      await pumpUi(tester);
+      expect(find.byKey(const Key('completion-review-controls')), findsNothing);
+      await tester.tap(find.byTooltip('English / دری'));
+      await pumpUi(tester);
+      expect(cache.settings['language_code'], 'fa');
+      router.go('/settings');
+      await pumpUi(tester);
+      final settings = tester.element(find.byType(Scaffold).last);
+      expect(Localizations.localeOf(settings).languageCode, 'fa');
+      expect(Directionality.of(settings), TextDirection.rtl);
+      expect(
+        router.configuration.routes.whereType<GoRoute>().map(
+          (route) => route.path,
+        ),
+        isNot(contains('/dev-diagnostics')),
+      );
+      expect(find.text('تشخیص اتصال توسعه'), findsNothing);
+    },
+  );
   testWidgets(
     'platform text sizing passes through; legacy app zoom is ignored',
     (tester) async {
@@ -66,9 +107,9 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('account-menu-button')));
       await pumpUi(tester);
-      await tester.ensureVisible(find.text('تنظیمات').last);
+      await tester.ensureVisible(find.byKey(const Key('account-settings')));
       await pumpUi(tester);
-      await tester.tap(find.text('تنظیمات').last);
+      await tester.tap(find.byKey(const Key('account-settings')));
       await pumpUi(tester);
       expect(find.text('متن بزرگ‌تر'), findsNothing);
     },
@@ -98,20 +139,16 @@ void main() {
 
     await tester.tap(find.byKey(const Key('account-menu-button')));
     await pumpUi(tester);
-    await tester.ensureVisible(find.text('تنظیمات').last);
-    await pumpUi(tester);
-    await tester.tap(find.text('تنظیمات').last);
-    await pumpUi(tester);
-    await tester.tap(find.text('زبان برنامه'));
+    await tester.ensureVisible(find.byKey(const Key('account-language')));
+    await tester.tap(find.byKey(const Key('account-language')));
     await pumpUi(tester);
     await tester.tap(find.text('English').first);
     await pumpUi(tester);
 
     expect(find.text('Home'), findsWidgets);
-    expect(find.text('Settings'), findsWidgets);
-    expect(find.text('Account and security'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
-    expect(find.text('App language'), findsOneWidget);
+    expect(find.text('My account'), findsWidgets);
+    expect(find.byKey(const Key('account-language')), findsOneWidget);
+    expect(find.byKey(const Key('account-settings')), findsOneWidget);
     expect(cache.settings['language_code'], 'en');
     expect(
       tester
@@ -120,7 +157,8 @@ void main() {
       TextDirection.ltr,
     );
 
-    await tester.tap(find.text('App language'));
+    await tester.ensureVisible(find.byKey(const Key('account-language')));
+    await tester.tap(find.byKey(const Key('account-language')));
     await pumpUi(tester);
     await tester.tap(find.text('Dari').first);
     await pumpUi(tester);
@@ -184,11 +222,8 @@ void main() {
 
       await tester.tap(find.byKey(const Key('account-menu-button')));
       await pumpUi(tester);
-      await tester.ensureVisible(find.text('تنظیمات').last);
-      await pumpUi(tester);
-      await tester.tap(find.text('تنظیمات').last);
-      await pumpUi(tester);
-      await tester.tap(find.text('زبان برنامه'));
+      await tester.ensureVisible(find.byKey(const Key('account-language')));
+      await tester.tap(find.byKey(const Key('account-language')));
       await pumpUi(tester);
       await tester.tap(find.text('English').first);
       await pumpUi(tester);
@@ -220,9 +255,9 @@ void main() {
 
     expect(find.text('حساب کاربری من'), findsOneWidget);
     expect(find.text('سفارش‌های من'), findsWidgets);
-    expect(find.text('تنظیمات'), findsOneWidget);
+    expect(find.byKey(const Key('account-settings')), findsOneWidget);
     expect(find.byKey(const ValueKey('nav-favorites')), findsNothing);
-    expect(find.byKey(const ValueKey('nav-account')), findsNothing);
+    expect(find.byKey(const ValueKey('nav-account')), findsOneWidget);
     expect(find.byKey(const Key('account-back')), findsOneWidget);
 
     await tester.binding.handlePopRoute();

@@ -3,6 +3,7 @@ import 'package:darmalton_pharmacy/src/features/catalog/promotion_carousel.dart'
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:darmalton_pharmacy/src/core/strings.dart';
 
 PromotionalBanner banner(int index, {String actionUrl = ''}) =>
     PromotionalBanner(
@@ -137,7 +138,10 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.bySemanticsLabel('Banner 1 of 4'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(DariStrings.t('بنر 1 از 4', 'Banner 1 of 4')),
+      findsOneWidget,
+    );
 
     await tester.fling(
       find.byKey(const Key('cms-promotion-carousel')),
@@ -146,7 +150,10 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.bySemanticsLabel('Banner 2 of 4'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(DariStrings.t('بنر 2 از 4', 'Banner 2 of 4')),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

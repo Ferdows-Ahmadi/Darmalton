@@ -11,6 +11,7 @@ from .serializers import (
     CustomerMedicalProfileSerializer,
     DeactivateAccountSerializer,
     GoogleLoginSerializer,
+    GoogleSignInChallengeSerializer,
     LoginSerializer,
     RegisterSerializer,
     StaffCustomerSerializer,
@@ -18,7 +19,7 @@ from .serializers import (
     UserSerializer,
     token_payload,
 )
-from .services import authenticate_google_identity
+from .services import authenticate_google_identity_result, create_google_sign_in_challenge
 
 
 class RegisterView(generics.GenericAPIView):
@@ -49,8 +50,29 @@ class GoogleLoginView(generics.GenericAPIView):
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = authenticate_google_identity(serializer.validated_data["id_token"])
-        return response.Response(token_payload(user))
+        authentication = authenticate_google_identity_result(
+            serializer.validated_data["id_token"],
+            challenge_id=serializer.validated_data.get("challenge_id"),
+        )
+        payload = token_payload(authentication.user)
+        payload["account_created"] = authentication.account_created
+        return response.Response(payload)
+
+
+class GoogleSignInChallengeView(generics.GenericAPIView):
+    permission_classes = [permissions.AllowAny]
+    serializer_class = GoogleSignInChallengeSerializer
+
+    def post(self, request):
+        challenge, nonce = create_google_sign_in_challenge()
+        return response.Response(
+            {
+                "id": str(challenge.id),
+                "nonce": nonce,
+                "expires_at": challenge.expires_at.isoformat(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class MeView(generics.RetrieveUpdateAPIView):

@@ -23,3 +23,25 @@ final v2CategoriesProvider = FutureProvider<List<Category>>((ref) async {
     rethrow;
   }
 }, retry: (_, _) => null);
+
+/// Only advertise dispensing-specific departments with actual matching families.
+/// Each public probe returns one representative; do not fetch complete inventories.
+final directoryDispensingAvailability = FutureProvider.family<bool, bool>((
+  ref,
+  prescription,
+) async {
+  final page = await ref
+      .read(apiClientProvider)
+      .get<Map<String, dynamic>>(
+        '/medicines/',
+        skipAuthorization: true,
+        query: {
+          'family_listing': true,
+          'include_variants': false,
+          'page_size': 1,
+          'shopper_category': 'medicines',
+          'prescription_required': prescription,
+        },
+      );
+  return ((page.data?['count'] as num?) ?? 0) > 0;
+}, retry: (_, _) => null);

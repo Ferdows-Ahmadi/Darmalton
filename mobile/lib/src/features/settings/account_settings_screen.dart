@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/design_system.dart';
+import '../../core/api_client.dart';
+import '../../core/form_validation.dart';
+import '../auth/auth_copy.dart';
 import '../../core/localized_text.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
@@ -22,6 +25,7 @@ class _SecuritySettingsScreenState
   final _next = TextEditingController();
   final _confirm = TextEditingController();
   bool _saving = false;
+  final _errors = <String, String>{};
 
   @override
   void dispose() {
@@ -32,7 +36,7 @@ class _SecuritySettingsScreenState
   }
 
   Future<void> _changePassword() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndReveal(_formKey.currentState!)) return;
     setState(() => _saving = true);
     try {
       await ref
@@ -50,14 +54,36 @@ class _SecuritySettingsScreenState
         );
       }
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+      if (!mounted) return;
+      final copy = AuthCopy.of(context);
+      final fields = {
+        for (final field in ['current_password', 'new_password'])
+          if (copy.fieldError(error, field) case final String message)
+            field: message,
+      };
+      if (fields.isEmpty) {
+        _showFailure(error);
+      } else {
+        setState(() => _errors.addAll(fields));
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) validateAndReveal(_formKey.currentState!);
+        });
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  void _showFailure(Object error) {
+    final message = error is ApiException && error.statusCode == 429
+        ? DariStrings.rateLimit()
+        : DariStrings.t(
+            'تغییر ذخیره نشد. معلومات حساب را بررسی و دوباره کوشش کنید.',
+            'Could not save this change. Check your account details and try again.',
+          );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _deactivate() async {
@@ -132,11 +158,7 @@ class _SecuritySettingsScreenState
           );
       if (mounted) context.go('/catalogue');
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
-      }
+      if (mounted) _showFailure(error);
     } finally {
       password.dispose();
       email.dispose();
@@ -159,6 +181,12 @@ class _SecuritySettingsScreenState
           const SizedBox(height: 18),
           TextFormField(
             controller: _current,
+            forceErrorText: _errors['current_password'],
+            onChanged: (_) {
+              if (_errors.containsKey('current_password')) {
+                setState(() => _errors.remove('current_password'));
+              }
+            },
             obscureText: true,
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(
@@ -171,6 +199,12 @@ class _SecuritySettingsScreenState
           const SizedBox(height: 12),
           TextFormField(
             controller: _next,
+            forceErrorText: _errors['new_password'],
+            onChanged: (_) {
+              if (_errors.containsKey('new_password')) {
+                setState(() => _errors.remove('new_password'));
+              }
+            },
             obscureText: true,
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(

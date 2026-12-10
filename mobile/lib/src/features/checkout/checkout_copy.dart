@@ -32,8 +32,8 @@ class CheckoutCopy {
     'Prescription required for some items',
   );
   String get rxBody => t(
-    'برای تکمیل سفارش، نسخه خود را ارسال کنید.',
-    'Upload your prescription to complete this order.',
+    'تأییدی نسخه و تعداد مجاز هر دوا را بررسی کنید. سپس دوباره کوشش کنید.',
+    'Review the prescription approval and permitted quantity for each medicine, then try again.',
   );
   String get rxReady => t(
     'نسخهٔ تأییدشده برای محصولات سفارش',
@@ -54,20 +54,32 @@ class CheckoutCopy {
   String get codBody =>
       t('هنگام دریافت سفارش پرداخت کنید', 'Pay when you receive your order');
   String get summary => t('خلاصه سفارش', 'Order summary');
-  String subtotal(String count) =>
-      t('قیمت محصولات ($count قلم)', 'Subtotal ($count items)');
+  String subtotal(String count) => t(
+    'قیمت محصولات ($count قلم)',
+    "Subtotal ($count ${count == '1' ? 'item' : 'items'})",
+  );
   String get fee => t('هزینه ارسال', 'Delivery fee');
-  String get currentTotal => t('مجموع فعلی', 'Current total');
-  String get finalAmount => t(
-    'مبلغ نهایی و هزینهٔ ارسال هنگام ثبت سفارش توسط سرور تأیید می‌شود.',
-    'The server confirms the final amount and delivery fee when the order is placed.',
+  String get currentTotal => t('مبلغ قابل پرداخت', 'Total payable');
+  String get products => t('قیمت محصولات', 'Product subtotal');
+  String get discount => t('تخفیف', 'Discount');
+  String get quoteFailure => t(
+    'هزینهٔ تحویل دریافت نشد. دوباره کوشش کنید.',
+    'Could not get the delivery quote. Try again.',
+  );
+  String get quotePending => t(
+    'برای دریافت مبلغ نهایی، آدرس تحویل را بررسی کنید.',
+    'Review your delivery address for the full payable amount.',
+  );
+  String counts(int products, int packs, String p, String n) => t(
+    '$p محصول · $n بسته',
+    '$p ${products == 1 ? 'product' : 'products'} · $n ${packs == 1 ? 'pack' : 'packs'}',
   );
   String get place => t('ثبت سفارش', 'Place order');
   String get placing => t('در حال ثبت…', 'Placing order…');
   String get confirm => t('تأیید و ثبت', 'Confirm and place');
   String get confirmBody => t(
-    'آدرس و پرداخت هنگام تحویل تأیید است؟ قیمت، موجودی و نسخه توسط سرور بررسی می‌شود.',
-    'Confirm this address and Cash on Delivery? The server rechecks prices, stock and prescription authorization.',
+    'آیا این آدرس و پرداخت هنگام تحویل را تأیید می‌کنید؟ قیمت، موجودی و نسخهٔ لازم هنگام ثبت سفارش بررسی می‌شود.',
+    'Confirm this delivery address and cash payment on delivery? We’ll check prices, availability and any required prescription before placing your order.',
   );
   String get cancel => t('لغو', 'Cancel');
   String get retry => t('تلاش دوباره', 'Retry');

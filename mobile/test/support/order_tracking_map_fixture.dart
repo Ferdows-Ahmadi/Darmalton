@@ -21,6 +21,7 @@ class TrackingMapPreviewScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: TrackingHeader(
+        number: order.orderNumber,
         back: () {
           if (context.canPop()) {
             context.pop();
@@ -49,7 +50,7 @@ class TrackingMapPreviewScreen extends StatelessWidget {
               style: V2.text(13, color: V2.muted, height: 1.4),
             ),
             const SizedBox(height: 12),
-            TrackingNumber(number: order.orderNumber),
+
             const SizedBox(height: 8),
             TrackingStatusBanner(status: order.status),
             const SizedBox(height: 10),

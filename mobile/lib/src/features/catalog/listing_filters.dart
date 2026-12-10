@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../presentation/v2/tokens.dart';
+import 'category_identity_resolution.dart';
 import 'home_category_presentation.dart';
 
 Map<String, String> get listingSortLabels => {
@@ -15,6 +16,7 @@ CatalogueQuery copyListingQuery(
   CatalogueQuery q, {
   String? search,
   String? category,
+  String? shopperCategory,
   String? manufacturer,
   String? ordering,
   bool? inStock,
@@ -25,6 +27,9 @@ CatalogueQuery copyListingQuery(
   bool clearStock = false,
   bool clearPrescription = false,
 }) => CatalogueQuery(
+  collection: q.collection,
+  shopperCategory: shopperCategory ?? q.shopperCategory,
+  offers: q.offers,
   search: search ?? q.search,
   category: category ?? q.category,
   manufacturer: manufacturer ?? q.manufacturer,
@@ -48,7 +53,12 @@ double? listingPrice(String value) {
 }
 
 class ListingFilters extends ConsumerStatefulWidget {
-  const ListingFilters({required this.query, super.key});
+  const ListingFilters({
+    required this.query,
+    this.fixedPrescription,
+    super.key,
+  });
+  final bool? fixedPrescription;
   final CatalogueQuery query;
   @override
   ConsumerState<ListingFilters> createState() => _ListingFiltersState();
@@ -92,6 +102,11 @@ class _ListingFiltersState extends ConsumerState<ListingFilters> {
   Widget build(BuildContext context) {
     final categories = ref.watch(categoriesProvider);
     final brands = ref.watch(manufacturersProvider);
+    final resolvedCategory = resolveCategoryIdentity(
+      categories.value ?? [],
+      category,
+    );
+    final categoryValue = resolvedCategory?.slug ?? category;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -112,8 +127,8 @@ class _ListingFiltersState extends ConsumerState<ListingFilters> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                key: ValueKey('category-$category'),
-                initialValue: category,
+                key: ValueKey('category-$categoryValue'),
+                initialValue: categoryValue,
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: t('دسته‌بندی', 'Category'),
@@ -123,9 +138,16 @@ class _ListingFiltersState extends ConsumerState<ListingFilters> {
                     value: '',
                     child: Text(t('همه دسته‌ها', 'All categories')),
                   ),
-                  if (category.isNotEmpty &&
-                      !(categories.value ?? []).any((c) => c.slug == category))
-                    DropdownMenuItem(value: category, child: Text(category)),
+                  if (category.isNotEmpty && resolvedCategory == null)
+                    DropdownMenuItem(
+                      value: categoryValue,
+                      child: Text(
+                        unresolvedCategoryLabel(
+                          Localizations.localeOf(context).languageCode,
+                          loading: categories.isLoading,
+                        ),
+                      ),
+                    ),
                   for (final c in categories.value ?? [])
                     DropdownMenuItem(
                       value: c.slug,
@@ -194,27 +216,29 @@ class _ListingFiltersState extends ConsumerState<ListingFilters> {
                 value: stock,
                 onChanged: (value) => setState(() => stock = value),
               ),
-              Text(
-                t('نیاز به نسخه', 'Prescription'),
-                style: V2.text(14, weight: FontWeight.w600),
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final value in <bool?>[null, false, true])
-                    ChoiceChip(
-                      label: Text(
-                        value == null
-                            ? t('همه', 'All')
-                            : value
-                            ? t('نسخه‌ای', 'Rx')
-                            : t('بدون نسخه', 'OTC'),
+              if (widget.fixedPrescription == null) ...[
+                Text(
+                  t('نیاز به نسخه', 'Prescription'),
+                  style: V2.text(14, weight: FontWeight.w600),
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final value in <bool?>[null, false, true])
+                      ChoiceChip(
+                        label: Text(
+                          value == null
+                              ? t('همه', 'All')
+                              : value
+                              ? t('نسخه‌ای', 'Rx')
+                              : t('بدون نسخه', 'OTC'),
+                        ),
+                        selected: prescription == value,
+                        onSelected: (_) => setState(() => prescription = value),
                       ),
-                      selected: prescription == value,
-                      onSelected: (_) => setState(() => prescription = value),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 14),
               TextFormField(
                 key: const Key('listing-min-price'),
@@ -263,8 +287,10 @@ class _ListingFiltersState extends ConsumerState<ListingFilters> {
                   Navigator.pop(
                     context,
                     CatalogueQuery(
+                      offers: widget.query.offers,
                       search: widget.query.search,
                       category: category,
+                      shopperCategory: widget.query.shopperCategory,
                       manufacturer: manufacturer,
                       inStock: stock ? true : null,
                       prescriptionRequired: prescription,
@@ -280,7 +306,7 @@ class _ListingFiltersState extends ConsumerState<ListingFilters> {
                 onPressed: () => setState(() {
                   category = manufacturer = '';
                   stock = false;
-                  prescription = null;
+                  prescription = widget.fixedPrescription;
                   minimum.clear();
                   maximum.clear();
                 }),

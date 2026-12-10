@@ -4,9 +4,11 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from accounts.favorites import FavoritesView
 from pharmacy.health import HealthView
 
 urlpatterns = [
+    path("api/v1/accounts/favorites/", FavoritesView.as_view(), name="account-favorites"),
     path("admin/", admin.site.urls),
     path("api/v1/health/", HealthView.as_view(), name="health"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

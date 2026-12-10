@@ -15,6 +15,7 @@ class GuestCartEntry {
       json['medicine'] as Map<String, dynamic>,
     );
     cached['price'] = null;
+    cached['pricing'] = null;
     cached['available_quantity'] = 0;
     return GuestCartEntry(
       medicine: Medicine.fromJson(cached),

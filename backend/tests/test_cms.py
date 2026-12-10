@@ -375,6 +375,8 @@ def test_content_page_object_retrieval_and_staff_deletion(api_client):
 
 
 def test_featured_medicine_visibility_and_uniqueness(api_client, medicine):
+    medicine.family_code = "featured-family"
+    medicine.save(update_fields=["family_code"])
     staff = create_user(User.Role.PHARMACIST)
     feature = FeaturedMedicine.objects.create(
         medicine=medicine,
@@ -387,6 +389,7 @@ def test_featured_medicine_visibility_and_uniqueness(api_client, medicine):
     response = api_client.get(reverse("cms-featured-medicine-list"))
     assert response.status_code == 200
     assert response_results(response)[0]["medicine_id"] == medicine.id
+    assert response_results(response)[0]["family_code"] == "featured-family"
 
     medicine.status = Medicine.Status.INACTIVE
     medicine.save(update_fields=("status", "updated_at"))

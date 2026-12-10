@@ -1,13 +1,21 @@
+from uuid import UUID
+
 from django.http import FileResponse, Http404
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import filters, mixins, response, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+
+from catalog.pricing import request_pricing_context
 
 from .models import Notification, Prescription
 from .permissions import IsPharmacistOrAdministrator, is_pharmacy_reviewer
 from .serializers import (
     ApprovalSerializer,
+    ApprovedCartResultSerializer,
+    ApprovedCartSelectionSerializer,
     ClarificationRequestSerializer,
     ClarificationResponseSerializer,
     NotificationSerializer,
@@ -52,14 +60,29 @@ class PrescriptionViewSet(
     queryset = Prescription.objects.none()
 
     def get_queryset(self):
-        return (
+        records = (
             Prescription.objects.filter(customer=self.request.user)
             .select_related("reviewer", "authorization_order")
             .prefetch_related(
                 "history",
-                "authorized_medicines__medicine",
+                "authorized_medicines__medicine__images",
+                "authorized_medicines__medicine__dosage_form",
+                "cart_items__cart",
             )
         )
+        medicine_id = self.request.query_params.get("medicine_id")
+        if self.action == "list" and medicine_id is not None:
+            try:
+                exact_id = UUID(medicine_id)
+            except ValueError:
+                raise ValidationError({"medicine_id": "Select a valid medicine."}) from None
+            records = records.filter(
+                status=Prescription.Status.APPROVED,
+                expires_at__gt=timezone.now(),
+                authorization_order__isnull=True,
+                authorized_medicines__medicine_id=exact_id,
+            )
+        return records
 
     @action(detail=True, methods=["get"])
     def file(self, request, pk=None):
@@ -87,21 +110,41 @@ class PrescriptionViewSet(
         )
         return response.Response(self.get_serializer(prescription).data)
 
+    @extend_schema(request=None, responses={200: ApprovedCartResultSerializer})
     @action(detail=True, methods=["post"], url_path="add-authorized-to-cart")
     def add_authorized_to_cart(self, request, pk=None):
-        from commerce.serializers import CartSerializer
+        if request.data != {}:
+            raise ValidationError("Use the selected medicine action for an individual pack.")
+        return self._add_to_cart(request)
 
+    @extend_schema(
+        request=ApprovedCartSelectionSerializer, responses={200: ApprovedCartResultSerializer}
+    )
+    @action(detail=True, methods=["post"], url_path="add-selected-to-cart")
+    def add_selected_to_cart(self, request, pk=None):
+        selection = ApprovedCartSelectionSerializer(data=request.data)
+        selection.is_valid(raise_exception=True)
+        return self._add_to_cart(request, medicine_id=selection.validated_data["medicine_id"])
+
+    def _add_to_cart(self, request, medicine_id=None):
+        prescription = self.get_object()
+        branch, channel = request_pricing_context(request)
         cart, added, already_present = add_authorized_medicines_to_cart(
-            prescription=self.get_object(),
+            prescription=prescription,
             customer=request.user,
+            medicine_id=medicine_id,
+            branch=branch,
+            channel=channel,
         )
-        return response.Response(
+        result = ApprovedCartResultSerializer(
             {
-                "cart": CartSerializer(cart, context={"request": request}).data,
+                "cart": cart,
                 "added_count": added,
                 "already_present_count": already_present,
-            }
+            },
+            context={"request": request},
         )
+        return response.Response(result.data)
 
 
 class StaffPrescriptionViewSet(

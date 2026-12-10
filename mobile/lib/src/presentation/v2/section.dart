@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/strings.dart';
 import 'tokens.dart';
 import 'motion.dart';
-import '../../core/models.dart';
 import 'product_card.dart';
 
 class V2SectionHeading extends StatelessWidget {
@@ -85,23 +84,19 @@ class V2ProductSkeleton extends StatelessWidget {
     child: ExcludeSemantics(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final width = (constraints.maxWidth - 42) / 2;
-          final sample = Medicine.fromJson({
-            'id': 'skeleton',
-            'brand_name': 'Product\nname',
-            'strength': '500mg',
-            'pack_size': '20 tablets',
-            'price': '100.00',
-            'available_quantity': 1,
-          });
+          final width = V2MedicineGrid.cardWidth(constraints.maxWidth - 32);
+          final height = width * .78 + 106;
           return SizedBox(
-            height: v2ProductHeight(context, width, [sample]),
-            child: ListView.separated(
+            height: height,
+            child: GridView.builder(
               physics: const NeverScrollableScrollPhysics(),
-              scrollDirection: Axis.horizontal,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: V2MedicineGrid.columns,
+                crossAxisSpacing: V2MedicineGrid.gap,
+                mainAxisExtent: height,
+              ),
               padding: V2.gutter,
-              itemCount: 2,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemCount: V2MedicineGrid.columns,
               itemBuilder: (_, _) => Container(
                 width: width,
                 padding: const EdgeInsets.all(10),
@@ -114,7 +109,7 @@ class V2ProductSkeleton extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const AspectRatio(
-                      aspectRatio: 1.5,
+                      aspectRatio: 1.92,
                       child: _SkeletonBlock(),
                     ),
                     const SizedBox(height: 8),

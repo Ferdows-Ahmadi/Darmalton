@@ -208,6 +208,7 @@ class HealthArticleSerializer(ContentPageSerializer):
 
 
 class FeaturedMedicineSerializer(PublishableContentSerializer):
+    family_code = serializers.CharField(source="medicine.family_code", read_only=True)
     medicine_id = serializers.PrimaryKeyRelatedField(
         source="medicine",
         queryset=Medicine.objects.all(),
@@ -219,6 +220,7 @@ class FeaturedMedicineSerializer(PublishableContentSerializer):
         model = FeaturedMedicine
         fields = PUBLICATION_FIELDS + (
             "medicine_id",
+            "family_code",
             "medicine_name",
             "medicine_name_dari",
             "placement",

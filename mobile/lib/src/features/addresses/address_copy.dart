@@ -84,6 +84,25 @@ class AddressCopy {
   );
   String get invalidField =>
       t('معلومات این بخش را بررسی کنید.', 'Check this field.');
+  String fieldIssue(String key, Object? detail) {
+    final message = detail is List ? detail.join(' ') : '$detail';
+    final normalized = message.toLowerCase();
+    if (key == 'recipient_phone' &&
+        (language != 'en' ||
+            normalized.contains('afghan') ||
+            normalized.contains('valid'))) {
+      return invalidPhone;
+    }
+    if (normalized.contains('required') || normalized.contains('blank')) {
+      return required;
+    }
+    final limit = RegExp(
+      r'(?:longer than|more than) (\d+) characters',
+    ).firstMatch(normalized);
+    if (limit != null) return tooLong(int.parse(limit[1]!));
+    return language == 'en' ? message : invalidField;
+  }
+
   String get cancel => t('لغو', 'Cancel');
   String field(String key) => switch (key) {
     'label' => t('نام آدرس', 'Address label'),

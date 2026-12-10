@@ -4,6 +4,7 @@ from django.utils.html import format_html
 from operations.services import inspect_inventory_batch
 
 from .models import (
+    AutomaticPromotion,
     Category,
     DosageForm,
     InventoryBatch,
@@ -14,6 +15,52 @@ from .models import (
     Pharmacy,
     PharmacyBranch,
 )
+
+
+@admin.register(AutomaticPromotion)
+class AutomaticPromotionAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "medicine",
+        "branch",
+        "channel",
+        "percent_off",
+        "enabled",
+        "starts_at",
+        "ends_at",
+        "is_development_test",
+    )
+    list_filter = ("enabled", "channel", "branch", "is_development_test")
+    search_fields = ("name", "medicine__sku", "medicine__brand_name")
+    autocomplete_fields = ("medicine", "branch")
+    readonly_fields = ("is_development_test", "development_tag", "created_at", "updated_at")
+
+    def _administrator(self, request):
+        return bool(
+            request.user.is_active
+            and request.user.is_staff
+            and (request.user.is_superuser or request.user.role == "ADMIN")
+        )
+
+    def has_module_permission(self, request):
+        return self._administrator(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._administrator(request)
+
+    def has_add_permission(self, request):
+        return self._administrator(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._administrator(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._administrator(request)
+
+    def delete_queryset(self, request, queryset):
+        # Preserve the SKU mutex even for Django Admin's bulk delete action.
+        for promotion in queryset.order_by("medicine_id", "pk"):
+            promotion.delete()
 
 
 @admin.register(MedicineImportJob)

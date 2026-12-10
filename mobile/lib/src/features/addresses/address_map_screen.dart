@@ -21,7 +21,7 @@ class _AddressMapScreenState extends State<AddressMapScreen> {
     final copy = AddressCopy.of(context);
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: const AddressHeader(),
+      appBar: AddressHeader(title: copy.mapTitle),
       body: SafeArea(
         child: Column(
           children: [
@@ -30,11 +30,6 @@ class _AddressMapScreenState extends State<AddressMapScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    copy.mapTitle,
-                    style: V2.text(22, color: V2.ink, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
                   Text(copy.mapHint, style: V2.text(14, color: V2.muted)),
                 ],
               ),

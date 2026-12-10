@@ -87,6 +87,8 @@ class CartItem(TimeStampedUUIDModel):
         related_name="cart_items",
     )
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    # Initial reviewed price authority; reading a changed cart never acknowledges it.
+    pricing_baseline = models.JSONField(default=dict, blank=True)
 
     class Meta:
         constraints = [
@@ -167,6 +169,8 @@ class OrderItem(TimeStampedUUIDModel):
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     unit_price = models.DecimalField(max_digits=14, decimal_places=2)
     line_total = models.DecimalField(max_digits=14, decimal_places=2)
+    # Nullable for existing historical orders; only newly placed orders get a snapshot.
+    pricing_snapshot = models.JSONField(null=True, blank=True)
 
     class Meta:
         constraints = [

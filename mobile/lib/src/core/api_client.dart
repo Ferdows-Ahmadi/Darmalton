@@ -1,3 +1,4 @@
+import 'customer_demo.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -5,10 +6,16 @@ import 'api_endpoint_manager.dart';
 import 'strings.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.fields = const {}, this.statusCode});
+  const ApiException(
+    this.message, {
+    this.fields = const {},
+    this.statusCode,
+    this.code,
+  });
   final String message;
   final Map<String, dynamic> fields;
   final int? statusCode;
+  final String? code;
 
   @override
   String toString() => message;
@@ -20,6 +27,7 @@ class ApiClient {
     FlutterSecureStorage? storage,
     String? baseUrl,
     ApiEndpointManager? endpointManager,
+    this.onPricingData,
   }) : _storage = storage ?? const FlutterSecureStorage(),
        _endpointManager =
            endpointManager ?? ApiEndpointManager(configuredEndpoint: baseUrl),
@@ -36,10 +44,58 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          options.headers['X-Darmalton-Channel'] = 'mobile';
+          // The owned Cart is the fulfillment authority. Its GET discovers a
+          // changed branch instead of being rejected by our previous scope.
+          final cartBootstrap =
+              options.method == 'GET' && options.path == '/cart/';
+          if (cartBootstrap || pricingBranchId == null) {
+            options.headers.remove('X-Darmalton-Branch');
+          } else {
+            options.headers['X-Darmalton-Branch'] = pricingBranchId;
+          }
           options.extra.putIfAbsent('_authGeneration', () => _authGeneration);
-          options.baseUrl = await _endpointManager.ensureResolved();
-          if (handler.isCompleted) return;
-          final token = await _storage.read(key: 'access_token');
+          String? token;
+          try {
+            if (shouldAttachAuthorization(options)) {
+              token = await _storage.read(key: 'access_token');
+              // A signed-out installation has no session for Django to restore.
+              // Preserve refresh-only sessions so Django can authorize rotation.
+              if (options.method == 'GET' &&
+                  options.path == '/auth/me/' &&
+                  token == null &&
+                  await _storage.read(key: 'refresh_token') == null) {
+                if (!handler.isCompleted) {
+                  handler.reject(
+                    DioException.badResponse(
+                      statusCode: 401,
+                      requestOptions: options,
+                      response: Response<void>(
+                        requestOptions: options,
+                        statusCode: 401,
+                      ),
+                    ),
+                  );
+                }
+                return;
+              }
+            }
+            // A release endpoint is fixed. The request itself establishes reachability.
+            options.baseUrl = _endpointManager.developmentMode
+                ? await _endpointManager.ensureResolved()
+                : _endpointManager.endpoint;
+          } catch (error, stack) {
+            if (!handler.isCompleted) {
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  error: error,
+                  stackTrace: stack,
+                ),
+              );
+            }
+            return;
+          }
           if (handler.isCompleted) return;
           if (options.extra['_authGeneration'] != _authGeneration) {
             handler.reject(
@@ -50,13 +106,14 @@ class ApiClient {
             );
             return;
           }
-          if (token != null && shouldAttachAuthorization(options)) {
+          if (token != null) {
             options.headers['Authorization'] = 'Bearer $token';
           }
           handler.next(options);
         },
         onError: (error, handler) async {
           if (error.response?.statusCode == 401 &&
+              shouldAttachAuthorization(error.requestOptions) &&
               !error.requestOptions.extra.containsKey('retried')) {
             if (error.requestOptions.extra['_authGeneration'] ==
                 _authGeneration) {
@@ -84,6 +141,10 @@ class ApiClient {
         },
         onResponse: (response, handler) {
           _endpointManager.markRequestSuccess();
+          if (response.requestOptions.extra['_authGeneration'] ==
+              _authGeneration) {
+            onPricingData?.call(response.data);
+          }
           handler.next(response);
         },
       ),
@@ -91,6 +152,8 @@ class ApiClient {
   }
 
   final Dio _dio;
+  final void Function(Object?)? onPricingData;
+  String? pricingBranchId;
   final FlutterSecureStorage _storage;
   final ApiEndpointManager _endpointManager;
   int _authGeneration = 0, _refreshGeneration = -1;
@@ -176,7 +239,19 @@ class ApiClient {
 
   Future<Response<T>> post<T>(String path, {Object? data}) async {
     try {
-      return await _dio.post<T>(path, data: data);
+      final publicAuthentication = {
+        '/auth/login/',
+        '/auth/register/',
+        '/auth/google/',
+        '/auth/google/challenge/',
+      }.contains(path);
+      return await _dio.post<T>(
+        path,
+        data: data,
+        options: publicAuthentication
+            ? Options(extra: {'skipAuthorization': true, 'retried': true})
+            : null,
+      );
     } on DioException catch (error) {
       throw _mapError(error);
     }
@@ -210,6 +285,46 @@ class ApiClient {
         data: form,
         onSendProgress: onSendProgress,
       );
+    } on DioException catch (error) {
+      throw _mapError(error);
+    }
+  }
+
+  Future<List<int>> syntheticPrescription(
+    String id, {
+    required bool approve,
+  }) async {
+    if (!customerDemo) {
+      throw StateError('Synthetic prescription requires the local demo.');
+    }
+    final decision = approve ? 'approve' : 'reject';
+    try {
+      final response = await _dio.get<List<int>>(
+        '/demo/sample/$decision/$id/',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return response.data!;
+    } on DioException catch (error) {
+      throw _mapError(error);
+    }
+  }
+
+  Future<Set<String>> syncFavoriteIds(
+    String owner, {
+    Set<String> add = const {},
+    Set<String> remove = const {},
+  }) async {
+    const path = '/accounts/favorites/';
+    final options = Options(headers: {'X-Favorites-Owner': owner});
+    try {
+      final response = add.isEmpty && remove.isEmpty
+          ? await _dio.get<Map<String, dynamic>>(path, options: options)
+          : await _dio.patch<Map<String, dynamic>>(
+              path,
+              data: {'add': add.toList(), 'remove': remove.toList()},
+              options: options,
+            );
+      return (response.data!['medicine_ids'] as List).cast<String>().toSet();
     } on DioException catch (error) {
       throw _mapError(error);
     }
@@ -258,6 +373,13 @@ class ApiClient {
 
   ApiException _mapError(DioException error) {
     final data = error.response?.data;
+    if (error.response?.statusCode == 429) {
+      return ApiException(
+        DariStrings.rateLimit(),
+        statusCode: 429,
+        code: 'throttled',
+      );
+    }
     if (data is Map<String, dynamic> && data['error'] is Map<String, dynamic>) {
       final details = data['error'] as Map<String, dynamic>;
       return ApiException(
@@ -268,6 +390,7 @@ class ApiClient {
             ),
         fields: details['fields'] as Map<String, dynamic>? ?? const {},
         statusCode: error.response?.statusCode,
+        code: details['code'] as String?,
       );
     }
     if (error.type == DioExceptionType.connectionError ||

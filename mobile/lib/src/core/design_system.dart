@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart' hide Text;
 
 import 'localized_text.dart';
+import '../presentation/v2/tokens.dart';
 
 abstract final class DarmaltonColors {
-  static const teal = Color(0xFF079C9A);
-  static const tealDark = Color(0xFF087F7E);
-  static const mint = Color(0xFFE7F6F5);
-  static const mintStrong = Color(0xFFD1EFED);
-  static const ink = Color(0xFF101828);
-  static const muted = Color(0xFF667085);
-  static const line = Color(0xFFE4E9EC);
-  static const canvas = Color(0xFFFBFDFD);
-  static const success = Color(0xFF18A957);
-  static const warning = Color(0xFFF5A700);
-  static const danger = Color(0xFFE84655);
+  // Compatibility names for screens that still import the original theme.
+  static const teal = V2.action;
+  static const tealDark = Color(0xff0645b5);
+  static const mint = V2.ice;
+  static const mintStrong = V2.tint;
+  static const ink = V2.ink;
+  static const muted = V2.muted;
+  static const line = V2.line;
+  static const canvas = V2.surface;
+  static const success = V2.success;
+  static const warning = Color(0xff926000);
+  static const danger = V2.danger;
 
   static const primaryGradient = LinearGradient(
-    colors: [Color(0xFF08A6A2), Color(0xFF087F7E)],
+    colors: [V2.action, tealDark],
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
   );
@@ -176,10 +178,10 @@ ThemeData buildDarmaltonTheme() {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 76,
+      height: 58,
       elevation: 0,
       backgroundColor: Colors.white,
-      indicatorColor: DarmaltonColors.mintStrong,
+      indicatorColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
           fontFamily: 'Vazirmatn',
@@ -194,7 +196,7 @@ ThemeData buildDarmaltonTheme() {
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          size: 25,
+          size: 23,
           color: states.contains(WidgetState.selected)
               ? DarmaltonColors.teal
               : DarmaltonColors.ink,

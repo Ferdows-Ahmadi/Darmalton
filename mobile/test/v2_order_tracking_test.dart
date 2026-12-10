@@ -320,12 +320,15 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byType(V2Navigation), findsNothing);
           final back = find.byKey(const Key('tracking-back'));
-          expect(tester.getCenter(back).dx, lessThan(60));
+          expect(
+            tester.getCenter(back).dx,
+            language == 'en' ? lessThan(60) : greaterThan(width - 60),
+          );
           final icon = tester.widget<Icon>(
             find.descendant(of: back, matching: find.byType(Icon)).first,
           );
           expect(icon.icon, Icons.arrow_back_rounded);
-          expect(icon.textDirection, TextDirection.ltr);
+          expect(icon.icon!.matchTextDirection, isTrue);
           expect(
             find.byKey(const ValueKey('tracking-status-PREPARING')),
             findsOneWidget,

@@ -91,8 +91,14 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.medication_liquid_outlined), findsOneWidget);
-    expect(find.text('دوای درملتون'), findsOneWidget);
+    final art = find.byType(PackFormIllustration);
+    expect(art, findsOneWidget);
+    expect(tester.widget<PackFormIllustration>(art).form, 'Tablet');
+    expect(
+      find.descendant(of: art, matching: find.byType(CustomPaint)),
+      findsOneWidget,
+    );
+    expect(find.byType(Image), findsNothing);
   });
 
   testWidgets('Google authentication button exposes its configured state', (

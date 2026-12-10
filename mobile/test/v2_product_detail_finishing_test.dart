@@ -24,14 +24,23 @@ void main() {
       );
       await tester.pumpAndSettle();
       final scroll = find.byKey(const PageStorageKey('detail-a'));
+      Rect scrollClip() => tester
+          .widget<ClipRect>(find.byKey(const Key('detail-scroll-clip')))
+          .clipper!
+          .getClip(tester.getSize(scroll));
+      expect(scrollClip().top, 0);
       expect(tester.getRect(scroll).top, 0);
-      expect(tester.getRect(scroll).bottom, 844 - 34);
+      final dock = find.byKey(const Key('detail-action-dock'));
+      expect(tester.getRect(scroll).bottom, tester.getRect(dock).top);
+      expect(tester.getRect(dock).bottom, 844 - 34);
       expect(tester.getRect(find.byType(V2ProductGallery)).top, 0);
       tester.view.padding = const FakeViewPadding(top: 42, bottom: 58);
       await tester.pumpAndSettle();
-      expect(tester.getRect(scroll).bottom, 844 - 58);
+      expect(tester.getRect(scroll).bottom, tester.getRect(dock).top);
+      expect(tester.getRect(dock).bottom, 844 - 58);
       await tester.drag(scroll, const Offset(0, -1000));
       await tester.pumpAndSettle();
+      expect(scrollClip().top, 42);
       expect(
         tester.getRect(find.textContaining('SKU-a')).bottom,
         lessThan(786),
@@ -70,7 +79,16 @@ void main() {
       await tester.pumpWidget(page(Medicine.fromJson(fixture.sku('b'))));
       await tester.pumpAndSettle();
       expect(find.text(medicine.storageInstructions), findsNothing);
+      expect(
+        find.text('توضیحات تأییدشده برای این بسته موجود نیست.'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('detail-show-original')), findsNothing);
+
+      await tester.pumpWidget(page(medicine));
+      await tester.pumpAndSettle();
       expect(find.text('محتوای دری برای این بخش موجود نیست.'), findsOneWidget);
+      expect(find.text(medicine.description), findsNothing);
     },
   );
 

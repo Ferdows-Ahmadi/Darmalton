@@ -11,8 +11,11 @@ export 'customer_navigation.dart';
 import 'localized_text.dart';
 import 'models.dart';
 import 'providers.dart';
+import 'pricing_session.dart';
 import 'strings.dart';
 import '../presentation/v2/navigation.dart';
+import '../presentation/v2/dosage_form_art.dart';
+export '../presentation/v2/dosage_form_art.dart' show PackFormIllustration;
 
 class AsyncMessage extends StatelessWidget {
   const AsyncMessage({required this.message, required this.onRetry, super.key});
@@ -169,6 +172,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(pricingRefreshProvider);
     final languageCode =
         ref.watch(appSettingsProvider).value?.languageCode ?? 'fa';
     // Offline feedback belongs to each route's content, never a floating snackbar.
@@ -185,7 +189,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
                 destination: widget.destination,
                 languageCode: languageCode,
                 animateCartBadge: widget.animateCartBadge,
-                cartCount: ref.watch(cartProvider).value?.items.length ?? 0,
+                cartCount: widget.animateCartBadge
+                    ? ref.watch(cartProvider.select((cart) => cart.value?.items.length ?? 0))
+                    : 0,
               )
             : null,
       ),
@@ -243,8 +249,8 @@ class GoogleAuthButton extends StatelessWidget {
   final bool loading;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 52,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 52),
     child: OutlinedButton(
       key: const Key('google-auth-button'),
       onPressed: enabled && !loading ? onPressed : null,
@@ -266,6 +272,7 @@ class GoogleAuthButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : Row(
+              textDirection: TextDirection.ltr,
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -276,7 +283,7 @@ class GoogleAuthButton extends StatelessWidget {
                   semanticLabel: 'Google',
                 ),
                 const SizedBox(width: 12),
-                Text(label),
+                Flexible(child: Text(label, textAlign: TextAlign.center)),
               ],
             ),
     ),
@@ -300,8 +307,8 @@ class MedicineImage extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   bool get _usesFallback {
-    if (medicine.imageUrl.isEmpty) return true;
-    final uri = Uri.tryParse(medicine.imageUrl);
+    if (medicine.retailImage.isEmpty) return true;
+    final uri = Uri.tryParse(medicine.retailImage);
     return uri?.path.endsWith('/static/medicine-fallback.svg') ?? false;
   }
 
@@ -309,15 +316,11 @@ class MedicineImage extends StatelessWidget {
       ? Semantics(
           image: true,
           label: DariStrings.t('تصویر عمومی دوا', 'Generic medicine image'),
-          child: const Icon(
-            Icons.medication_outlined,
-            size: 48,
-            color: DarmaltonColors.teal,
-          ),
+          child: PackFormIllustration(form:medicine.dosageForm),
         )
-      : const _MedicineFallback();
+      : _MedicineFallback(medicine.dosageForm);
 
-  Widget _buildImage(bool cacheThumbnails) => Container(
+  Widget _buildImage(bool cacheThumbnails, int pixels) => Container(
     color: backgroundColor,
     padding: padding,
     alignment: Alignment.center,
@@ -325,22 +328,22 @@ class MedicineImage extends StatelessWidget {
         ? _fallback()
         : cacheThumbnails
         ? CachedNetworkImage(
-            imageUrl: medicine.imageUrl,
+            imageUrl: medicine.retailImage,
             width: double.infinity,
             height: double.infinity,
             fit: fit,
             fadeInDuration: Duration.zero,
-            memCacheWidth: 800,
+            memCacheWidth: pixels,
             maxWidthDiskCache: 1600,
             placeholder: (_, _) => const SkeletonBox(),
             errorWidget: (_, _, _) => _fallback(),
           )
         : Image.network(
-            medicine.imageUrl,
+            medicine.retailImage,
             width: double.infinity,
             height: double.infinity,
             fit: fit,
-            cacheWidth: 800,
+            cacheWidth: pixels,
             loadingBuilder: (context, child, progress) =>
                 progress == null ? child : const SkeletonBox(),
             errorBuilder: (_, _, _) => _fallback(),
@@ -349,77 +352,50 @@ class MedicineImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    try {
-      ProviderScope.containerOf(context, listen: false);
-    } on StateError {
-      return _buildImage(true);
-    }
-    return Consumer(
-      builder: (context, ref, _) => _buildImage(
-        ref.watch(appSettingsProvider).value?.cacheThumbnails ?? true,
-      ),
+    // A missing photo is known before layout and needs no image/cache subscription.
+    if (_usesFallback) return _buildImage(false, 0);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final physicalWidth =
+            box.maxWidth * MediaQuery.devicePixelRatioOf(context);
+        // Bucket nearby tile sizes together so carousels and grids reuse decoded images.
+        final pixels = !physicalWidth.isFinite
+            ? 800
+            : ((physicalWidth / 64).ceil() * 64).clamp(64, 800);
+        try {
+          ProviderScope.containerOf(context, listen: false);
+        } on StateError {
+          return _buildImage(true, pixels);
+        }
+        return Consumer(
+          builder: (context, ref, _) => _buildImage(
+            ref.watch(
+              appSettingsProvider.select(
+                (settings) => settings.value?.cacheThumbnails ?? true,
+              ),
+            ),
+            pixels,
+          ),
+        );
+      },
     );
   }
 }
 
 class _MedicineFallback extends StatelessWidget {
-  const _MedicineFallback();
+  const _MedicineFallback(this.form);
+  final String form;
 
   @override
   Widget build(BuildContext context) => Semantics(
     image: true,
     label: DariStrings.t('تصویر عمومی دوا', 'Generic medicine image'),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: DarmaltonColors.line),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x12008F8A),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: const Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(
-                Icons.medication_liquid_outlined,
-                size: 48,
-                color: DarmaltonColors.teal,
-              ),
-              Positioned(
-                right: 12,
-                bottom: 12,
-                child: Icon(
-                  Icons.medication_rounded,
-                  size: 26,
-                  color: Color(0xFF53C9C4),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 9),
-        Text(
-          DariStrings.t('دوای درملتون', 'Darmalton medicine'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: DarmaltonColors.teal,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox.square(
+        dimension: 120,
+        child: PackFormIllustration(form: form),
+      ),
     ),
   );
 }
@@ -663,7 +639,18 @@ class _SkeletonBoxState extends State<SkeletonBox>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 950),
-  )..repeat(reverse: true);
+  );
+  static const _restColor = Color(0xFFF1F4F6);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -672,19 +659,22 @@ class _SkeletonBoxState extends State<SkeletonBox>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    builder: (_, _) => Container(
-      height: widget.height,
-      width: widget.width,
-      decoration: BoxDecoration(
-        color: Color.lerp(
-          const Color(0xFFF1F4F6),
-          DarmaltonColors.mint,
-          _controller.value,
-        ),
-        borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return _surface(_restColor);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (_, _) => _surface(
+        Color.lerp(_restColor, DarmaltonColors.mint, _controller.value)!,
       ),
+    );
+  }
+
+  Widget _surface(Color color) => Container(
+    height: widget.height,
+    width: widget.width,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
     ),
   );
 }

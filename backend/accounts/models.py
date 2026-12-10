@@ -38,6 +38,7 @@ class User(AbstractUser):
     class Language(models.TextChoices):
         DARI = "fa", "Dari"
         ENGLISH = "en", "English"
+        PASHTO = "ps", "Pashto"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = None
@@ -60,6 +61,19 @@ class User(AbstractUser):
         self.email = self.email.lower().strip()
         self.phone = normalize_afghan_phone(self.phone, allow_blank=True) or None
         super().save(*args, **kwargs)
+
+
+class Favorite(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="favorites")
+    medicine = models.ForeignKey("catalog.Medicine", on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("user", "medicine"), name="unique_user_favorite_pack")
+        ]
+
+    def __str__(self):
+        return f"Saved pack {self.medicine_id} for {self.user_id}"
 
 
 class CustomerProfile(models.Model):
@@ -101,3 +115,16 @@ class SocialIdentity(models.Model):
 
     def __str__(self):
         return f"{self.get_provider_display()}: {self.user.email}"
+
+
+class GoogleSignInChallenge(models.Model):
+    """One-use, short-lived native sign-in nonce; no Google credentials are stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nonce_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Google sign-in attempt {self.id}"

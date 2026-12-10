@@ -6,7 +6,9 @@ import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/features/auth/splash_screen.dart';
 import 'package:darmalton_pharmacy/src/features/auth/login_screen.dart';
 import 'package:darmalton_pharmacy/src/features/auth/register_screen.dart';
+import 'package:darmalton_pharmacy/src/features/auth/welcome_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -74,11 +76,12 @@ class MemoryGuestSessionStore implements GuestSessionStore {
   }
 }
 
-Widget splashHarness(User? user) {
+Widget splashHarness(User? user, {MemoryGuestSessionStore? guestStore}) {
   final router = GoRouter(
     initialLocation: '/splash',
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(
         path: '/catalogue',
         builder: (_, _) => const Scaffold(body: Text('خانه عمومی')),
@@ -86,7 +89,12 @@ Widget splashHarness(User? user) {
     ],
   );
   return ProviderScope(
-    overrides: [authProvider.overrideWith(() => FixedAuthController(user))],
+    overrides: [
+      authProvider.overrideWith(() => FixedAuthController(user)),
+      guestSessionStoreProvider.overrideWithValue(
+        guestStore ?? (MemoryGuestSessionStore()..promptSeen = true),
+      ),
+    ],
     child: MaterialApp.router(routerConfig: router),
   );
 }
@@ -126,7 +134,12 @@ Widget authenticationHarness({
     overrides: [
       authProvider.overrideWith(() => SuccessfulAuthController(result)),
     ],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(
+      routerConfig: router,
+      locale: const Locale('fa'),
+      supportedLocales: const [Locale('fa'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    ),
   );
 }
 
@@ -138,6 +151,36 @@ Future<void> submitLogin(WidgetTester tester) async {
   await tester.enterText(find.byType(TextFormField).at(1), 'ValidPass123!');
   await tester.tap(find.text('ورود').last);
   await tester.pumpAndSettle();
+}
+
+class CheckoutContext extends StatefulWidget {
+  const CheckoutContext({super.key});
+  @override
+  State<CheckoutContext> createState() => _CheckoutContextState();
+}
+
+class _CheckoutContextState extends State<CheckoutContext> {
+  final note = TextEditingController();
+  @override
+  void dispose() {
+    note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        const Text('selected address: exact-address-id'),
+        TextField(key: const Key('checkout-context-note'), controller: note),
+        FilledButton(
+          onPressed: () =>
+              context.push(authenticationLocation('login', '/checkout')),
+          child: const Text('AUTHENTICATE'),
+        ),
+      ],
+    ),
+  );
 }
 
 void main() {
@@ -169,6 +212,133 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('خانه عمومی'), findsOneWidget);
   });
+
+  testWidgets(
+    'first guest sees optional welcome once and returning guest opens Home',
+    (tester) async {
+      final store = MemoryGuestSessionStore();
+      await tester.pumpWidget(splashHarness(null, guestStore: store));
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomeScreen), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('welcome-guest')));
+      await tester.tap(find.byKey(const Key('welcome-guest')));
+      await tester.pumpAndSettle();
+      expect(store.promptSeen, isTrue);
+      expect(find.text('خانه عمومی'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(splashHarness(null, guestStore: store));
+      await tester.pumpAndSettle();
+      expect(find.text('خانه عمومی'), findsOneWidget);
+      expect(find.byType(WelcomeScreen), findsNothing);
+    },
+  );
+
+  testWidgets('authenticated startup never shows a fresh guest welcome', (
+    tester,
+  ) async {
+    final store = MemoryGuestSessionStore();
+    await tester.pumpWidget(
+      splashHarness(authenticatedUser, guestStore: store),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('خانه عمومی'), findsOneWidget);
+    expect(find.byType(WelcomeScreen), findsNothing);
+    expect(store.promptSeen, isFalse);
+  });
+
+  testWidgets(
+    'Splash handles an auth provider that was settled before mounting',
+    (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(
+            () => FixedAuthController(authenticatedUser),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authProvider.future);
+      final router = GoRouter(
+        initialLocation: '/splash',
+        routes: [
+          GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+          GoRoute(
+            path: '/catalogue',
+            builder: (_, _) => const Scaffold(body: Text('SETTLED HOME')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('SETTLED HOME'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'contextual sign-in pops back to the same mounted Checkout state',
+    (tester) async {
+      final router = GoRouter(
+        initialLocation: '/checkout',
+        routes: [
+          GoRoute(
+            path: '/checkout',
+            builder: (_, _) => const CheckoutContext(),
+          ),
+          GoRoute(
+            path: '/login',
+            builder: (_, s) =>
+                LoginScreen(returnTo: s.uri.queryParameters['returnTo']),
+          ),
+          GoRoute(
+            path: '/catalogue',
+            builder: (_, _) => const Scaffold(body: Text('HOME_DESTINATION')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authProvider.overrideWith(
+              () => SuccessfulAuthController(authenticatedUser),
+            ),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('fa'),
+            supportedLocales: const [Locale('fa'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final original = tester.state(find.byType(CheckoutContext));
+      await tester.enterText(
+        find.byKey(const Key('checkout-context-note')),
+        'Leave at the door',
+      );
+      await tester.tap(find.text('AUTHENTICATE'));
+      await tester.pumpAndSettle();
+      await submitLogin(tester);
+      expect(tester.state(find.byType(CheckoutContext)), same(original));
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('checkout-context-note')))
+            .controller!
+            .text,
+        'Leave at the door',
+      );
+      expect(find.text('selected address: exact-address-id'), findsOneWidget);
+      expect(find.text('HOME_DESTINATION'), findsNothing);
+    },
+  );
 
   testWidgets('normal customer login always opens Home', (tester) async {
     await tester.pumpWidget(
@@ -225,7 +395,8 @@ void main() {
     await tester.enterText(fields.at(1), 'Test');
     await tester.enterText(fields.at(2), 'customer@example.test');
     await tester.enterText(fields.at(4), 'ValidPass123!');
-    await tester.tap(find.byIcon(Icons.person_add_alt_1_rounded));
+    await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+    await tester.tap(find.byKey(const Key('auth-submit')));
     await tester.pumpAndSettle();
     expect(find.text('HOME_DESTINATION'), findsOneWidget);
   });

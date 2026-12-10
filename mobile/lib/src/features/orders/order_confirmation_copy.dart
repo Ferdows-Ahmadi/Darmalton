@@ -7,7 +7,7 @@ class ConfirmationCopy {
       ConfirmationCopy(Localizations.localeOf(context).languageCode);
   final String language;
   String t(String fa, String en) => DariStrings.tForLanguage(language, fa, en);
-  String get title => t('سفارش ثبت شد', 'Order confirmed');
+  String get title => t('رسید سفارش', 'Order receipt');
   String get thanks =>
       t('سفارش شما دریافت شد.', 'Thank you. We received your order.');
   String get number => t('شماره سفارش', 'Order number');
@@ -26,8 +26,10 @@ class ConfirmationCopy {
   String items(String count) =>
       t('محصولات سفارش ($count)', 'Order items ($count)');
   String get summary => t('خلاصه سفارش', 'Order summary');
-  String subtotal(String count) =>
-      t('قیمت محصولات ($count قلم)', 'Subtotal ($count items)');
+  String subtotal(String count) => t(
+    'قیمت محصولات ($count قلم)',
+    "Subtotal ($count ${count == '1' ? 'item' : 'items'})",
+  );
   String get fee => t('هزینه ارسال', 'Delivery fee');
   String get total => t('مجموع', 'Total');
   String get info => t(

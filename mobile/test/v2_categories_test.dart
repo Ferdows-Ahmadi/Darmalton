@@ -9,6 +9,7 @@ import 'package:darmalton_pharmacy/src/features/catalog/categories_repository.da
 import 'package:darmalton_pharmacy/src/features/catalog/categories_screen.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/listing_controller.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/search_results_screen.dart';
+import 'package:darmalton_pharmacy/src/features/home/healthcare_home.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -71,6 +72,31 @@ Widget app(
   ),
 );
 void main() {
+  testWidgets('Seasonal care opens the populated category directory', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(body: SeasonalHealthcare()),
+        ),
+        GoRoute(
+          path: '/categories',
+          builder: (_, _) => const CategoriesScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      app(router, () async => categories.take(1).toList()),
+    );
+    await tester.tap(find.byType(SeasonalHealthcare));
+    await tester.pumpAndSettle();
+    expect(find.byType(CategoriesScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('category-category-0')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   test(
     'category search matches real names, Dari aliases and Arabic letter variants',
     () {

@@ -248,12 +248,15 @@ void main() {
       expect(find.byType(BottomNavigationBar), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
       final back = find.byKey(const Key('tracking-back'));
-      expect(tester.getCenter(back).dx, lessThan(60));
+      expect(
+        tester.getCenter(back).dx,
+        language == 'en' ? lessThan(60) : greaterThan(330),
+      );
       final icon = tester.widget<Icon>(
         find.descendant(of: back, matching: find.byType(Icon)),
       );
       expect(icon.icon, Icons.arrow_back_rounded);
-      expect(icon.textDirection, TextDirection.ltr);
+      expect(icon.icon!.matchTextDirection, isTrue);
       expect(find.byType(HistoryCard), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.tap(back);
@@ -280,7 +283,10 @@ void main() {
       await tester.pumpWidget(harness(r, read: () async => [sample().first]));
       await tester.pumpAndSettle();
       expect(find.text('777.25\u00a0AFN'), findsOneWidget);
-      expect(find.text('2 items'), findsOneWidget);
+      expect(
+        find.text('2 products · ${sample().first.packCount} packs'),
+        findsOneWidget,
+      );
       expect(find.text('220 AFN'), findsNothing);
     },
   );

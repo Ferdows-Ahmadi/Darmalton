@@ -17,6 +17,8 @@ URGENT = {"OUT_FOR_DELIVERY", "CANCELLED", "REJECTED", "CLARIFICATION_REQUESTED"
 
 
 def privacy_copy(notification, language):
+    if language == "ps":
+        return "ستاسو لپاره نوې خبرتیا ده", "د جزئیاتو لپاره درملتون پرانیزئ."
     status = notification.event_status or notification.kind
     english = language == "en"
     titles = {
@@ -113,10 +115,17 @@ def dispatch_one(sender, *, now=None):
         row.state = "sending"
         row.attempts += 1
         # Leave enough time for credentials + HTTP; expired leases survive a crash.
-        row.lease_until = now + timedelta(minutes=2)
+        lease = now + timedelta(minutes=2)
+        attempt = row.attempts
+        row.lease_until = lease
         row.save(update_fields=("state", "attempts", "lease_until", "updated_at"))
     # No remote I/O within the claim transaction.
-    row = PushDelivery.objects.select_related("notification__user", "installation").get(pk=row.pk)
+    claim = PushDelivery.objects.filter(
+        pk=row.pk, state="sending", lease_until=lease, attempts=attempt
+    )
+    row = claim.select_related("notification__user", "installation").first()
+    if row is None:
+        return None
     device = row.installation
     if (
         not device.active
@@ -132,19 +141,33 @@ def dispatch_one(sender, *, now=None):
             outcome, code = sender.send(row)
         except Exception:
             outcome, code = "retry", "TRANSPORT"
-    if outcome == "invalid":
-        PushInstallation.objects.filter(pk=device.pk, binding=row.binding).update(
-            active=False, token=""
-        )
     retry = outcome == "retry" and row.attempts < MAX_ATTEMPTS
     delay = max(60 if code == "HTTP_429" else 0, 2**row.attempts)
-    PushDelivery.objects.filter(pk=row.pk, state="sending", lease_until=row.lease_until).update(
-        state="pending" if retry else ("failed" if outcome == "retry" else outcome),
-        failure_code=code,
-        lease_until=None,
-        due_at=now + timedelta(seconds=delay),
-        accepted_at=timezone.now() if outcome == "accepted" else None,
-    )
+    with transaction.atomic():
+        completed = claim.update(
+            state="pending" if retry else ("failed" if outcome == "retry" else outcome),
+            failure_code=code,
+            lease_until=None,
+            due_at=now + timedelta(seconds=delay),
+            accepted_at=timezone.now() if outcome == "accepted" else None,
+        )
+        if not completed:
+            return None
+        if outcome == "invalid":
+            installation = PushInstallation.objects.filter(
+                pk=device.pk, binding=row.binding, user_id=row.notification.user_id, active=True
+            )
+            deactivated = installation.filter(token=device.token).update(active=False, token="")
+            if (
+                not deactivated
+                and attempt < MAX_ATTEMPTS
+                and installation.exclude(token="").exists()
+            ):
+                # The provider rejected the old token while this same session refreshed it.
+                PushDelivery.objects.filter(pk=row.pk).update(
+                    state="pending", failure_code="TOKEN_ROTATED", due_at=now
+                )
+                outcome = "retry"
     return {
         "delivery_id": str(row.pk),
         "event_id": str(row.notification_id),

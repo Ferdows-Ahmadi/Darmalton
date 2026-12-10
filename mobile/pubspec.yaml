@@ -17,6 +17,8 @@ dependencies:
   flutter_secure_storage: 10.3.1
   cached_network_image: 3.4.1
   google_sign_in: 7.2.0
+  google_sign_in_android: 7.2.15
+  google_sign_in_platform_interface: 3.1.0
   file_picker: 10.3.10
   geolocator: 14.0.2
   image_picker: 1.2.1
@@ -34,8 +36,12 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/auth/pharmacy-background.webp
+    - assets/redesign/
     - assets/home/v2/
     - assets/home/reset/
+    - assets/home/discovery/
+    - assets/home/prescription-support.webp
     - assets/branding/darmalton-wordmark.png
     - assets/branding/google-g.png
     - assets/branding/landing-hero.png

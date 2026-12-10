@@ -5,6 +5,20 @@ import '../../core/providers.dart';
 
 enum CheckoutCartIssue { empty, stock, price }
 
+bool checkoutPricingChanged(Cart displayed, Cart current) =>
+    displayed.pricingVersion != current.pricingVersion ||
+    displayed.subtotal != current.subtotal ||
+    displayed.branchId != current.branchId ||
+    displayed.items.length != current.items.length ||
+    displayed.items.any(
+      (line) => !current.items.any(
+        (next) =>
+            next.medicine.id == line.medicine.id &&
+            next.quantity == line.quantity &&
+            next.unitPrice == line.unitPrice,
+      ),
+    );
+
 CheckoutCartIssue? checkoutCartIssue(Cart cart) {
   if (cart.items.isEmpty) return CheckoutCartIssue.empty;
   for (final line in cart.items) {
@@ -12,6 +26,9 @@ CheckoutCartIssue? checkoutCartIssue(Cart cart) {
       return CheckoutCartIssue.stock;
     }
     if (line.unitPrice == null || line.lineTotal == null) {
+      return CheckoutCartIssue.price;
+    }
+    if (line.pricing != null && !line.pricing!.isFresh) {
       return CheckoutCartIssue.price;
     }
   }
@@ -66,3 +83,59 @@ final checkoutRxProvider = FutureProvider.autoDispose.family<bool, Cart>(
   (ref, cart) =>
       verifyCheckoutPrescriptions(ref.watch(apiClientProvider), cart),
 );
+
+class CheckoutQuote {
+  const CheckoutQuote({
+    required this.addressId,
+    required this.version,
+    required this.pricingVersion,
+    required this.gross,
+    required this.subtotal,
+    required this.discount,
+    required this.fee,
+    required this.total,
+    required this.productCount,
+    required this.packCount,
+  });
+  final String addressId,
+      version,
+      pricingVersion,
+      gross,
+      subtotal,
+      discount,
+      fee,
+      total;
+  final int productCount, packCount;
+  factory CheckoutQuote.fromJson(Map<String, dynamic> json) => CheckoutQuote(
+    addressId: json['address_id'] as String,
+    version: json['checkout_version'] as String,
+    pricingVersion: json['pricing_version'] as String,
+    gross: json['gross_subtotal'] as String,
+    subtotal: json['subtotal'] as String,
+    discount: json['discount_total'] as String,
+    fee: json['delivery_fee'] as String,
+    total: json['total'] as String,
+    productCount: json['product_count'] as int,
+    packCount: json['pack_count'] as int,
+  );
+}
+
+final checkoutQuoteProvider = FutureProvider.autoDispose
+    .family<CheckoutQuote, ({String address, String pricing})>((
+      ref,
+      key,
+    ) async {
+      final response = await ref
+          .watch(apiClientProvider)
+          .post<Map<String, dynamic>>(
+            '/orders/quote/',
+            data: {'address_id': key.address, 'channel': 'mobile'},
+          );
+      final quote = CheckoutQuote.fromJson(response.data!);
+      if (quote.addressId != key.address ||
+          quote.version.isEmpty ||
+          quote.pricingVersion.isEmpty) {
+        throw const FormatException('Invalid checkout quote');
+      }
+      return quote;
+    });

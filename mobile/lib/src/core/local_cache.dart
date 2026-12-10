@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'models.dart';
+import 'favorite_ledger.dart';
 
 const _categoriesKey = 'cache_public_categories_v1';
 const _promotionalBannersKey = 'cache_public_promotional_banners_v1';
@@ -71,9 +72,15 @@ class LocalCacheStore {
     medicines.map((item) => item.toCacheJson()).toList(),
   );
 
-  Future<Set<String>> readFavoriteIds() async =>
-      (await _readStringList(_favoritesKey)).toSet();
+  Future<FavoriteLedger> readFavoriteLedger() async {
+    final raw = await _storage.read(key: _favoritesKey);
+    return FavoriteLedger.decode(raw == null ? null : jsonDecode(raw));
+  }
 
+  Future<void> writeFavoriteLedger(FavoriteLedger ledger) =>
+      _storage.write(key: _favoritesKey, value: jsonEncode(ledger.toJson()));
+  Future<Set<String>> readFavoriteIds() async =>
+      (await readFavoriteLedger()).guest;
   Future<List<Medicine>> readFavoriteMetadata() async => (await _readList(
     'cache_favorite_metadata_v2',
   )).map(Medicine.fromJson).toList();
@@ -81,15 +88,18 @@ class LocalCacheStore {
   Future<void> rememberFavoriteMetadata(Medicine medicine) async {
     final current = await readFavoriteMetadata();
     await _writeList('cache_favorite_metadata_v2', [
-      ...current
-          .where((m) => m.familyKey != medicine.familyKey)
-          .map((m) => m.toCacheJson()),
+      ...current.where((m) => m.id != medicine.id).map((m) => m.toCacheJson()),
       medicine.toCacheJson(),
     ]);
   }
 
-  Future<void> writeFavoriteIds(Set<String> ids) =>
-      _writeStringList(_favoritesKey, ids.toList()..sort());
+  Future<void> writeFavoriteIds(Set<String> ids) async {
+    final ledger = await readFavoriteLedger();
+    ledger.guest
+      ..clear()
+      ..addAll(ids);
+    await writeFavoriteLedger(ledger);
+  }
 
   Future<List<String>> readRecentSearches() =>
       _readStringList(_recentSearchesKey);

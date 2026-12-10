@@ -1,3 +1,4 @@
+import '../../presentation/v2/care_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +8,6 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/push_session.dart';
 import '../../presentation/v2/tokens.dart';
-import '../../presentation/v2/top_bar.dart' show V2Wordmark;
 import '../cart/cart_components.dart' show CartColors, cartCount;
 import 'notification_copy.dart';
 import 'notification_data.dart';
@@ -69,7 +69,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final data = ref.watch(inboxProvider(unread));
     final signedIn = !auth.isLoading && !auth.hasError && auth.value != null;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: V2.surface,
       appBar: NotificationHeader(
         back: () => context.canPop() ? context.pop() : context.go('/profile'),
       ),
@@ -85,19 +85,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        copy.title,
-                        style: V2.text(
-                          23,
-                          weight: FontWeight.w700,
-                          color: V2.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        copy.subtitle,
-                        style: V2.text(12.5, color: V2.muted),
-                      ),
+                      Text(copy.subtitle, style: V2.text(13, color: V2.muted)),
                       const SizedBox(height: 18),
                       Container(
                         decoration: BoxDecoration(
@@ -316,54 +304,33 @@ class NotificationHeader extends ConsumerWidget implements PreferredSizeWidget {
   const NotificationHeader({required this.back, super.key});
   final VoidCallback back;
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => const Size.fromHeight(52);
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final count = ref.watch(unreadCountProvider);
+    final copy = NotificationCopy.of(context);
     return AppBar(
-      automaticallyImplyLeading: false,
+      toolbarHeight: 52,
+      centerTitle: false,
       titleSpacing: 0,
-      title: SizedBox(
-        height: 56,
-        child: Stack(
-          children: [
-            const Center(child: V2Wordmark()),
-            Positioned(
-              left: 8,
-              top: 4,
-              child: IconButton(
-                key: const Key('notifications-back'),
-                onPressed: back,
-                tooltip: NotificationCopy.of(context).back,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  textDirection: TextDirection.ltr,
-                  size: 23,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 8,
-              top: 4,
-              child: IconButton(
-                onPressed: () => refreshNotifications(ref),
-                tooltip: NotificationCopy.of(context).title,
-                icon: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Badge(
-                    isLabelVisible: !count.hasError && (count.value ?? 0) > 0,
-                    label: Text(cartCount(count.value ?? 0)),
-                    child: const Icon(
-                      Icons.notifications_none_outlined,
-                      size: 24,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+      leading: IconButton(
+        key: const Key('notifications-back'),
+        onPressed: back,
+        tooltip: copy.back,
+        icon: const Icon(Icons.arrow_back_rounded, size: 23),
       ),
+      title: Text(copy.title),
+      actions: [
+        IconButton(
+          tooltip: copy.refresh,
+          onPressed: () => refreshNotifications(ref),
+          icon: Badge(
+            isLabelVisible: !count.hasError && (count.value ?? 0) > 0,
+            label: Text(cartCount(count.value ?? 0)),
+            child: const Icon(Icons.refresh_rounded, size: 22),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -460,20 +427,24 @@ class PushPermissionNotice extends ConsumerWidget {
   }
 }
 
-class NotificationRow extends StatelessWidget {
+class NotificationRow extends ConsumerWidget {
   const NotificationRow({required this.item, required this.open, super.key});
   final AppNotification item;
   final VoidCallback open;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pashto = ref.watch(
+      authProvider.select((state) => state.value?.preferredLanguage == 'ps'),
+    );
     final semantic = notificationSemantic(item);
     return InkWell(
       onTap: open,
       key: Key('notification-${item.id}'),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: V2.line)),
+        margin: const EdgeInsets.only(bottom: 7),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+        decoration: careSurface(
+          color: item.isRead ? Colors.white : const Color(0xffedf3ff),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,7 +464,9 @@ class NotificationRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.displayTitle,
+                    pashto && item.titlePs.isNotEmpty
+                        ? item.titlePs
+                        : item.displayTitle,
                     style: V2.text(
                       12.5,
                       weight: item.isRead ? FontWeight.w500 : FontWeight.w700,
@@ -502,7 +475,9 @@ class NotificationRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    item.displayMessage,
+                    pashto && item.messagePs.isNotEmpty
+                        ? item.messagePs
+                        : item.displayMessage,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: V2.text(11.5, color: V2.muted),

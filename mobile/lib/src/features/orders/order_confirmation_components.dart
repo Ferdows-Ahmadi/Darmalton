@@ -1,3 +1,6 @@
+import '../../core/strings.dart';
+import '../../presentation/v2/care_layout.dart';
+import 'order_tracking_copy.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,54 +21,57 @@ class ConfirmationPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: V2.line),
-      borderRadius: BorderRadius.circular(12),
-    ),
+    decoration: careSurface(),
     child: child,
   );
 }
 
 class ConfirmationSuccess extends StatelessWidget {
-  const ConfirmationSuccess({super.key});
+  const ConfirmationSuccess({this.status = 'PENDING', super.key});
+  final String status;
   @override
   Widget build(BuildContext context) {
-    final copy = ConfirmationCopy.of(context);
-    return Column(
-      children: [
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: V2Motion.of(context, const Duration(milliseconds: 220)),
-          curve: Curves.easeOut,
-          builder: (context, value, child) => Opacity(
-            opacity: value,
-            child: Transform.scale(scale: .96 + .04 * value, child: child),
-          ),
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: Color(
-                0xFFE5F5EB,
-              ), // Approved prescription success surface.
-              shape: BoxShape.circle,
+    final tracking = TrackingCopy.of(context);
+    final good = status != 'CANCELLED' && status != 'REJECTED';
+    return Container(
+      decoration: careSurface(
+        color: good ? const Color(0xffe4efff) : CartColors.destructiveSurface,
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: V2Motion.of(context, const Duration(milliseconds: 220)),
+            builder: (context, v, child) =>
+                Transform.scale(scale: .9 + v * .1, child: child),
+            child: CircleAvatar(
+              radius: 25,
+              backgroundColor: Colors.white,
+              child: Icon(
+                good ? Icons.receipt_long_outlined : Icons.info_outline,
+                color: good ? V2.action : CartColors.destructive,
+              ),
             ),
-            child: const Icon(Icons.check_rounded, color: V2.success, size: 30),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          copy.title,
-          style: V2.text(20, weight: FontWeight.w700, color: V2.ink),
-          textAlign: TextAlign.center,
-        ),
-        Text(
-          copy.thanks,
-          style: V2.text(12, color: V2.muted),
-          textAlign: TextAlign.center,
-        ),
-      ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tracking.label(status),
+                  style: V2.text(19, weight: FontWeight.w700, color: V2.ink),
+                ),
+                Text(
+                  tracking.description(status),
+                  style: V2.text(12, color: V2.body),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -111,6 +117,22 @@ class ConfirmationAddress extends StatelessWidget {
                     [locality, country].where((s) => s.isNotEmpty).join(', '),
                     style: V2.text(11, color: V2.muted),
                   ),
+                if ((snapshot['recipient_name'] ?? '').trim().isNotEmpty ||
+                    (snapshot['recipient_phone'] ?? '').trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    DariStrings.t('گیرنده', 'Recipient'),
+                    style: V2.text(12, color: V2.ink, weight: FontWeight.w600),
+                  ),
+                  if ((snapshot['recipient_name'] ?? '').trim().isNotEmpty)
+                    Text(snapshot['recipient_name']!, style: V2.text(12)),
+                  if ((snapshot['recipient_phone'] ?? '').trim().isNotEmpty)
+                    Text(
+                      snapshot['recipient_phone']!,
+                      textDirection: TextDirection.ltr,
+                      style: V2.text(12),
+                    ),
+                ],
               ],
             ),
           ),
@@ -185,7 +207,64 @@ class _IconTile extends StatelessWidget {
 
 // Only images are optionally enriched from this exact retained medicine ID.
 // All displayed names, strengths, forms, quantities and amounts are snapshots.
-class ConfirmationItem extends ConsumerWidget {
+class OrderPackThumbnail extends ConsumerWidget {
+  const OrderPackThumbnail({
+    required this.snapshot,
+    this.compact = true,
+    super.key,
+  });
+
+  final ExactPackSnapshot? snapshot;
+  final bool compact;
+
+  static final _publicImagePath = RegExp(
+    r'^/api/v1/medicine-images/[a-zA-Z0-9_-]+/content/$',
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final source = Uri.tryParse(snapshot?.thumbnail.trim() ?? '');
+    final publicImage =
+        source != null &&
+        _publicImagePath.hasMatch(source.path) &&
+        source.userInfo.isEmpty &&
+        (!source.hasAuthority || source.hasScheme) &&
+        (!source.hasScheme ||
+            source.scheme == 'https' ||
+            source.scheme == 'http');
+    final imageUrl = publicImage
+        ? ref
+              .watch(apiEndpointManagerProvider)
+              .resolvePublicApiUrl(source.removeFragment().toString())
+        : null;
+    final fallback = Icon(
+      Icons.medication_outlined,
+      size: compact ? 16 : 18,
+      color: V2.muted,
+    );
+    return Container(
+      width: compact ? 27 : 38,
+      height: compact ? 30 : 42,
+      padding: EdgeInsets.all(compact ? 1 : 2),
+      decoration: BoxDecoration(
+        color: CartColors.imageSurface,
+        borderRadius: BorderRadius.circular(compact ? 4 : 7),
+      ),
+      child: imageUrl == null
+          ? fallback
+          : CachedNetworkImage(
+              imageUrl: imageUrl,
+              fit: BoxFit.contain,
+              memCacheWidth: compact ? 90 : 140,
+              memCacheHeight: compact ? 100 : 150,
+              placeholder: (_, _) => fallback,
+              errorWidget: (_, _, _) => fallback,
+            ),
+    );
+  }
+}
+
+class ConfirmationItem extends StatelessWidget {
   const ConfirmationItem({
     required this.item,
     required this.currency,
@@ -194,50 +273,28 @@ class ConfirmationItem extends ConsumerWidget {
   final OrderItem item;
   final String currency;
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final media = item.medicineId == null
-        ? null
-        : ref.watch(medicineProvider(item.medicineId!)).value;
-    final image = media?.id == item.medicineId ? media?.imageUrl : null;
-    final metadata = [
-      item.strength,
-      item.dosageForm,
-    ].where((s) => s.isNotEmpty).map(cartMetadata).join(' · ');
+  Widget build(BuildContext context) {
+    final metadata =
+        item.pack?.metadata ??
+        [
+          item.strength,
+          item.dosageForm,
+        ].where((s) => s.isNotEmpty).map(cartMetadata).join(' · ');
     final copy = ConfirmationCopy.of(context);
     return Padding(
       key: ValueKey('confirmation-item-${item.id}'),
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          if (item.medicineId != null) ...[
-            Container(
-              width: 38,
-              height: 42,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: CartColors.imageSurface,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: image == null || image.isEmpty
-                  ? const SizedBox.shrink()
-                  : CachedNetworkImage(
-                      imageUrl: image,
-                      fit: BoxFit.contain,
-                      memCacheWidth: 140,
-                      memCacheHeight: 150,
-                      placeholder: (_, _) => const SizedBox.shrink(),
-                      errorWidget: (_, _, _) => const SizedBox.shrink(),
-                    ),
-            ),
-            const SizedBox(width: 10),
-          ],
+          OrderPackThumbnail(snapshot: item.pack, compact: false),
+          const SizedBox(width: 10),
           Expanded(
             flex: 3,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.medicineName,
+                  item.displayName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: V2.text(12, color: V2.ink, height: 1.3),
@@ -257,7 +314,7 @@ class ConfirmationItem extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${cartCount(item.quantity)} ×',
+                  '${cartCount(item.quantity)} × ${confirmationAmount(item.unitPrice, currency, copy.language)}',
                   textDirection: TextDirection.ltr,
                   style: V2.text(11, color: V2.muted),
                 ),
@@ -314,7 +371,18 @@ class ConfirmationSummary extends StatelessWidget {
             style: V2.text(14, color: V2.ink, weight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
-          row(copy.subtotal(cartCount(order.items.length)), order.subtotal),
+          Text(
+            copy.t(
+              '${cartCount(order.items.length)} محصول · ${cartCount(order.packCount)} بسته',
+              '${order.items.length} ${order.items.length == 1 ? 'product' : 'products'} · ${order.packCount} ${order.packCount == 1 ? 'pack' : 'packs'}',
+            ),
+          ),
+          row(
+            copy.t('قیمت محصولات', 'Product subtotal'),
+            order.grossSubtotal ?? order.subtotal,
+          ),
+          if (order.grossSubtotal != null)
+            row(copy.t('تخفیف', 'Discount'), order.discountTotal),
           const SizedBox(height: 3),
           row(copy.fee, order.deliveryFee),
           const Divider(height: 12, color: V2.line),

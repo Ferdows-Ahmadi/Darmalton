@@ -1,3 +1,7 @@
+import '../../presentation/v2/care_layout.dart';
+import '../../presentation/v2/workflow_header.dart';
+import '../../presentation/v2/tokens.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import '../../core/design_system.dart';
@@ -15,25 +19,34 @@ class SettingsInfoScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final content = _content(kind);
     return Scaffold(
-      appBar: AppBar(title: Text(content.title)),
+      appBar: WorkflowHeader(content.title, fallback: '/profile'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          DarmaltonCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(content.icon, size: 40, color: DarmaltonColors.teal),
-                const SizedBox(height: 14),
-                Text(
-                  content.title,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 10),
-                Text(content.body),
-              ],
-            ),
+          Container(
+            height: 96,
+            decoration: careSurface(color: const Color(0xffe4eeff)),
+            alignment: AlignmentDirectional.centerStart,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Icon(content.icon, color: V2.action, size: 37),
           ),
+          const SizedBox(height: 12),
+          for (final paragraph in content.body.split('\n\n'))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: DarmaltonCard(
+                child: Text(
+                  paragraph,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            ),
+          if (kind == SettingsInfoKind.contact)
+            TextButton.icon(
+              onPressed: () => context.push('/settings/help'),
+              icon: const Icon(Icons.help_outline),
+              label: Text(DariStrings.t('مرکز کمک', 'Help center')),
+            ),
         ],
       ),
     );
@@ -48,11 +61,9 @@ class SettingsInfoScreen extends StatelessWidget {
     icon: Icons.local_pharmacy_outlined,
     body: DariStrings.t(
       'درملتون یک سامانه فروش آنلاین دوا و محصولات صحی با تجربه نخست به زبان دری است. '
-          'قیمت، موجودی، نسخه و وضعیت سفارش فقط از سرور معتبر داروخانه دریافت می‌شود.\n\n'
-          'نسخه برنامه: ۱.۰.۰',
+          'قیمت، موجودی، نسخه و وضعیت سفارش فقط از سرور معتبر داروخانه دریافت می‌شود.',
       'Darmalton is an online pharmacy for medicines and health products, designed Dari-first. '
-          'Prices, stock, prescriptions, and order status come only from the trusted pharmacy server.\n\n'
-          'App version: 1.0.0',
+          'Prices, stock, prescriptions, and order status come only from the trusted pharmacy server.',
     ),
   ),
   SettingsInfoKind.terms => (

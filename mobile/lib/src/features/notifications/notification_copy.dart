@@ -30,6 +30,7 @@ class NotificationCopy {
     'اعلان‌ها بارگیری نشد. دوباره تلاش کنید.',
     'Notifications could not load. Please retry.',
   );
+  String get refresh => t('تازه‌سازی اعلان‌ها', 'Refresh notifications');
   String get retry => t('تلاش دوباره', 'Retry');
   String get unavailable => t(
     'اعلان پس‌زمینه در این نصب در دسترس نیست.',

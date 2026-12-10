@@ -11,9 +11,11 @@ class V2CampaignData {
     this.subtitle = '',
     this.network = false,
     this.ratio = 2.2,
+    this.homeDiscovery = false,
   });
   final String artwork, title, subtitle, cta;
   final bool network;
+  final bool homeDiscovery;
   final double ratio;
 }
 

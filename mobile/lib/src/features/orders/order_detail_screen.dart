@@ -1,3 +1,6 @@
+import '../notifications/notification_data.dart';
+import '../../core/customer_demo.dart';
+import '../../core/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -108,6 +111,57 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
     super.dispose();
   }
 
+  bool _updating = false;
+  Future<void> _update(Order order, {required bool cancel}) async {
+    if (_updating || (!cancel && !customerDemo)) return;
+    if (cancel) {
+      final yes = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(DariStrings.t('سفارش لغو شود؟', 'Cancel this order?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(DariStrings.t('حفظ سفارش', 'Keep order')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(DariStrings.t('لغو سفارش', 'Cancel order')),
+            ),
+          ],
+        ),
+      );
+      if (yes != true || !mounted) return;
+    }
+    setState(() => _updating = true);
+    try {
+      final path = cancel
+          ? '/orders/${order.id}/cancel/'
+          : '/demo/orders/${order.id}/advance/';
+      await ref.read(apiClientProvider).post<Map<String, dynamic>>(path);
+      if (!mounted) return;
+      ref.invalidate(trackingOrderProvider(order.id));
+      ref.invalidate(ordersProvider);
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(unreadCountProvider);
+    } on ApiException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              DariStrings.t(
+                'وضعیت سفارش را تازه کرده، دوباره کوشش کنید.',
+                'Refresh the order and try again.',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
+  }
+
   void _back() {
     if (context.canPop()) {
       context.pop();
@@ -132,55 +186,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
         if (!didPop) _back();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: TrackingHeader(back: _back),
+        backgroundColor: V2.surface,
+        appBar: TrackingHeader(
+          back: _back,
+          number: order?.orderNumber,
+          refresh: asyncOrder.isLoading ? null : refreshLoop.request,
+        ),
         body: SafeArea(
           top: false,
           child: RefreshIndicator(
             onRefresh: refreshLoop.request,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            copy.title,
-                            style: V2.text(
-                              22,
-                              color: V2.ink,
-                              weight: FontWeight.w700,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            copy.subtitle,
-                            style: V2.text(13, color: V2.muted, height: 1.4),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('tracking-refresh'),
-                      tooltip: copy.refresh,
-                      onPressed: asyncOrder.isLoading
-                          ? null
-                          : refreshLoop.request,
-                      icon: const Icon(
-                        Icons.refresh_rounded,
-                        size: 21,
-                        color: V2.action,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 if (order == null) ...[
                   if (asyncOrder.isLoading)
                     const Padding(
@@ -234,11 +253,19 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
                         style: V2.text(11, color: V2.muted, height: 1.4),
                       ),
                     ),
-                  TrackingNumber(number: order.orderNumber),
-                  const SizedBox(height: 8),
                   TrackingStatusBanner(status: order.status),
                   const SizedBox(height: 10),
                   TrackingTimeline(order: order), const SizedBox(height: 8),
+                  if (order.status != 'CANCELLED' &&
+                      order.status != 'REJECTED') ...[
+                    const DeliveryStageArt(),
+                    const SizedBox(height: 12),
+                  ],
+                  Text(
+                    copy.t('جزئیات تحویل', 'Delivery details'),
+                    style: V2.text(18, color: V2.ink, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
                   // No courier assignment/GPS contract exists. Production has no map,
                   // courier identity, invented route, ETA or location subscription.
                   ConfirmationAddress(snapshot: order.deliveryAddress),
@@ -246,6 +273,27 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
                   ConfirmationPayment(order: order), const SizedBox(height: 8),
                   TrackingItems(order: order), const SizedBox(height: 8),
                   const TrackingFooter(),
+                  if (order.status == 'PENDING')
+                    OutlinedButton(
+                      key: const Key('order-cancel'),
+                      onPressed: _updating
+                          ? null
+                          : () => _update(order, cancel: true),
+                      child: Text(DariStrings.t('لغو سفارش', 'Cancel order')),
+                    ),
+                  if (customerDemo && trackingActive(order.status))
+                    OutlinedButton(
+                      key: const Key('order-demo-advance'),
+                      onPressed: _updating
+                          ? null
+                          : () => _update(order, cancel: false),
+                      child: Text(
+                        DariStrings.t(
+                          'شبیه‌سازی مرحلهٔ بعدی',
+                          'Simulate next tracking step',
+                        ),
+                      ),
+                    ),
                 ],
               ],
             ),

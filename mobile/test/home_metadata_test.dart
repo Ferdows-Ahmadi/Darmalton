@@ -24,12 +24,9 @@ void main() {
           sku('Suspension', '1suspension', '156.25mg/5ml'),
           '۱۵۶.۲۵ میلی‌گرام/۵ میلی‌لیتر · ۱ سوسپانسیون',
         ),
-        (sku('Capsule', '1 pack 30 tablet'), 'کپسول · ۱ بسته ۳۰ قرص'),
-        (sku('Powder', '1 pack 10 sachet'), 'پودر · ۱ بسته ۱۰ ساشه'),
-        (
-          sku('Chewable tablet', '1 pack 30 tablet'),
-          'قرص جویدنی · ۱ بسته ۳۰ قرص',
-        ),
+        (sku('Capsule', '1 pack 30 tablet'), 'کپسول · ۳۰ قرص'),
+        (sku('Powder', '1 pack 10 sachet'), 'پودر · ۱۰ ساشه'),
+        (sku('Chewable tablet', '1 pack 30 tablet'), 'قرص جویدنی · ۳۰ قرص'),
         (
           sku('Drops', '1 drops', '62.5mg/ml drop'),
           '۶۲.۵ میلی‌گرام/میلی‌لیتر قطره · ۱ قطره',
@@ -79,7 +76,7 @@ void main() {
       final medicine = sku('Suspension', '1suspension', '156.25mg/5ml');
       expect(
         homeVariantMetadata(medicine, 'en'),
-        '156.25mg/5ml · Suspension · 1suspension',
+        '156.25 mg/5 ml · 1 suspension',
       );
       final injection = Medicine.fromJson({
         ...sku('Injection', '1 vial').toJson(),
@@ -92,7 +89,7 @@ void main() {
   for (final width in [320.0, 390.0]) {
     for (final scale in [1.0, 1.6]) {
       testWidgets(
-        'English Home names get two lines in equal unchanged cards at $width/$scale',
+        'English reference cards have equal controlled proportions at $width/$scale',
         (tester) async {
           DariStrings.configure('en');
           addTearDown(() => DariStrings.configure('fa'));
@@ -111,10 +108,7 @@ void main() {
                 home: MediaQuery(
                   data: MediaQueryData(textScaler: TextScaler.linear(scale)),
                   child: Scaffold(
-                    body: V2ProductRail(
-                      items: [long, short, long],
-                      referenceCompact: true,
-                    ),
+                    body: V2ProductRail(items: [long, short, long]),
                   ),
                 ),
               ),
@@ -123,13 +117,22 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           final cards = find.byType(V2ProductCard);
-          final height = scale > 1.2 ? 218.0 : 156.0;
+          final height = tester.getSize(cards.first).height;
           for (final card in cards.evaluate()) {
-            expect(tester.getSize(find.byWidget(card.widget)).height, height);
+            final size = tester.getSize(find.byWidget(card.widget));
+            expect(size.height, height);
+            // System text enlargement needs more height than the normal
+            // compact proportions; image size and row equality remain fixed.
+            expect(size.width, closeTo((width - 48) / 3, .01));
           }
+          final image = tester.getSize(
+            find.byKey(ValueKey('card-image-stage-${short.id}')),
+          );
+          expect(image.height, closeTo((image.width - 4) * .78, .01));
+          expect(image.width, lessThan(tester.getSize(cards.first).width));
           final name = tester.widget<Text>(find.text(long.brandName).first);
-          expect(name.maxLines, 2);
-          expect(name.overflow, TextOverflow.ellipsis);
+          expect(name.maxLines, scale <= 1.25 ? 2 : null);
+          expect(name.overflow, scale <= 1.25 ? TextOverflow.ellipsis : null);
         },
       );
     }

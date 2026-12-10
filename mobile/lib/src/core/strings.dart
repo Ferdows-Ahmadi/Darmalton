@@ -18,6 +18,11 @@ abstract final class DariStrings {
       sanitizeLanguageCode(languageCode) == 'en'
       ? (_english[value] ?? value)
       : value;
+  static String rateLimit([String? language]) => tForLanguage(
+    language ?? _languageCode,
+    'لطفاً کمی صبر کنید و دوباره کوشش کنید.',
+    'Please wait a moment and try again.',
+  );
   static String translate(String value) =>
       translateForLanguage(_languageCode, value);
 

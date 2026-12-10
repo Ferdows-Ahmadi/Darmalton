@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../presentation/v2/tokens.dart';
-import '../../presentation/v2/top_bar.dart' show V2Wordmark;
+import '../../presentation/v2/workflow_header.dart';
 import '../cart/cart_components.dart' show CartColors, cartCount;
 import 'order_confirmation_copy.dart';
 import 'order_confirmation_components.dart';
@@ -67,49 +67,22 @@ class _OrderConfirmationScreenState
         if (!didPop) _back();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          titleSpacing: 0,
-          toolbarHeight: 56,
-          title: SizedBox(
-            height: 56,
-            child: Stack(
-              children: [
-                const Center(child: V2Wordmark()),
-                Positioned(
-                  left: 8,
-                  top: 4,
-                  child: IconButton(
-                    key: const Key('confirmation-back'),
-                    tooltip: copy.back,
-                    onPressed: _back,
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      textDirection: TextDirection.ltr,
-                      size: 23,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: 8,
-                  top: 4,
-                  child: IconButton(
-                    tooltip: copy.notifications,
-                    onPressed: () => context.push('/notifications'),
-                    icon: Badge(
-                      isLabelVisible: unread > 0,
-                      label: Text('$unread'),
-                      child: const Icon(
-                        Icons.notifications_none_outlined,
-                        size: 24,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+        backgroundColor: V2.surface,
+        appBar: WorkflowHeader(
+          copy.title,
+          onBack: _back,
+          backKey: const Key('confirmation-back'),
+          actions: [
+            IconButton(
+              tooltip: copy.notifications,
+              onPressed: () => context.push('/notifications'),
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text(cartCount(unread)),
+                child: const Icon(Icons.notifications_none_outlined),
+              ),
             ),
-          ),
+          ],
         ),
         body: SafeArea(
           top: false,
@@ -117,7 +90,9 @@ class _OrderConfirmationScreenState
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-                sliver: const SliverToBoxAdapter(child: ConfirmationSuccess()),
+                sliver: SliverToBoxAdapter(
+                  child: ConfirmationSuccess(status: order.status),
+                ),
               ),
               section(
                 Container(

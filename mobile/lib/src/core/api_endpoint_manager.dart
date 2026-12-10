@@ -337,7 +337,11 @@ class ApiEndpointManager extends ChangeNotifier {
 
   void markRequestSuccess() {
     if (_snapshot.healthy) return;
-    _setSnapshot(healthy: true, lastSuccessfulConnection: DateTime.now());
+    _setSnapshot(
+      healthy: true,
+      method: _developmentMode ? null : ApiConnectionMethod.production,
+      lastSuccessfulConnection: DateTime.now(),
+    );
   }
 
   void markRequestFailure() {

@@ -1,7 +1,11 @@
+import '../../core/customer_demo.dart';
+import '../../core/customer_navigation.dart' show openCustomerLocation;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/strings.dart';
 import 'tokens.dart';
+import 'motion.dart';
+import 'money.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../features/notifications/notification_data.dart';
@@ -9,189 +13,171 @@ import '../../features/notifications/notification_data.dart';
 class V2Wordmark extends StatelessWidget {
   const V2Wordmark({super.key});
   @override
-  Widget build(BuildContext context) => Semantics(
-    image: true,
-    label: DariStrings.appName,
-    child: SizedBox(
-      width: 112,
-      height: 42,
-      // Enlarge the supplied artwork, including its lettering. No redraw/mirror.
-      child: Center(
-        child: Image.asset(
-          'assets/branding/darmalton-wordmark.png',
-          width: 112,
-          fit: BoxFit.contain,
-          excludeFromSemantics: true,
-        ),
-      ),
-    ),
-  );
-}
-
-/// Physical geometry is deliberately LTR; copy retains the ambient locale.
-class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
-  const V2CustomerTopBar({
-    this.back = false,
-    this.homeSearchProgress,
-    super.key,
-  });
-  final bool back;
-  final double? homeSearchProgress;
-  @override
-  Size get preferredSize => Size.fromHeight(back ? 104 : 64);
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authProvider).value;
-    final unread = user == null ? 0 : ref.watch(unreadCountProvider).value ?? 0;
-    if (homeSearchProgress != null) {
-      final opacity = ((homeSearchProgress! - .8) / .2).clamp(0.0, 1.0);
-      final active = homeSearchProgress! >= .8;
-      return AppBar(
-        automaticallyImplyLeading: false,
-        toolbarHeight: 52,
-        titleSpacing: 0,
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        title: SizedBox(
-          height: 52,
-          child: Stack(
-            children: [
-              const Center(child: V2Wordmark(key: Key('home-wordmark'))),
-              Positioned(
-                left: 8,
-                top: 0,
-                child: IconButton(
-                  key: const Key('account-menu-button'),
-                  style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
-                  tooltip: DariStrings.t('حساب کاربری', 'Account'),
-                  onPressed: () => context.push('/profile'),
-                  icon: const CircleAvatar(
-                    radius: 18,
-                    backgroundColor: V2.surface,
-                    child: Icon(Icons.person_outline_rounded, color: V2.ink),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 8,
-                top: 0,
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    children: [
-                      ExcludeSemantics(
-                        excluding: !active,
-                        child: IgnorePointer(
-                          ignoring: !active,
-                          child: Opacity(
-                            opacity: opacity,
-                            child: Transform.scale(
-                              scale: .92 + opacity * .08,
-                              child: IconButton(
-                                key: const Key('collapsed-home-search'),
-                                style: IconButton.styleFrom(
-                                  fixedSize: const Size(48, 52),
-                                ),
-                                tooltip: DariStrings.t('جستجو', 'Search'),
-                                onPressed: () => context.push('/search'),
-                                icon: const Icon(
-                                  Icons.search_rounded,
-                                  size: 25,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        key: const Key('notification-button'),
-                        style: IconButton.styleFrom(
-                          fixedSize: const Size(52, 52),
-                        ),
-                        tooltip: DariStrings.t('اعلان‌ها', 'Notifications'),
-                        onPressed: () => context.push('/notifications'),
-                        icon: Badge(
-                          isLabelVisible: unread > 0,
-                          label: Text('$unread'),
-                          child: const Icon(
-                            Icons.notifications_none_outlined,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return AppBar(
-      automaticallyImplyLeading: false,
-      toolbarHeight: 64,
-      titleSpacing: 8,
-      title: Directionality(
-        textDirection: TextDirection.ltr,
+  Widget build(BuildContext context) {
+    Localizations.localeOf(context);
+    return Semantics(
+      image: true,
+      label: DariStrings.appName,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
-              key: const Key('account-menu-button'),
-              tooltip: DariStrings.t('حساب کاربری', 'Account'),
-              onPressed: () => context.push('/profile'),
-              icon: const CircleAvatar(
-                radius: 18,
-                backgroundColor: V2.surface,
-                child: Icon(
-                  Icons.person_outline_rounded,
-                  color: V2.ink,
-                  size: 23,
+            SizedBox(
+              width: customerDemo ? 88 : 112,
+              height: 42,
+              // Enlarge the supplied artwork, including its lettering. No redraw/mirror.
+              child: Center(
+                child: Image.asset(
+                  'assets/branding/darmalton-wordmark.png',
+                  width: 112,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
                 ),
               ),
             ),
-            const Expanded(
-              child: Center(child: V2Wordmark(key: Key('home-wordmark'))),
-            ),
-            IconButton(
-              style: IconButton.styleFrom(fixedSize: const Size(52, 52)),
-              key: const Key('notification-button'),
-              tooltip: DariStrings.t('اعلان‌ها', 'Notifications'),
-              onPressed: () => context.push('/notifications'),
-              icon: Badge(
-                isLabelVisible: unread > 0,
-                label: Text('$unread'),
-                child: const Icon(Icons.notifications_none_outlined, size: 24),
+            if (customerDemo)
+              Text(
+                DariStrings.t('آزمایشی', 'Demo'),
+                style: V2.text(10, color: V2.muted),
               ),
-            ),
           ],
         ),
       ),
-      bottom: back
-          ? PreferredSize(
-              preferredSize: const Size.fromHeight(40),
+    );
+  }
+}
+
+/// Keep the brand toolbar anchored; nested navigation follows reading direction.
+class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
+  const V2CustomerTopBar({
+    this.back = false,
+    this.showSearch = false,
+    this.homeSearchProgress,
+    this.homeToolbarHeight = 52,
+    super.key,
+  }) : assert(homeToolbarHeight >= 44);
+  final bool back;
+  final bool showSearch;
+  final double? homeSearchProgress;
+  final double homeToolbarHeight;
+  @override
+  Size get preferredSize =>
+      Size.fromHeight(homeSearchProgress != null ? homeToolbarHeight : 52);
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Localizations.localeOf(context);
+    final user = ref.watch(authProvider).value;
+    final unread = user == null ? 0 : ref.watch(unreadCountProvider).value ?? 0;
+    final home = homeSearchProgress != null;
+    final active = home ? homeSearchProgress! >= 1 : showSearch;
+    final height = home ? homeToolbarHeight : 52.0;
+    final lang = Localizations.localeOf(context).languageCode;
+    Widget action(
+      String key,
+      String tip,
+      IconData icon,
+      VoidCallback tap, {
+      int count = 0,
+    }) {
+      return IconButton(
+        key: Key(key),
+        tooltip: tip,
+        onPressed: tap,
+        style: IconButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          fixedSize: Size(home ? 44 : 48, height),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Badge(
+          isLabelVisible: count > 0,
+          backgroundColor: V2.action,
+          label: Text(formatV2Count(count, lang)),
+          child: Icon(icon, size: 22, color: V2.ink),
+        ),
+      );
+    }
+
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: height,
+      titleSpacing: 0,
+      backgroundColor: V2.surface,
+      surfaceTintColor: Colors.transparent,
+      title: Padding(
+        padding: EdgeInsetsDirectional.only(start: back ? 0 : 8, end: 6),
+        child: Row(
+          children: [
+            if (back)
+              action(
+                'listing-back',
+                DariStrings.t('بازگشت', 'Back'),
+                Icons.arrow_back_rounded,
+                () => context.canPop()
+                    ? context.pop()
+                    : context.go('/categories'),
+              ),
+            const Expanded(
               child: Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton(
-                  key: const Key('listing-back'),
-                  tooltip: DariStrings.t('بازگشت', 'Back'),
-                  style: IconButton.styleFrom(
-                    fixedSize: const Size(48, 40),
-                    padding: EdgeInsets.zero,
-                  ),
-                  onPressed: () {
-                    if (context.canPop()) context.pop();
-                  },
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    textDirection: TextDirection.ltr,
-                    size: 21,
+                alignment: AlignmentDirectional.centerStart,
+                child: V2Wordmark(key: Key('home-wordmark')),
+              ),
+            ),
+            if (home || showSearch)
+              ExcludeSemantics(
+                excluding: !active,
+                child: IgnorePointer(
+                  ignoring: !active,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: active ? 1 : 0),
+                    duration: V2Motion.of(context, V2Motion.quick),
+                    builder: (_, value, child) =>
+                        Opacity(opacity: active ? value : 0, child: child),
+                    child: action(
+                      'collapsed-home-search',
+                      DariStrings.t('جستجو', 'Search'),
+                      Icons.search_rounded,
+                      () => context.push('/search'),
+                    ),
                   ),
                 ),
               ),
-            )
-          : null,
+            Consumer(
+              builder: (_, observer, _) {
+                final count = observer.watch(
+                  cartProvider.select((cart) => cart.value?.items.length ?? 0),
+                );
+                return action(
+                  'header-cart',
+                  DariStrings.t('سبد خرید', 'Cart'),
+                  Icons.shopping_bag_outlined,
+                  () {
+                    if (GoRouterState.of(context).uri.path != '/cart') {
+                      context.push('/cart');
+                    }
+                  },
+                  count: count,
+                );
+              },
+            ),
+            action(
+              'notification-button',
+              DariStrings.t('اعلان‌ها', 'Notifications'),
+              Icons.notifications_none_outlined,
+              () => context.push('/notifications'),
+              count: unread,
+            ),
+            if (!back)
+              action(
+                'account-menu-button',
+                DariStrings.t('حساب کاربری', 'Account'),
+                Icons.person_outline_rounded,
+                () => openCustomerLocation(context, '/profile'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

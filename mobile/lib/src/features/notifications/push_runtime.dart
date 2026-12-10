@@ -1,3 +1,4 @@
+import '../../core/customer_demo.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -60,6 +61,7 @@ class _NotificationRuntimeState extends ConsumerState<NotificationRuntime>
   @override
   void initState() {
     super.initState();
+    if (customerDemo) return;
     WidgetsBinding.instance.addObserver(this);
     try {
       events = const EventChannel('darmalton/push_events')

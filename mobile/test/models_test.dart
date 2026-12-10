@@ -2,6 +2,64 @@ import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'explicit missing retail photo cannot resolve rejected legacy media',
+    () {
+      final medicine = Medicine.fromJson({
+        'id': 'exact-unmatched',
+        'brand_name': 'Unmatched pack',
+        'image_url': 'http://localhost/rejected.png',
+        'retail': {
+          'image_kind': 'fallback',
+          'image_url': 'http://localhost/rejected-retail.png',
+          'thumbnail_url': 'http://localhost/thumb.jpg',
+          'detail_image_url': 'http://localhost/detail.jpg',
+        },
+      });
+      expect(medicine.retailImage, isEmpty);
+      expect(medicine.detailImage, isEmpty);
+      final restored = Medicine.fromJson(medicine.toCacheJson());
+      expect(restored.retailImage, isEmpty);
+      expect(restored.detailImage, isEmpty);
+    },
+  );
+  test(
+    'retired art revisions and media kind cannot appear from stale projections',
+    () {
+      for (final fields in [
+        {
+          'image_kind': 'owner-directed prelaunch pack artwork',
+          'image_url': 'http://localhost/withdrawn.webp',
+        },
+        {
+          'thumbnail_url':
+              'http://localhost/media/?size=thumbnail&v=1f067b15ccf829c237ba5518a60d1aee1152937b0145f91e6aadcb4da723ed90',
+          'detail_image_url': 'http://localhost/old-detail',
+        },
+        {
+          'detail_image_url':
+              'http://localhost/media/?size=detail&v=814936d0da3cf38bfd193d517332089664873a44636f242a99bd33a77fdc6ecd',
+        },
+      ]) {
+        final m = Medicine.fromJson({
+          'id': 'unchanged-id',
+          'brand_name': 'Historical pack',
+          'image_url': 'http://localhost/legacy',
+          'retail': fields,
+        });
+        expect(m.retailImage, isEmpty);
+        expect(m.detailImage, isEmpty);
+      }
+      final replacement = Medicine.fromJson({
+        'id': 'unchanged-id',
+        'brand_name': 'Historical pack',
+        'retail': {
+          'image_url': 'http://localhost/replacement?size=detail&v=approved',
+        },
+      });
+      expect(replacement.detailImage, contains('replacement'));
+    },
+  );
   test('Medicine parses server money and inventory fields', () {
     final medicine = Medicine.fromJson({
       'id': 'medicine-id',

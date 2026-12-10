@@ -1,4 +1,5 @@
-import 'package:cached_network_image/cached_network_image.dart';
+import '../../presentation/v2/care_layout.dart';
+import '../../core/widgets.dart' show MedicineImage;
 import 'package:flutter/material.dart';
 import '../../core/design_system.dart' show DarmaltonColors;
 import '../../core/models.dart';
@@ -9,6 +10,7 @@ import '../addresses/address_components.dart' show addressIcon;
 import '../addresses/address_copy.dart';
 import '../cart/cart_components.dart' show CartColors, cartMetadata, cartCount;
 import 'checkout_copy.dart';
+import 'checkout_readiness.dart';
 
 class CheckoutPanel extends StatelessWidget {
   const CheckoutPanel({required this.child, super.key});
@@ -16,11 +18,7 @@ class CheckoutPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: V2.line),
-      borderRadius: BorderRadius.circular(12),
-    ),
+    decoration: careSurface(),
     child: child,
   );
 }
@@ -202,11 +200,13 @@ class CheckoutItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final medicine = item.medicine;
     final copy = CheckoutCopy.of(context);
-    final metadata = [
-      medicine.strength,
-      medicine.displayDosageForm,
-      medicine.packSize,
-    ].where((s) => s.trim().isNotEmpty).map(cartMetadata).join(' · ');
+    final metadata =
+        medicine.retailPackSummary ??
+        [
+          medicine.strength,
+          medicine.displayDosageForm,
+          medicine.packSize,
+        ].where((s) => s.trim().isNotEmpty).map(cartMetadata).join(' · ');
     return Padding(
       key: ValueKey('checkout-item-${item.id}'),
       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -220,25 +220,12 @@ class CheckoutItem extends StatelessWidget {
               color: CartColors.imageSurface,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: medicine.imageUrl.isEmpty
-                ? const Icon(
-                    Icons.image_not_supported_outlined,
-                    size: 18,
-                    color: V2.muted,
-                  )
-                : CachedNetworkImage(
-                    key: ValueKey(medicine.imageUrl),
-                    imageUrl: medicine.imageUrl,
-                    fit: BoxFit.contain,
-                    memCacheWidth: 160,
-                    memCacheHeight: 180,
-                    placeholder: (_, _) => const SizedBox.shrink(),
-                    errorWidget: (_, _, _) => const Icon(
-                      Icons.image_not_supported_outlined,
-                      size: 18,
-                      color: V2.muted,
-                    ),
-                  ),
+            child: MedicineImage(
+              medicine: medicine,
+              compactFallback: true,
+              padding: EdgeInsets.zero,
+              backgroundColor: CartColors.imageSurface,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -269,7 +256,7 @@ class CheckoutItem extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${cartCount(item.quantity)} ×',
+                '${cartCount(item.quantity)} × ${item.unitPrice == null ? '—' : formatV2Afn(item.unitPrice!, copy.language)}',
                 textDirection: TextDirection.ltr,
                 style: V2.text(11, color: V2.muted),
               ),
@@ -432,12 +419,15 @@ class CheckoutPayment extends StatelessWidget {
 }
 
 class CheckoutSummary extends StatelessWidget {
-  const CheckoutSummary({required this.cart, super.key});
+  const CheckoutSummary({required this.cart, this.quote, super.key});
+  final CheckoutQuote? quote;
   final Cart cart;
   @override
   Widget build(BuildContext context) {
     final copy = CheckoutCopy.of(context);
-    final amount = formatV2Afn(cart.subtotal, copy.language);
+    final q = quote;
+    String amount(String? value) =>
+        value == null ? '—' : formatV2Afn(value, copy.language);
     return CheckoutPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -447,11 +437,21 @@ class CheckoutSummary extends StatelessWidget {
             style: V2.text(16, color: V2.ink, weight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
-          _Amount(
-            label: copy.subtotal(cartCount(cart.items.length)),
-            value: amount,
+          Text(
+            copy.counts(
+              q?.productCount ?? cart.items.length,
+              q?.packCount ?? cart.items.fold<int>(0, (n, v) => n + v.quantity),
+              cartCount(q?.productCount ?? cart.items.length),
+              cartCount(
+                q?.packCount ??
+                    cart.items.fold<int>(0, (n, v) => n + v.quantity),
+              ),
+            ),
+            style: V2.text(12, color: V2.muted),
           ),
-          _Amount(label: copy.fee, value: '—'),
+          _Amount(label: copy.products, value: amount(q?.gross)),
+          _Amount(label: copy.discount, value: amount(q?.discount)),
+          _Amount(label: copy.fee, value: amount(q?.fee)),
           const Divider(height: 16, color: V2.line),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -462,18 +462,19 @@ class CheckoutSummary extends StatelessWidget {
             child: AnimatedSwitcher(
               duration: V2Motion.of(context, const Duration(milliseconds: 200)),
               child: _Amount(
-                key: ValueKey(amount),
+                key: ValueKey(q?.version),
                 label: copy.currentTotal,
-                value: amount,
+                value: amount(q?.total),
                 strong: true,
               ),
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            copy.finalAmount,
-            style: V2.text(10, color: V2.muted, height: 1.4),
-          ),
+          if (q == null)
+            Text(
+              copy.quotePending,
+              style: V2.text(10, color: V2.muted, height: 1.4),
+            ),
         ],
       ),
     );

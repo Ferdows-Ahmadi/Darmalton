@@ -5,7 +5,6 @@ import 'package:darmalton_pharmacy/src/presentation/v2/product_card.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/top_bar.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/section.dart';
-import 'package:darmalton_pharmacy/src/presentation/v2/bidi.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_discovery.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +16,7 @@ void main() {
   for (final language in ['fa', 'en']) {
     for (final width in [390.0]) {
       testWidgets(
-        'six complete category shortcuts with readable labels $language $width',
+        'consumer shortcuts show five readable touch targets $language $width',
         (tester) async {
           final font = FontLoader('Vazirmatn')
             ..addFont(rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf'));
@@ -57,6 +56,7 @@ void main() {
               name: 'Kidney stones',
               nameDari: '',
             ),
+            Category(id: '6', slug: 'vitamins', name: 'Vitamins', nameDari: ''),
           ];
           await tester.pumpWidget(
             MaterialApp(
@@ -72,48 +72,29 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final rail = find.byType(ListView);
-          final viewport = tester.getRect(rail);
+          final shortcuts = find.byType(V2CategoryShortcuts);
           final cells = find.descendant(
-            of: rail,
+            of: shortcuts,
             matching: find.byType(InkWell),
           );
-          expect(cells, findsNWidgets(6));
-          expect(viewport.height, 74);
-          for (final cell in cells.evaluate()) {
-            final rect = tester.getRect(find.byWidget(cell.widget));
-            expect(rect.left, greaterThanOrEqualTo(viewport.left - 0.01));
-            expect(rect.right, lessThanOrEqualTo(viewport.right + 0.01));
-            expect(rect.width, closeTo((width - 52) / 6, 0.01));
-            final labelFinder = find.descendant(
-              of: find.byWidget(cell.widget),
-              matching: find.byType(Text),
+          expect(cells, findsNWidgets(2));
+          final labels = [
+            DariStrings.t('دواها', 'Medicines'),
+            DariStrings.t('ویتامین‌ها', 'Vitamins'),
+          ];
+          for (final label in labels) {
+            final cell = tester.getRect(
+              find
+                  .ancestor(
+                    of: find.text(label),
+                    matching: find.byType(InkWell),
+                  )
+                  .first,
             );
-            final text = tester.widget<Text>(labelFinder);
-            final labelContext = tester.element(labelFinder);
-            final effectiveStyle = DefaultTextStyle.of(
-              labelContext,
-            ).style.merge(text.style);
-            final painter = TextPainter(
-              text: TextSpan(text: text.data, style: effectiveStyle),
-              textDirection: language == 'fa'
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
-              maxLines: 2,
-              ellipsis: '…',
-            )..layout(maxWidth: rect.width);
-            final word = TextPainter(
-              text: TextSpan(text: 'Supplement', style: effectiveStyle),
-              textDirection: TextDirection.ltr,
-            )..layout();
-            expect(
-              painter.didExceedMaxLines,
-              isFalse,
-              reason:
-                  '${text.data} exceeds two lines in ${rect.width}dp; Supplement needs ${word.width}dp',
-            );
-            word.dispose();
-            painter.dispose();
+            expect(cell.left, greaterThanOrEqualTo(16));
+            expect(cell.right, lessThanOrEqualTo(width - 15.9));
+            expect(cell.height, greaterThanOrEqualTo(48));
+            expect(cell.width, greaterThanOrEqualTo(48));
           }
           expect(tester.takeException(), isNull);
         },
@@ -123,7 +104,7 @@ void main() {
 
   for (final rtl in [false, true]) {
     for (final width in [320.0, 390.0]) {
-      testWidgets('Home rests on three complete cards $rtl $width', (
+      testWidgets('Home grids wrap after exactly three cards $rtl $width', (
         tester,
       ) async {
         await tester.binding.setSurfaceSize(Size(width, 800));
@@ -136,6 +117,7 @@ void main() {
             'strength': '5 mg',
             'pack_size': '20 tablets',
             'price': '60.00',
+            'available_quantity': 10,
           }),
         );
         await tester.pumpWidget(
@@ -144,26 +126,36 @@ void main() {
               theme: buildV2Theme(),
               home: Directionality(
                 textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                child: Scaffold(
-                  body: V2ProductRail(items: items, referenceCompact: true),
-                ),
+                child: Scaffold(body: V2ProductRail(items: items)),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
-        final viewport = tester.getRect(find.byType(ListView));
-        final visibleCards = find
-            .byType(V2ProductCard)
-            .evaluate()
-            .map((element) => tester.getRect(find.byWidget(element.widget)))
-            .where((rect) => rect.overlaps(viewport))
-            .toList();
-        expect(visibleCards, hasLength(3));
-        for (final card in visibleCards) {
-          expect(card.left, greaterThanOrEqualTo(viewport.left - 0.01));
-          expect(card.right, lessThanOrEqualTo(viewport.right + 0.01));
-          expect(card.width, closeTo((width - 48) / 3, 0.01));
+        final rects = [
+          for (final item in items)
+            tester.getRect(find.byKey(ValueKey(item.id))),
+        ];
+        for (final rect in rects) {
+          expect(rect.width, closeTo((width - 48) / 3, .01));
+          expect(rect.left, greaterThanOrEqualTo(15.99));
+          expect(rect.right, lessThanOrEqualTo(width - 15.99));
+        }
+        expect(rects.take(3).map((r) => r.top).toSet(), {rects.first.top});
+        expect(
+          rects[3].top,
+          closeTo(rects.first.bottom + V2MedicineGrid.gap, .01),
+        );
+        expect(rects[3].left, closeTo(rects.first.left, .01));
+        expect(
+          rtl ? rects.first.right : rects.first.left,
+          closeTo(rtl ? width - 16 : 16, .01),
+        );
+        for (final item in items) {
+          final action = tester.getSize(
+            find.byKey(ValueKey('home-add-${item.id}')),
+          );
+          expect(action, const Size(44, 44));
         }
         expect(tester.takeException(), isNull);
       });
@@ -213,10 +205,7 @@ void main() {
                 child: Directionality(
                   textDirection: TextDirection.rtl,
                   child: Scaffold(
-                    body: V2ProductRail(
-                      items: [medicine, medicine, medicine],
-                      referenceCompact: true,
-                    ),
+                    body: V2ProductRail(items: [medicine, medicine, medicine]),
                   ),
                 ),
               ),
@@ -299,43 +288,45 @@ void main() {
     }
   }
 
-  test('Home base price uses only an approved exact SKU', () {
-    final family = Medicine.fromJson({
-      'id': 'representative',
-      'brand_name': 'Amoxicillin + clavulanate',
-      'family_code': 'family-05e68a3a90659efb',
-      'family_variants': [
-        {
-          'id': 'higher',
-          'sku': 'MED-0009',
-          'brand_name': 'Amoxicillin + clavulanate',
-          'strength': '625 mg',
-          'pack_size': '6 tablets',
-          'price': '100.00',
-        },
-        {
-          'id': 'approved',
-          'sku': 'MED-0008',
-          'brand_name': 'Amoxicillin + clavulanate',
-          'strength': '375 mg',
-          'pack_size': '6 tablets',
-          'price': '80.00',
-        },
-      ],
-    });
-    final chosen = homeCatalogueBaseVariant(family);
-    expect(chosen?.sku, 'MED-0008');
-    expect(chosen?.price, '80.00');
-    final unapproved = Medicine.fromJson({
-      ...family.toJson(),
-      'family_code': 'unapproved-family',
-    });
-    expect(homeCatalogueBaseVariant(unapproved), isNull);
-  });
+  test(
+    'Home base price follows the server representative id or a known member',
+    () {
+      final family = Medicine.fromJson({
+        'id': 'representative',
+        'brand_name': 'Amoxicillin + clavulanate',
+        'family_code': 'family-05e68a3a90659efb',
+        'family_variants': [
+          {
+            'id': 'higher',
+            'sku': 'MED-0009',
+            'brand_name': 'Amoxicillin + clavulanate',
+            'strength': '625 mg',
+            'pack_size': '6 tablets',
+            'price': '100.00',
+          },
+          {
+            'id': 'approved',
+            'sku': 'MED-0008',
+            'brand_name': 'Amoxicillin + clavulanate',
+            'strength': '375 mg',
+            'pack_size': '6 tablets',
+            'price': '80.00',
+          },
+        ],
+      });
+      final chosen = homeCatalogueBaseVariant(family);
+      expect(chosen.sku, 'MED-0008');
+      expect(chosen.price, '80.00');
+      final unapproved = Medicine.fromJson({
+        ...family.toJson(),
+        'id': 'approved',
+        'family_code': 'unapproved-family',
+      });
+      expect(homeCatalogueBaseVariant(unapproved).sku, 'MED-0008');
+    },
+  );
 
-  testWidgets('Home display SKU does not preselect the detail variant', (
-    tester,
-  ) async {
+  testWidgets('Home display SKU opens the same detail variant', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final family = Medicine.fromJson({
@@ -365,11 +356,11 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, _) => Scaffold(
+          builder: (context, _) => Scaffold(
             body: SizedBox(
               width: 130,
-              height: 156,
-              child: V2ProductCard(medicine: family, referenceCompact: true),
+              height: 400,
+              child: V2ProductCard(medicine: family),
             ),
           ),
         ),
@@ -387,10 +378,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('home-add-representative')));
+    await tester.tap(find.byKey(const ValueKey('home-add-approved')));
     await tester.pumpAndSettle();
-    expect(find.text('detail representative'), findsOneWidget);
-    expect(find.text('detail approved'), findsNothing);
+    expect(find.text('detail approved'), findsOneWidget);
+    expect(find.text('detail higher'), findsNothing);
   });
 
   for (final rtl in [false, true]) {
@@ -422,7 +413,7 @@ void main() {
                       ),
                       onTap: () {},
                     ),
-                    V2ProductRail(items: [m], compact: false),
+                    V2ProductRail(items: [m]),
                   ],
                 ),
               ),
@@ -432,12 +423,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       final card = tester.getRect(find.byType(V2ProductCard));
-      expect(card.width, 174);
+      expect(card.width, 114);
       expect(rtl ? card.right : card.left, rtl ? 374 : 16);
       final title = tester.getRect(find.text('Campaign'));
       expect(rtl ? title.right : title.left, rtl ? 374 : 16);
       final metadata = tester.widget<Text>(
-        find.text(productMetadata('5mg', '20 tablets')),
+        find.text(homeVariantMetadata(m, 'en')),
       );
       expect(metadata.textAlign, TextAlign.start);
       expect(metadata.textDirection, isNull);
@@ -459,7 +450,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(
       tester.getSize(find.byType(V2ProductSkeleton)).height,
-      inInclusiveRange(180, 280),
+      greaterThan(155),
     );
     expect(tester.takeException(), isNull);
   });

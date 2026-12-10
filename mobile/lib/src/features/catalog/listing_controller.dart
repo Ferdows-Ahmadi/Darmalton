@@ -16,14 +16,32 @@ class ListingRepository {
   ListingRepository(this.api);
   final ApiClient api;
 
-  Future<ListingPage> page(CatalogueQuery query, int number) async {
+  // Only simultaneous identical public reads share work. A completed result,
+  // failed request or another page can never stand in for fresh price/stock.
+  final _pending = <(CatalogueQuery, int), Future<ListingPage>>{};
+  Future<ListingPage> page(CatalogueQuery query, int number) {
+    final key = (query, number);
+    return _pending.putIfAbsent(
+      key,
+      () => _fetch(query, number).whenComplete(() {
+        _pending.remove(key);
+      }),
+    );
+  }
+
+  Future<ListingPage> _fetch(CatalogueQuery query, int number) async {
     final response = await api.get<Map<String, dynamic>>(
       '/medicines/',
       skipAuthorization: true,
       query: {
         'family_listing': true,
+        'include_variants': false,
+        if (query.offers) 'offers': true,
         if (query.search.isNotEmpty) 'search': query.search,
         if (query.category.isNotEmpty) 'category': query.category,
+        if (query.shopperCategory.isNotEmpty)
+          'shopper_category': query.shopperCategory,
+        if (query.collection.isNotEmpty) 'collection': query.collection,
         if (query.manufacturer.isNotEmpty) 'manufacturer': query.manufacturer,
         if (query.prescriptionRequired != null)
           'prescription_required': query.prescriptionRequired,
@@ -90,6 +108,32 @@ class ListingController extends ChangeNotifier {
 
   bool _current(int generation) => !_disposed && generation == _generation;
 
+  /// Reprice loaded pages without clearing the list or its browsing offset.
+  Future<void> refreshPricing() async {
+    if (_disposed || loading || loadingMore) return;
+    final generation = ++_generation;
+    final active = query;
+    try {
+      final refreshed = <Medicine>[];
+      var number = 1;
+      ListingPage page;
+      do {
+        page = await repository.page(active, number);
+        if (!_current(generation)) return;
+        refreshed.addAll(page.items);
+        number = page.nextPage ?? 0;
+      } while (number > 0 && refreshed.length < items.length);
+      items = groupMedicineFamilies(refreshed);
+      count = page.count;
+      nextPage = page.nextPage;
+      offline = failed = false;
+      onConnection?.call(true);
+    } catch (error) {
+      if (_current(generation)) _failure(error);
+    }
+    if (_current(generation)) notifyListeners();
+  }
+
   void _failure(Object error) {
     offline = error is ApiException && error.statusCode == null;
     if (offline) onConnection?.call(false);
@@ -99,7 +143,7 @@ class ListingController extends ChangeNotifier {
     try {
       final page = await repository.page(query, 1);
       if (!_current(generation)) return;
-      items = page.items;
+      items = groupMedicineFamilies(page.items);
       count = page.count;
       nextPage = page.nextPage;
       offline = false;
@@ -124,10 +168,7 @@ class ListingController extends ChangeNotifier {
     try {
       final page = await repository.page(activeQuery, nextPage!);
       if (!_current(generation)) return;
-      items = {
-        for (final m in items) m.id: m,
-        for (final m in page.items) m.id: m,
-      }.values.toList();
+      items = groupMedicineFamilies([...items, ...page.items]);
       count = page.count;
       nextPage = page.nextPage;
       offline = false;

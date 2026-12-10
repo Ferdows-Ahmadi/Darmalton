@@ -143,7 +143,7 @@ void main() {
         expect(find.byType(V2Navigation), findsNothing);
         expect(
           tester.getCenter(find.byKey(const Key('address-back'))).dx,
-          lessThan(160),
+          language == 'en' ? lessThan(160) : greaterThan(160),
         );
         expect(tester.takeException(), isNull);
       },

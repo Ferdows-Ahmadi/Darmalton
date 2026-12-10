@@ -12,9 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 class FakePicker implements PrescriptionPickerGateway {
   PrescriptionDocument? result;
   Object? error;
+  final calls = <PrescriptionPickSource>[];
 
   @override
   Future<PrescriptionDocument?> pick(PrescriptionPickSource source) async {
+    calls.add(source);
     if (error != null) throw error!;
     return result;
   }
@@ -85,11 +87,45 @@ void main() {
     await tester.pumpAndSettle();
     await openPicker(tester);
 
-    expect(find.text('عکس گرفتن'), findsOneWidget);
-    expect(find.text('انتخاب از گالری'), findsOneWidget);
-    expect(find.text('انتخاب فایل'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('عکس گرفتن'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('انتخاب از گالری'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('انتخاب فایل'),
+      ),
+      findsOneWidget,
+    );
   });
 
+  testWidgets(
+    'each upload shortcut opens the matching system source without submitting',
+    (tester) async {
+      final picker = FakePicker(), repository = FakePrescriptionRepository();
+      await tester.pumpWidget(harness(picker, repository));
+      await tester.pumpAndSettle();
+      for (final source in PrescriptionPickSource.values) {
+        final button = find.byKey(Key('prescription-direct-${source.name}'));
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(picker.calls.last, source);
+      }
+      expect(repository.uploads, 0);
+    },
+  );
   testWidgets('camera permission denial is explained', (tester) async {
     final picker = FakePicker()
       ..error = PlatformException(code: 'camera_access_denied');
@@ -112,7 +148,8 @@ void main() {
     await tester.tap(find.byKey(const Key('prescription-camera-option')));
     await tester.pumpAndSettle();
 
-    expect(find.text('افزودن عکس یا فایل نسخه'), findsOneWidget);
+    expect(find.byKey(const Key('prescription-source-button')), findsOneWidget);
+    expect(find.byKey(const Key('prescription-direct-camera')), findsOneWidget);
     expect(find.text('عکس دوباره'), findsNothing);
   });
 
@@ -138,6 +175,54 @@ void main() {
     expect(find.text('عکس دوباره'), findsOneWidget);
   });
 
+  testWidgets(
+    'missing file and invalid contact phone are explained at their controls before upload',
+    (tester) async {
+      final repository = FakePrescriptionRepository();
+      final picker = FakePicker()
+        ..result = const PrescriptionDocument(
+          path: 'selected.pdf',
+          name: 'selected.pdf',
+          size: 8,
+          temporary: false,
+          isImage: false,
+        );
+      await tester.pumpWidget(harness(picker, repository));
+      await tester.pumpAndSettle();
+      final submit = find.byKey(const Key('prescription-upload-button'));
+      await Scrollable.ensureVisible(tester.element(submit), alignment: .4);
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('نخست عکس یا فایل نسخه را انتخاب کنید.'),
+        findsOneWidget,
+      );
+      final choose = find.byKey(const Key('prescription-direct-file'));
+      await Scrollable.ensureVisible(tester.element(choose), alignment: .4);
+      await tester.pumpAndSettle();
+      await tester.tap(choose);
+      await tester.pumpAndSettle();
+      final phone = find.byWidgetPredicate(
+        (w) => w is TextField && w.keyboardType == TextInputType.phone,
+      );
+      await Scrollable.ensureVisible(tester.element(phone), alignment: .4);
+      await tester.pumpAndSettle();
+      await tester.enterText(phone, '123');
+      await Scrollable.ensureVisible(tester.element(submit), alignment: .4);
+      await tester.pumpAndSettle();
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(phone).decoration!.errorText,
+        contains('+93'),
+      );
+      expect(repository.uploads, 0);
+      await tester.enterText(phone, '0700123456');
+      await tester.pump();
+      expect(tester.widget<TextField>(phone).decoration!.errorText, isNull);
+    },
+  );
   testWidgets('failed upload can retry and succeeds without losing selection', (
     tester,
   ) async {
@@ -172,7 +257,8 @@ void main() {
     await tester.tap(uploadButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('temporary upload failure'), findsOneWidget);
+    expect(find.textContaining('temporary upload failure'), findsNothing);
+    expect(find.textContaining('درخواست انجام نشد'), findsOneWidget);
     expect(find.text('prescription.pdf'), findsOneWidget);
 
     await tester.tap(uploadButton);

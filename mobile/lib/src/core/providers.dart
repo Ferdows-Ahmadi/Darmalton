@@ -1,20 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api_client.dart';
+import 'favorite_ledger.dart';
 import 'api_endpoint_manager.dart';
 import 'app_settings.dart';
 import 'google_identity_service.dart';
 import 'guest_session.dart';
 import 'models.dart';
 import 'push_session.dart';
+import 'pricing_session.dart';
+import 'strings.dart';
 
 final apiEndpointManagerProvider = Provider<ApiEndpointManager>((ref) {
   final manager = ApiEndpointManager();
   ref.onDispose(manager.dispose);
   return manager;
 });
-final apiClientProvider = Provider<ApiClient>(
-  (ref) => ApiClient(endpointManager: ref.watch(apiEndpointManagerProvider)),
+final Provider<ApiClient> apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(
+    endpointManager: ref.watch(apiEndpointManagerProvider),
+    onPricingData: (data) {
+      if (ref.mounted) {
+        ref.read(pricingRefreshProvider).observe(data);
+      }
+    },
+  ),
 );
 final guestSessionStoreProvider = Provider<GuestSessionStore>(
   (ref) => SecureGuestSessionStore(),
@@ -64,66 +76,135 @@ final authProvider = AsyncNotifierProvider<AuthController, User?>(
 class AuthController extends AsyncNotifier<User?> {
   ApiClient get _api => ref.read(apiClientProvider);
   GoogleIdentityService get _google => ref.read(googleIdentityProvider);
+  int _authenticationGeneration = 0;
+  bool _authenticating = false;
+  bool _endingSession = false;
+  String? _sessionOwner;
 
-  @override
-  Future<User?> build() async {
+  bool _isCurrent(int generation) =>
+      ref.mounted && generation == _authenticationGeneration;
+
+  void _invalidatePrivateState() {
+    // Address/notification providers already rebuild when auth changes.
+    // Invalidating dependents here creates a circular dependency in Riverpod.
+    ref.invalidate(ordersProvider);
+    ref.invalidate(orderProvider);
+    ref.invalidate(prescriptionsProvider);
+  }
+
+  Future<void> _authenticate(
+    Future<Map<String, dynamic>> Function() operation,
+  ) async {
+    if (_authenticating || _endingSession) return;
+    _authenticating = true;
+    final generation = ++_authenticationGeneration;
+    state = const AsyncLoading();
     try {
-      final response = await _api.get<Map<String, dynamic>>('/auth/me/');
-      final user = User.fromJson(response.data!);
+      final payload = await operation();
+      if (!_isCurrent(generation)) return;
+      final user = User.fromJson(payload['user'] as Map<String, dynamic>);
+      final previousOwner = _sessionOwner;
+      if (previousOwner != null && previousOwner != user.id) {
+        await ref.read(pushSessionProvider).clear(_api);
+        await ref.read(localCacheProvider).clearPrivateCache(previousOwner);
+        if (!_isCurrent(generation)) return;
+      }
+      await _api.saveTokens(payload);
+      if (!_isCurrent(generation)) return;
       await _applyPreferredLanguage(user);
-      return user;
-    } on ApiException {
-      return null;
+      if (!_isCurrent(generation)) return;
+      _sessionOwner = user.id;
+      _invalidatePrivateState();
+      state = AsyncData(user);
+    } catch (error, stack) {
+      if (_isCurrent(generation)) state = AsyncError(error, stack);
+    } finally {
+      if (_isCurrent(generation)) _authenticating = false;
     }
   }
 
-  Future<void> login(String email, String password) async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final response = await _api.post<Map<String, dynamic>>(
-        '/auth/login/',
-        data: {'email': email, 'password': password},
-      );
-      await _api.saveTokens(response.data!);
-      final user = User.fromJson(
-        response.data!['user'] as Map<String, dynamic>,
-      );
+  @override
+  Future<User?> build() async {
+    final generation = _authenticationGeneration;
+    try {
+      final response = await _api.get<Map<String, dynamic>>('/auth/me/');
+      if (!_isCurrent(generation)) return state.value;
+      final user = User.fromJson(response.data!);
       await _applyPreferredLanguage(user);
+      if (!_isCurrent(generation)) return state.value;
+      _sessionOwner = user.id;
       return user;
-    });
+    } on ApiException {
+      return _isCurrent(generation) ? null : state.value;
+    }
   }
 
-  Future<void> register(Map<String, dynamic> data) async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final response = await _api.post<Map<String, dynamic>>(
-        '/auth/register/',
-        data: data,
-      );
-      await _api.saveTokens(response.data!);
-      final user = User.fromJson(
-        response.data!['user'] as Map<String, dynamic>,
-      );
-      await _applyPreferredLanguage(user);
-      return user;
-    });
-  }
+  Future<void> login(String email, String password) => _authenticate(() async {
+    final response = await _api.post<Map<String, dynamic>>(
+      '/auth/login/',
+      data: {'email': email, 'password': password},
+    );
+    return response.data!;
+  });
 
-  Future<void> loginWithGoogle() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final idToken = await _google.authenticate();
-      final response = await _api.post<Map<String, dynamic>>(
-        '/auth/google/',
-        data: {'id_token': idToken},
+  Future<void> register(Map<String, dynamic> data) => _authenticate(() async {
+    final response = await _api.post<Map<String, dynamic>>(
+      '/auth/register/',
+      data: data,
+    );
+    return response.data!;
+  });
+
+  Future<void> loginWithGoogle() => _authenticate(() async {
+    final generation = _authenticationGeneration;
+    final identity = _google;
+    if (!identity.isConfigured) {
+      throw const GoogleIdentityException(
+        'Google sign-in is not configured.',
+        kind: GoogleIdentityFailure.configuration,
       );
-      await _api.saveTokens(response.data!);
-      final user = User.fromJson(
-        response.data!['user'] as Map<String, dynamic>,
+    }
+    String? challengeId;
+    String idToken;
+    if (identity is NonceGoogleIdentityService && identity.supportsNonce) {
+      final challenge = await _api.post<Map<String, dynamic>>(
+        '/auth/google/challenge/',
+        data: const {},
       );
-      await _applyPreferredLanguage(user);
-      return user;
-    });
+      challengeId = challenge.data!['id'] as String;
+      if (!_isCurrent(generation)) {
+        throw const ApiException('Sign-in superseded');
+      }
+      idToken = await identity.authenticateWithNonce(
+        challenge.data!['nonce'] as String,
+      );
+    } else {
+      idToken = await identity.authenticate();
+    }
+    if (!_isCurrent(generation)) throw const ApiException('Sign-in superseded');
+    final response = await _api.post<Map<String, dynamic>>(
+      '/auth/google/',
+      data: {'id_token': idToken, 'challenge_id': ?challengeId},
+    );
+    return response.data!;
+  });
+
+  Future<void> cancelAuthentication() async {
+    // Leaving a failed attempt must restore the guest context as well.
+    if (!_authenticating && !state.hasError) return;
+    if (_sessionOwner != null) {
+      await logout();
+      return;
+    }
+    ++_authenticationGeneration;
+    _authenticating = false;
+    _endingSession = true;
+    try {
+      if (_sessionOwner == null) await _api.clearTokens();
+      state = const AsyncData(null);
+    } finally {
+      _endingSession = false;
+    }
   }
 
   Future<void> updateProfile({
@@ -157,14 +238,21 @@ class AuthController extends AsyncNotifier<User?> {
   Future<void> updatePreferredLanguage(String languageCode) async {
     final current = state.value;
     if (current == null) return;
+    final generation = _authenticationGeneration;
     final response = await _api.patch<Map<String, dynamic>>(
       '/auth/me/',
-      data: {'preferred_language': languageCode == 'en' ? 'en' : 'fa'},
+      data: {'preferred_language': const {'en','fa','ps'}.contains(languageCode) ? languageCode : 'fa'},
     );
-    state = AsyncData(User.fromJson(response.data!));
+    final updated = User.fromJson(response.data!);
+    if (_isCurrent(generation) &&
+        state.value?.id == current.id &&
+        updated.id == current.id) {
+      state = AsyncData(updated);
+    }
   }
 
   Future<void> _applyPreferredLanguage(User user) async {
+    if (user.preferredLanguage == 'ps') return;
     final settings = await ref.read(appSettingsProvider.future);
     if (settings.languageCode != user.preferredLanguage) {
       await ref
@@ -194,42 +282,63 @@ class AuthController extends AsyncNotifier<User?> {
         'confirmation': confirmation.trim(),
       },
     );
+    ++_authenticationGeneration;
+    _authenticating = false;
+    final userId = state.value?.id ?? _sessionOwner;
     await ref.read(pushSessionProvider).clear(_api);
-    final userId = state.value?.id;
     if (userId != null) {
       await ref.read(localCacheProvider).clearPrivateCache(userId);
     }
     await _api.clearTokens();
     await _google.signOut();
+    _sessionOwner = null;
+    _invalidatePrivateState();
     state = const AsyncData(null);
   }
 
   Future<void> logout() async {
+    if (_endingSession) return;
+    _endingSession = true;
+    ++_authenticationGeneration;
+    _authenticating = false;
+    final userId = state.value?.id ?? _sessionOwner;
     await ref.read(pushSessionProvider).clear(_api);
-    final userId = state.value?.id;
     if (userId != null) {
       await ref.read(localCacheProvider).clearPrivateCache(userId);
     }
     await _api.clearTokens();
     await _google.signOut();
+    _sessionOwner = null;
+    _invalidatePrivateState();
     state = const AsyncData(null);
+    _endingSession = false;
   }
 
   Future<void> sessionExpired() async {
+    if (_endingSession) return;
+    _endingSession = true;
+    ++_authenticationGeneration;
+    _authenticating = false;
+    final userId = state.value?.id ?? _sessionOwner;
     await ref.read(pushSessionProvider).clear(_api);
-    final userId = state.value?.id;
     if (userId != null) {
       await ref.read(localCacheProvider).clearPrivateCache(userId);
     }
     await _api.clearTokens();
+    _sessionOwner = null;
+    _invalidatePrivateState();
     state = const AsyncData(null);
+    _endingSession = false;
   }
 }
 
 class CatalogueQuery {
   const CatalogueQuery({
+    this.collection = '',
     this.search = '',
+    this.offers = false,
     this.category = '',
+    this.shopperCategory = '',
     this.manufacturer = '',
     this.prescriptionRequired,
     this.inStock,
@@ -238,7 +347,10 @@ class CatalogueQuery {
     this.ordering = 'name',
   });
   final String search;
+  final String collection;
+  final bool offers;
   final String category;
+  final String shopperCategory;
   final String manufacturer;
   final bool? prescriptionRequired;
   final bool? inStock;
@@ -247,6 +359,8 @@ class CatalogueQuery {
   final String ordering;
 
   bool get hasLiveFilters =>
+      collection.isNotEmpty || shopperCategory.isNotEmpty ||
+      offers ||
       manufacturer.isNotEmpty ||
       prescriptionRequired != null ||
       inStock != null ||
@@ -257,8 +371,11 @@ class CatalogueQuery {
   @override
   bool operator ==(Object other) =>
       other is CatalogueQuery &&
+      other.collection == collection &&
       other.search == search &&
+      other.offers == offers &&
       other.category == category &&
+      other.shopperCategory == shopperCategory &&
       other.manufacturer == manufacturer &&
       other.prescriptionRequired == prescriptionRequired &&
       other.inStock == inStock &&
@@ -268,8 +385,10 @@ class CatalogueQuery {
 
   @override
   int get hashCode => Object.hash(
+    collection,
     search,
-    category,
+    offers,
+    category, shopperCategory,
     manufacturer,
     prescriptionRequired,
     inStock,
@@ -401,6 +520,7 @@ final healthArticlesProvider = StreamProvider<List<HealthArticle>>((
 
 final medicinesProvider = StreamProvider.family<List<Medicine>, CatalogueQuery>(
   (ref, query) async* {
+    ref.watch(pricingRevisionProvider);
     final cache = ref.read(localCacheProvider);
     final cached = await cache.readMedicines(
       search: query.search,
@@ -417,6 +537,8 @@ final medicinesProvider = StreamProvider.family<List<Medicine>, CatalogueQuery>(
             query: {
               if (query.search.isNotEmpty) 'search': query.search,
               if (query.category.isNotEmpty) 'category': query.category,
+              if (query.shopperCategory.isNotEmpty) 'shopper_category': query.shopperCategory,
+              if (query.collection.isNotEmpty) 'collection': query.collection,
               if (query.manufacturer.isNotEmpty)
                 'manufacturer': query.manufacturer,
               if (query.prescriptionRequired != null)
@@ -426,6 +548,8 @@ final medicinesProvider = StreamProvider.family<List<Medicine>, CatalogueQuery>(
               if (query.maxPrice != null) 'max_price': query.maxPrice,
               'ordering': query.ordering,
               'family_listing': true,
+              'include_variants': false,
+              if (query.offers) 'offers': true,
             },
           );
       final fresh = (response.data!['results'] as List<dynamic>)
@@ -439,7 +563,7 @@ final medicinesProvider = StreamProvider.family<List<Medicine>, CatalogueQuery>(
         );
       }
       ref.read(offlineProvider.notifier).markOnline();
-      yield fresh;
+      yield groupMedicineFamilies(fresh);
     } on ApiException {
       ref.read(offlineProvider.notifier).markOffline();
       if (cached.isEmpty || query.hasLiveFilters) rethrow;
@@ -451,6 +575,7 @@ final medicineProvider = StreamProvider.family<Medicine, String>((
   ref,
   id,
 ) async* {
+  ref.watch(pricingRevisionProvider);
   final cache = ref.read(localCacheProvider);
   final cachedItems = await cache.readMedicines();
   final cached = cachedItems.where((item) => item.id == id).firstOrNull;
@@ -477,29 +602,102 @@ final favoritesProvider =
 
 class FavoritesController extends AsyncNotifier<Set<String>> {
   Future<void> _writes = Future.value();
-  @override
-  Future<Set<String>> build() => ref.read(localCacheProvider).readFavoriteIds();
+  String? get _owner => ref.read(authProvider).value?.id;
+  Future<T> _serial<T>(Future<T> Function() operation) {
+    final result = _writes.then((_) => operation());
+    _writes = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return result;
+  }
 
-  Future<void> toggle(String medicineId) async {
-    return _enqueue((next) {
-      if (!next.add(medicineId)) next.remove(medicineId);
+  @override
+  Future<Set<String>> build() {
+    final owner = ref.watch(authProvider.select((auth) => auth.value?.id));
+    ref.listen(offlineProvider, (wasOffline, offline) {
+      if (wasOffline == true && !offline && owner != null) unawaited(refresh());
+    });
+    return _serial(() => _load(owner));
+  }
+
+  Future<Set<String>> _load(String? owner) async {
+    final cache = ref.read(localCacheProvider);
+    if (owner == null) return cache.readFavoriteIds();
+    final ledger = await cache.readFavoriteLedger();
+    final account = ledger.claim(owner);
+    await cache.writeFavoriteLedger(ledger);
+    await _sync(owner, ledger, account);
+    return {...account.ids};
+  }
+
+  Future<void> _sync(
+    String owner,
+    FavoriteLedger ledger,
+    FavoriteAccount account,
+  ) async {
+    final api = ref.read(apiClientProvider),
+        cache = ref.read(localCacheProvider);
+    try {
+      do {
+        if (!ref.mounted || _owner != owner) return;
+        final add = account.add.take(500).toSet(),
+            remove = account.remove.take(500).toSet();
+        final ids = await api.syncFavoriteIds(owner, add: add, remove: remove);
+        account.add.removeAll(add);
+        account.remove.removeAll(remove);
+        account.ids = {...ids, ...account.add}..removeAll(account.remove);
+        await cache.writeFavoriteLedger(ledger);
+      } while (account.add.isNotEmpty || account.remove.isNotEmpty);
+    } on ApiException {
+      // Keep the persisted delta until the next successful fetch or mutation.
+    }
+  }
+
+  Future<void> refresh() async {
+    final owner = _owner;
+    if (owner == null) return;
+    await _serial(() async {
+      final ids = await _load(owner);
+      if (ref.mounted && _owner == owner) state = AsyncData(ids);
     });
   }
+
+  Future<void> toggle(String medicineId) => _enqueue((next) {
+    if (!next.add(medicineId)) next.remove(medicineId);
+  });
 
   Future<void> _enqueue(
     void Function(Set<String>) change, {
     Future<void> Function()? prepare,
   }) {
-    final operation = _writes.then((_) async {
+    final owner = _owner, cache = ref.read(localCacheProvider);
+    return _serial(() async {
+      if (!ref.mounted || _owner != owner) return;
       await prepare?.call();
-      final next = {...await future};
+      if (owner == null) {
+        final next = {...await cache.readFavoriteIds()};
+        change(next);
+        await cache.writeFavoriteIds(next);
+        if (ref.mounted && _owner == null) state = AsyncData(next);
+        return;
+      }
+      final ledger = await cache.readFavoriteLedger(),
+          account = ledger.claim(owner);
+      final next = {...account.ids};
       change(next);
-      await ref.read(localCacheProvider).writeFavoriteIds(next);
-      if (ref.mounted) state = AsyncData(next);
+      account.change(next);
+      await cache.writeFavoriteLedger(ledger);
+      if (ref.mounted && _owner == owner) state = AsyncData({...next});
+      await _sync(owner, ledger, account);
+      if (ref.mounted && _owner == owner) state = AsyncData({...account.ids});
     });
-    _writes = operation.catchError((Object _) {});
-    return operation;
   }
+
+  Future<void> toggleSku(Medicine medicine) => _enqueue(
+    (next) {
+      if (!next.add(medicine.id)) next.remove(medicine.id);
+    },
+    prepare: () =>
+        ref.read(localCacheProvider).rememberFavoriteMetadata(medicine),
+  );
 
   Future<void> toggleFamily(Medicine medicine) async {
     await _enqueue(
@@ -586,11 +784,31 @@ class CartController extends AsyncNotifier<Cart> {
   }
 
   Future<Cart> _loadServer() async {
+    final owner = ref.read(authProvider).value?.id;
+    final generation = ref
+        .read(authProvider.notifier)
+        ._authenticationGeneration;
     try {
       final response = await _api.get<Map<String, dynamic>>('/cart/');
-      return Cart.fromJson(response.data!);
+      if (!_privateRequestIsCurrent(ref, owner, generation)) {
+        throw const ApiException('Request superseded');
+      }
+      final cart = Cart.fromJson(response.data!);
+      if (cart.branchId.isNotEmpty && _api.pricingBranchId != cart.branchId) {
+        _api.pricingBranchId = cart.branchId;
+        // Include first discovery: anonymous browsing may already have default
+        // branch quotes. Refresh public consumers without another Cart request.
+        scheduleMicrotask(() {
+          if (_privateRequestIsCurrent(ref, owner, generation) &&
+              _api.pricingBranchId == cart.branchId) {
+            ref.read(pricingRevisionProvider.notifier).refresh();
+          }
+        });
+      }
+      return cart;
     } on ApiException catch (error) {
-      if (error.statusCode == 401) {
+      if (error.statusCode == 401 &&
+          _privateRequestIsCurrent(ref, owner, generation)) {
         await ref.read(authProvider.notifier).sessionExpired();
       }
       rethrow;
@@ -598,10 +816,17 @@ class CartController extends AsyncNotifier<Cart> {
   }
 
   Future<Cart> _loadGuest() async {
+    final owner = ref.read(authProvider).value?.id;
+    final generation = ref
+        .read(authProvider.notifier)
+        ._authenticationGeneration;
     final cachedEntries = await _guestStore.loadCart();
     final entries = <GuestCartEntry>[];
     var networkFailed = false;
     for (final entry in cachedEntries) {
+      if (!_privateRequestIsCurrent(ref, owner, generation)) {
+        throw const ApiException('Request superseded');
+      }
       try {
         final response = await _api.get<Map<String, dynamic>>(
           '/medicines/${entry.medicine.id}/',
@@ -614,8 +839,14 @@ class CartController extends AsyncNotifier<Cart> {
         entries.add(entry);
       }
     }
+    if (!_privateRequestIsCurrent(ref, owner, generation)) {
+      throw const ApiException('Request superseded');
+    }
     if (entries.isNotEmpty) {
       await _guestStore.saveCart(entries);
+      if (!_privateRequestIsCurrent(ref, owner, generation)) {
+        throw const ApiException('Request superseded');
+      }
       if (networkFailed) {
         ref.read(offlineProvider.notifier).markOffline();
       } else {
@@ -629,10 +860,14 @@ class CartController extends AsyncNotifier<Cart> {
             medicine: entry.medicine,
             quantity: entry.quantity,
             availableQuantity: entry.medicine.availableQuantity,
-            unitPrice: entry.medicine.price,
-            lineTotal: minorUnitsToMoney(
-              moneyToMinorUnits(entry.medicine.price) * entry.quantity,
-            ),
+            unitPrice: entry.medicine.currentPrice,
+            pricing: entry.medicine.pricing,
+            lineTotal: entry.medicine.currentPrice == null
+                ? null
+                : minorUnitsToMoney(
+                    moneyToMinorUnits(entry.medicine.currentPrice) *
+                        entry.quantity,
+                  ),
           ),
         )
         .toList();
@@ -648,13 +883,23 @@ class CartController extends AsyncNotifier<Cart> {
   }
 
   Future<void> _synchronizeGuestCart() async {
+    final owner = ref.read(authProvider).value?.id;
+    final generation = ref
+        .read(authProvider.notifier)
+        ._authenticationGeneration;
     final entries = [...await _guestStore.loadCart()];
     while (entries.isNotEmpty) {
+      if (!_privateRequestIsCurrent(ref, owner, generation)) {
+        throw const ApiException('Request superseded');
+      }
       final entry = entries.first;
       await _api.post(
         '/cart/items/',
         data: {'medicine_id': entry.medicine.id, 'quantity': entry.quantity},
       );
+      if (!_privateRequestIsCurrent(ref, owner, generation)) {
+        throw const ApiException('Request superseded');
+      }
       entries.removeAt(0);
       await _guestStore.saveCart(entries);
     }
@@ -662,7 +907,13 @@ class CartController extends AsyncNotifier<Cart> {
 
   Future<void> refresh() async {
     final user = ref.read(authProvider).value;
-    state = await AsyncValue.guard(user == null ? _loadGuest : _loadServer);
+    final generation = ref
+        .read(authProvider.notifier)
+        ._authenticationGeneration;
+    final next = await AsyncValue.guard(
+      user == null ? _loadGuest : _loadServer,
+    );
+    if (_privateRequestIsCurrent(ref, user?.id, generation)) state = next;
   }
 
   Future<void> add(
@@ -670,6 +921,12 @@ class CartController extends AsyncNotifier<Cart> {
     int quantity = 1,
     String? prescriptionId,
   }) async {
+    if (!medicine.canOrder) {
+      throw ApiException(DariStrings.t('وضعیت عرضه در دست بررسی فارمسست است.', 'Dispensing status is under pharmacist review.'));
+    }
+    if(medicine.prescriptionRequired && (prescriptionId == null || prescriptionId.isEmpty)) {
+      throw ApiException(DariStrings.t('برای این بسته نسخهٔ تأییدشده لازم است.', 'This pack requires an approved prescription.'));
+    }
     final user = ref.read(authProvider).value;
     if (user == null) {
       final entries = [...await _guestStore.loadCart()];
@@ -698,13 +955,24 @@ class CartController extends AsyncNotifier<Cart> {
     await refresh();
   }
 
-  Future<({int added, int alreadyPresent})> addPrescriptionBundle(
-    String prescriptionId,
-  ) async {
+  Future<({int added, int alreadyPresent})> addApprovedMedicines(
+    String prescriptionId, {
+    String? medicineId,
+  }) async {
+    final owner = ref.read(authProvider).value?.id;
+    final generation = ref
+        .read(authProvider.notifier)
+        ._authenticationGeneration;
+    final action = medicineId == null
+        ? 'add-authorized-to-cart'
+        : 'add-selected-to-cart';
     final response = await _api.post<Map<String, dynamic>>(
-      '/prescriptions/$prescriptionId/add-authorized-to-cart/',
-      data: const {},
+      '/prescriptions/$prescriptionId/$action/',
+      data: {'medicine_id': ?medicineId},
     );
+    if (!_privateRequestIsCurrent(ref, owner, generation)) {
+      throw const ApiException('Request superseded');
+    }
     final data = response.data!;
     state = AsyncData(Cart.fromJson(data['cart'] as Map<String, dynamic>));
     return (
@@ -765,6 +1033,11 @@ class GuestAccountPromptController extends AsyncNotifier<bool> {
   }
 }
 
+bool _privateRequestIsCurrent(Ref ref, String? owner, int generation) =>
+    ref.mounted &&
+    ref.read(authProvider.notifier)._authenticationGeneration == generation &&
+    ref.read(authProvider).value?.id == owner;
+
 final addressesProvider = StreamProvider<List<Address>>((ref) async* {
   final user = await ref.watch(authProvider.future);
   if (user == null) {
@@ -772,7 +1045,9 @@ final addressesProvider = StreamProvider<List<Address>>((ref) async* {
     return;
   }
   final cache = ref.read(localCacheProvider);
+  final generation = ref.read(authProvider.notifier)._authenticationGeneration;
   final cached = await cache.readAddresses(user.id);
+  if (!_privateRequestIsCurrent(ref, user.id, generation)) return;
   if (cached.isNotEmpty) yield cached;
   try {
     final fresh = <Address>[];
@@ -784,6 +1059,7 @@ final addressesProvider = StreamProvider<List<Address>>((ref) async* {
             '/addresses/',
             query: page == 1 ? null : {'page': page},
           );
+      if (!_privateRequestIsCurrent(ref, user.id, generation)) return;
       fresh.addAll(
         (response.data!['results'] as List<dynamic>).map(
           (item) => Address.fromJson(item as Map<String, dynamic>),
@@ -792,18 +1068,30 @@ final addressesProvider = StreamProvider<List<Address>>((ref) async* {
       if (response.data!['next'] == null) break;
       page++;
     }
+    if (!_privateRequestIsCurrent(ref, user.id, generation)) return;
     await cache.writeAddresses(user.id, fresh);
+    if (!_privateRequestIsCurrent(ref, user.id, generation)) {
+      await cache.clearPrivateCache(user.id);
+      return;
+    }
     final selectedId = await cache.readSelectedAddressId(user.id);
+    if (!_privateRequestIsCurrent(ref, user.id, generation)) return;
     final selectedStillExists = fresh.any((item) => item.id == selectedId);
     final defaultAddress = fresh.where((item) => item.isDefault).firstOrNull;
     if (!selectedStillExists && defaultAddress != null) {
       await cache.writeSelectedAddressId(user.id, defaultAddress.id);
     }
+    if (!_privateRequestIsCurrent(ref, user.id, generation)) {
+      await cache.clearPrivateCache(user.id);
+      return;
+    }
     ref.read(offlineProvider.notifier).markOnline();
     yield fresh;
   } on ApiException catch (error) {
+    if (!_privateRequestIsCurrent(ref, user.id, generation)) return;
     if (error.statusCode == 401) {
       await ref.read(authProvider.notifier).sessionExpired();
+      return;
     }
     ref.read(offlineProvider.notifier).markOffline();
     if (cached.isEmpty) rethrow;
@@ -817,15 +1105,21 @@ final selectedAddressIdProvider = FutureProvider<String?>((ref) async {
 });
 
 final ordersProvider = FutureProvider<List<Order>>((ref) async {
+  final owner = ref.read(authProvider).value?.id;
+  final generation = ref.read(authProvider.notifier)._authenticationGeneration;
   try {
     final response = await ref
         .read(apiClientProvider)
         .get<Map<String, dynamic>>('/orders/');
+    if (!_privateRequestIsCurrent(ref, owner, generation)) {
+      throw const ApiException('Request superseded');
+    }
     return (response.data!['results'] as List<dynamic>)
         .map((item) => Order.fromJson(item as Map<String, dynamic>))
         .toList();
   } on ApiException catch (error) {
-    if (error.statusCode == 401) {
+    if (error.statusCode == 401 &&
+        _privateRequestIsCurrent(ref, owner, generation)) {
       await ref.read(authProvider.notifier).sessionExpired();
     }
     rethrow;
@@ -833,13 +1127,19 @@ final ordersProvider = FutureProvider<List<Order>>((ref) async {
 });
 
 final orderProvider = FutureProvider.family<Order, String>((ref, id) async {
+  final owner = ref.read(authProvider).value?.id;
+  final generation = ref.read(authProvider.notifier)._authenticationGeneration;
   try {
     final response = await ref
         .read(apiClientProvider)
         .get<Map<String, dynamic>>('/orders/$id/');
+    if (!_privateRequestIsCurrent(ref, owner, generation)) {
+      throw const ApiException('Request superseded');
+    }
     return Order.fromJson(response.data!);
   } on ApiException catch (error) {
-    if (error.statusCode == 401) {
+    if (error.statusCode == 401 &&
+        _privateRequestIsCurrent(ref, owner, generation)) {
       await ref.read(authProvider.notifier).sessionExpired();
     }
     rethrow;
@@ -847,15 +1147,21 @@ final orderProvider = FutureProvider.family<Order, String>((ref, id) async {
 });
 
 final prescriptionsProvider = FutureProvider<List<Prescription>>((ref) async {
+  final owner = ref.read(authProvider).value?.id;
+  final generation = ref.read(authProvider.notifier)._authenticationGeneration;
   try {
     final response = await ref
         .read(apiClientProvider)
         .get<Map<String, dynamic>>('/prescriptions/');
+    if (!_privateRequestIsCurrent(ref, owner, generation)) {
+      throw const ApiException('Request superseded');
+    }
     return (response.data!['results'] as List<dynamic>)
         .map((item) => Prescription.fromJson(item as Map<String, dynamic>))
         .toList();
   } on ApiException catch (error) {
-    if (error.statusCode == 401) {
+    if (error.statusCode == 401 &&
+        _privateRequestIsCurrent(ref, owner, generation)) {
       await ref.read(authProvider.notifier).sessionExpired();
     }
     rethrow;
@@ -867,15 +1173,20 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((
 ) async {
   final user = await ref.watch(authProvider.future);
   if (user == null) return const [];
+  final generation = ref.read(authProvider.notifier)._authenticationGeneration;
   try {
     final response = await ref
         .read(apiClientProvider)
         .get<Map<String, dynamic>>('/notifications/');
+    if (!_privateRequestIsCurrent(ref, user.id, generation)) {
+      throw const ApiException('Request superseded');
+    }
     return (response.data!['results'] as List<dynamic>? ?? [])
         .map((item) => AppNotification.fromJson(item as Map<String, dynamic>))
         .toList();
   } on ApiException catch (error) {
-    if (error.statusCode == 401) {
+    if (error.statusCode == 401 &&
+        _privateRequestIsCurrent(ref, user.id, generation)) {
       await ref.read(authProvider.notifier).sessionExpired();
     }
     rethrow;

@@ -35,6 +35,17 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "darmalton/share")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "pack") { result.notImplemented(); return@setMethodCallHandler }
+                val text = call.arguments as? String
+                if (text.isNullOrBlank()) { result.error("EMPTY", "No pack selected", null); return@setMethodCallHandler }
+                try {
+                    val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
+                    startActivity(Intent.createChooser(intent, null))
+                    result.success(null)
+                } catch (_: android.content.ActivityNotFoundException) { result.error("UNAVAILABLE", "Sharing unavailable", null) }
+            }
         EventChannel(engine.dartExecutor.binaryMessenger, "darmalton/push_events")
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { PushState.sink = events }

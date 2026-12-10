@@ -4,8 +4,9 @@ import '../../presentation/v2/tokens.dart';
 import '../../presentation/v2/motion.dart';
 import '../../presentation/v2/money.dart';
 import '../cart/cart_components.dart' show CartColors;
-import 'order_confirmation_components.dart' show ConfirmationPanel;
-import 'order_tracking_components.dart';
+import 'order_confirmation_components.dart'
+    show ConfirmationPanel, OrderPackThumbnail;
+import 'order_tracking_components.dart' show trackingDate, trackingRole;
 import 'order_tracking_copy.dart';
 import 'order_tracking_state.dart';
 import 'order_history_copy.dart';
@@ -117,10 +118,7 @@ class HistoryCard extends StatelessWidget {
           Row(
             children: [
               for (final item in order.items.take(2)) ...[
-                if (item.medicineId != null)
-                  TrackingThumbnail(id: item.medicineId!)
-                else
-                  const SizedBox(width: 27, height: 30),
+                OrderPackThumbnail(snapshot: item.pack),
                 const SizedBox(width: 4),
               ],
               if (order.items.length > 2) ...[
@@ -139,7 +137,7 @@ class HistoryCard extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  copy.items(order.items.length),
+                  copy.productsAndPacks(order.items.length, order.packCount),
                   style: V2.text(11, color: V2.muted),
                 ),
               ),

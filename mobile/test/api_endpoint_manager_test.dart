@@ -79,6 +79,12 @@ void main() {
     expect(endpoint, 'https://api.example.test/api/v1');
     expect(discoveryCalled, isFalse);
     expect(manager.snapshot.method, ApiConnectionMethod.production);
+    manager.markRequestSuccess();
+    manager.markRequestFailure();
+    expect(manager.snapshot.healthy, isFalse);
+    manager.markRequestSuccess();
+    expect(manager.snapshot.healthy, isTrue);
+    expect(manager.snapshot.method, ApiConnectionMethod.production);
   });
 
   test('manual development override rejects public cleartext hosts', () async {

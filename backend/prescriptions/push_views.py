@@ -2,6 +2,7 @@ import hashlib
 import secrets
 
 from django.db import IntegrityError, transaction
+from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import response, serializers, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.views import APIView
@@ -26,6 +27,12 @@ def digest(value):
 
 
 class PushRegistrationView(APIView):
+    @extend_schema(
+        request=RegistrationSerializer,
+        responses=inline_serializer(
+            "PushRegistrationResult", {"registered": serializers.BooleanField()}
+        ),
+    )
     @transaction.atomic
     def post(self, request):
         serializer = RegistrationSerializer(data=request.data)
@@ -71,6 +78,7 @@ class PushRegistrationView(APIView):
             ) from None
         return response.Response({"registered": True})
 
+    @extend_schema(request=UnregistrationSerializer, responses={204: None})
     @transaction.atomic
     def delete(self, request):
         serializer = UnregistrationSerializer(data=request.data)
@@ -91,5 +99,6 @@ class PushRegistrationView(APIView):
 
 
 class PushUnregistrationView(PushRegistrationView):
+    @extend_schema(request=UnregistrationSerializer, responses={204: None})
     def post(self, request):
         return self.delete(request)

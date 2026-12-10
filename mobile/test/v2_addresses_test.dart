@@ -252,8 +252,11 @@ void main() {
             find.descendant(of: back, matching: find.byType(Icon)),
           );
           expect(icon.icon, Icons.arrow_back_rounded);
-          expect(icon.textDirection, TextDirection.ltr);
-          expect(tester.getCenter(back).dx, lessThan(width / 2));
+          expect(icon.icon!.matchTextDirection, isTrue);
+          expect(
+            tester.getCenter(back).dx,
+            language == 'en' ? lessThan(width / 2) : greaterThan(width / 2),
+          );
           expect(find.text(copy.back), findsNothing);
           expect(tester.takeException(), isNull);
           await tester.tap(back);
@@ -368,8 +371,11 @@ void main() {
         find.descendant(of: back, matching: find.byType(Icon)),
       );
       expect(icon.icon, Icons.arrow_back_rounded);
-      expect(icon.textDirection, TextDirection.ltr);
-      expect(tester.getCenter(back).dx, lessThan(200));
+      expect(icon.icon!.matchTextDirection, isTrue);
+      expect(
+        tester.getCenter(back).dx,
+        language == 'en' ? lessThan(200) : greaterThan(200),
+      );
       await tester.tap(back);
       await tester.pumpAndSettle();
       expect(await result, isNull);

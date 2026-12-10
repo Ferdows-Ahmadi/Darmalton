@@ -1,0 +1,502 @@
+{
+  "workbook_sha256": "e28537e8445e4294e86e687c0670852b193d2d3281be04694ae2ad055f16cc18",
+  "sources": {
+    "Bisleri": "https://samipharmapk.com/wp-content/uploads/2024/08/Bisleri.pdf",
+    "Tres Orix Forte": "https://highnoon-labs.com/hi_products/tres-orix-forte/",
+    "Nexum": "https://getzpharma.com/wp-content/uploads/2016/07/Nexum-Caps-Leaflet-Pakistan.pdf",
+    "Nexum IV": "https://getzpharma.com/product/nexum-iv/",
+    "Claritek": "https://getzpharma.com/wp-content/uploads/2021/08/Claritek-Insert.pdf",
+    "Amclav": "https://getzpharma.com/product/amclav/",
+    "Amclav-Plus": "https://getzpharma.com/product/amclav/",
+    "Amclav-DS": "https://getzpharma.com/product/amclav/",
+    "Leflox": "https://getzpharma.com/product/leflox/"
+  },
+  "records": {
+    "MED-0001": {
+      "imported_brand": "Panadol",
+      "imported_generic": "Paracetamol",
+      "maker": "GSK",
+      "form": "Tablet",
+      "name": "Panadol",
+      "ingredient": "Paracetamol",
+      "identity_note": ""
+    },
+    "MED-0002": {
+      "imported_brand": "Multivitamin Multiminral & Calciam",
+      "imported_generic": "TotleVit",
+      "maker": "TOTAL pharma",
+      "form": "Tablet",
+      "name": "TotleVit",
+      "ingredient": "Multivitamin Multiminral & Calciam",
+      "identity_note": ""
+    },
+    "MED-0003": {
+      "imported_brand": "Calciam,magnesium & vitamin D3,Zinc",
+      "imported_generic": "Osteo One",
+      "maker": "TOTAL pharma",
+      "form": "Tablet",
+      "name": "Osteo One",
+      "ingredient": "Calciam,magnesium & vitamin D3,Zinc",
+      "identity_note": ""
+    },
+    "MED-0004": {
+      "imported_brand": "Lycopene,L-Arginie Glutahione, L-Carnitiny, Co-Q 10 , Methycobalamin & Selenium with Micronumtrints",
+      "imported_generic": "Oligo care",
+      "maker": "MEYER pharma",
+      "form": "Tablet",
+      "name": "Oligo Care",
+      "ingredient": "Lycopene,L-Arginie Glutahione, L-Carnitiny, Co-Q 10 , Methycobalamin & Selenium with Micronumtrints",
+      "identity_note": ""
+    },
+    "MED-0005": {
+      "imported_brand": "L-Arginie Glutahione, Folic acid Vit.B12, B6 Selenium with Micronumtrints",
+      "imported_generic": "Ova care",
+      "maker": "MEYER pharma",
+      "form": "Tablet",
+      "name": "Ova Care",
+      "ingredient": "L-Arginie Glutahione, Folic acid Vit.B12, B6 Selenium with Micronumtrints",
+      "identity_note": ""
+    },
+    "MED-0008": {
+      "imported_brand": "Amoxicilin + Clavulanic asid USP",
+      "imported_generic": "Agexi-Clav",
+      "maker": "AGP pharma",
+      "form": "Tablet",
+      "name": "Agexi-Clav",
+      "ingredient": "Amoxicilin + Clavulanic asid USP",
+      "identity_note": ""
+    },
+    "MED-0009": {
+      "imported_brand": "Amoxicilin + Clavulanic asid USP",
+      "imported_generic": "Agexi-Clav",
+      "maker": "AGP pharma",
+      "form": "Tablet",
+      "name": "Agexi-Clav",
+      "ingredient": "Amoxicilin + Clavulanic asid USP",
+      "identity_note": ""
+    },
+    "MED-0010": {
+      "imported_brand": "Ciprofloxacin",
+      "imported_generic": "Mercip",
+      "maker": "Martin Dow",
+      "form": "Tablet",
+      "name": "Mercip",
+      "ingredient": "Ciprofloxacin",
+      "identity_note": ""
+    },
+    "MED-0011": {
+      "imported_brand": "Ciprofloxacin",
+      "imported_generic": "Mercip",
+      "maker": "Martin Dow",
+      "form": "Tablet",
+      "name": "Mercip",
+      "ingredient": "Ciprofloxacin",
+      "identity_note": ""
+    },
+    "MED-0012": {
+      "imported_brand": "Ciprofloxacin",
+      "imported_generic": "Mercip",
+      "maker": "Martin Dow",
+      "form": "Tablet",
+      "name": "Mercip",
+      "ingredient": "Ciprofloxacin",
+      "identity_note": ""
+    },
+    "MED-0013": {
+      "imported_brand": "Iron (|||) Hydroxide Polymaltose Complex",
+      "imported_generic": "Rubifer",
+      "maker": "AGP pharma",
+      "form": "Syrup",
+      "name": "Rubifer",
+      "ingredient": "Iron (|||) Hydroxide Polymaltose Complex",
+      "identity_note": ""
+    },
+    "MED-0014": {
+      "imported_brand": "Moxifloxacin",
+      "imported_generic": "Moxiget",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Moxiget",
+      "ingredient": "Moxifloxacin",
+      "identity_note": ""
+    },
+    "MED-0015": {
+      "imported_brand": "Azithromycin",
+      "imported_generic": "Agipcin",
+      "maker": "AGP pharma",
+      "form": "Tablet",
+      "name": "Agipcin",
+      "ingredient": "Azithromycin",
+      "identity_note": ""
+    },
+    "MED-0016": {
+      "imported_brand": "Azithromycin",
+      "imported_generic": "Agipcin",
+      "maker": "AGP pharma",
+      "form": "Capsule",
+      "name": "Agipcin",
+      "ingredient": "Azithromycin",
+      "identity_note": ""
+    },
+    "MED-0017": {
+      "imported_brand": "Azithromycin",
+      "imported_generic": "Agipcin",
+      "maker": "AGP pharma",
+      "form": "Suspension",
+      "name": "Agipcin",
+      "ingredient": "Azithromycin",
+      "identity_note": ""
+    },
+    "MED-0018": {
+      "imported_brand": "Levofloxacin",
+      "imported_generic": "Leflox",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Leflox",
+      "ingredient": "Levofloxacin",
+      "identity_note": ""
+    },
+    "MED-0019": {
+      "imported_brand": "Levofloxacin",
+      "imported_generic": "Leflox",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Leflox",
+      "ingredient": "Levofloxacin",
+      "identity_note": ""
+    },
+    "MED-0020": {
+      "imported_brand": "Levofloxacin",
+      "imported_generic": "Leflox",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Leflox",
+      "ingredient": "Levofloxacin",
+      "identity_note": ""
+    },
+    "MED-0021": {
+      "imported_brand": "potassim Magnesium Citrate with Vitamin B6 Oral Solution",
+      "imported_generic": "Mageston B6",
+      "maker": "MEYER pharma",
+      "form": "Syrup",
+      "name": "Mageston B6",
+      "ingredient": "potassim Magnesium Citrate with Vitamin B6 Oral Solution",
+      "identity_note": ""
+    },
+    "MED-0022": {
+      "imported_brand": "Co-amoxiclave",
+      "imported_generic": "Amclav-Plus",
+      "maker": "Getz pharma",
+      "form": "Suspension",
+      "name": "Amclav-Plus",
+      "ingredient": "Co-amoxiclave",
+      "identity_note": ""
+    },
+    "MED-0023": {
+      "imported_brand": "Co-amoxiclave",
+      "imported_generic": "Amclav-DS",
+      "maker": "Getz pharma",
+      "form": "Suspension",
+      "name": "Amclav-DS",
+      "ingredient": "Co-amoxiclave",
+      "identity_note": ""
+    },
+    "MED-0024": {
+      "imported_brand": "Co-amoxiclave",
+      "imported_generic": "Amclav",
+      "maker": "Getz pharma",
+      "form": "Suspension",
+      "name": "Amclav",
+      "ingredient": "Amoxicillin and clavulanate",
+      "identity_note": ""
+    },
+    "MED-0025": {
+      "imported_brand": "Co-amoxiclave",
+      "imported_generic": "Amclav",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Amclav",
+      "ingredient": "Amoxicillin and clavulanate",
+      "identity_note": ""
+    },
+    "MED-0026": {
+      "imported_brand": "Co-amoxiclave",
+      "imported_generic": "Amclav",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Amclav",
+      "ingredient": "Amoxicillin and clavulanate",
+      "identity_note": ""
+    },
+    "MED-0027": {
+      "imported_brand": "Co-amoxiclave",
+      "imported_generic": "Amclav",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Amclav",
+      "ingredient": "Amoxicillin and clavulanate",
+      "identity_note": ""
+    },
+    "MED-0028": {
+      "imported_brand": "Co-amoxiclave",
+      "imported_generic": "Amclav",
+      "maker": "Getz pharma",
+      "form": "Drops",
+      "name": "Amclav",
+      "ingredient": "Amoxicillin and clavulanate",
+      "identity_note": ""
+    },
+    "MED-0029": {
+      "imported_brand": "Metronidazole",
+      "imported_generic": "Flagyl",
+      "maker": "Hoechst pharma",
+      "form": "Tablet",
+      "name": "Flagyl",
+      "ingredient": "Metronidazole",
+      "identity_note": ""
+    },
+    "MED-0030": {
+      "imported_brand": "Metronidazole",
+      "imported_generic": "Flagyl",
+      "maker": "Hoechst pharma",
+      "form": "Tablet",
+      "name": "Flagyl",
+      "ingredient": "Metronidazole",
+      "identity_note": ""
+    },
+    "MED-0031": {
+      "imported_brand": "Metronidazole",
+      "imported_generic": "Flagyl",
+      "maker": "Hoechst pharma",
+      "form": "infusion",
+      "name": "Flagyl",
+      "ingredient": "Metronidazole",
+      "identity_note": ""
+    },
+    "MED-0032": {
+      "imported_brand": "Metronidazole",
+      "imported_generic": "Flagyl",
+      "maker": "Hoechst pharma",
+      "form": "suspension",
+      "name": "Flagyl",
+      "ingredient": "Metronidazole",
+      "identity_note": ""
+    },
+    "MED-0033": {
+      "imported_brand": "cranberry extract with Benefits of Ginger extract",
+      "imported_generic": "Cran max",
+      "maker": "Hilton pharma",
+      "form": "Syrup",
+      "name": "Cran Max",
+      "ingredient": "cranberry extract with Benefits of Ginger extract",
+      "identity_note": ""
+    },
+    "MED-0034": {
+      "imported_brand": "cranberry extract with Benefits of Ginger extract",
+      "imported_generic": "Cran max",
+      "maker": "Hilton pharma",
+      "form": "Powder",
+      "name": "Cran Max",
+      "ingredient": "cranberry extract with Benefits of Ginger extract",
+      "identity_note": ""
+    },
+    "MED-0035": {
+      "imported_brand": "Esomeprazole",
+      "imported_generic": "Nexum",
+      "maker": "Getz pharma",
+      "form": "Capsule",
+      "name": "Nexum",
+      "ingredient": "Esomeprazole",
+      "identity_note": "oral"
+    },
+    "MED-0036": {
+      "imported_brand": "Esomeprazole",
+      "imported_generic": "Nexum",
+      "maker": "Getz pharma",
+      "form": "Capsule",
+      "name": "Nexum",
+      "ingredient": "Esomeprazole",
+      "identity_note": "oral"
+    },
+    "MED-0037": {
+      "imported_brand": "Esomeprazole",
+      "imported_generic": "Nexum",
+      "maker": "Getz pharma",
+      "form": "Injection",
+      "name": "Nexum IV",
+      "ingredient": "Esomeprazole",
+      "identity_note": "parenteral"
+    },
+    "MED-0038": {
+      "imported_brand": "Esomeprazole",
+      "imported_generic": "Nexum",
+      "maker": "Getz pharma",
+      "form": "Injection",
+      "name": "Nexum IV",
+      "ingredient": "Esomeprazole",
+      "identity_note": "parenteral"
+    },
+    "MED-0039": {
+      "imported_brand": "Clarithromicin",
+      "imported_generic": "Claritek",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Claritek",
+      "ingredient": "Clarithromycin",
+      "identity_note": ""
+    },
+    "MED-0040": {
+      "imported_brand": "Clarithromicin",
+      "imported_generic": "Claritek",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Claritek",
+      "ingredient": "Clarithromycin",
+      "identity_note": ""
+    },
+    "MED-0041": {
+      "imported_brand": "Clarithromicin",
+      "imported_generic": "Claritek",
+      "maker": "Getz pharma",
+      "form": "suspension",
+      "name": "Claritek",
+      "ingredient": "Clarithromycin",
+      "identity_note": ""
+    },
+    "MED-0042": {
+      "imported_brand": "Clarithromicin",
+      "imported_generic": "Claritek",
+      "maker": "Getz pharma",
+      "form": "suspension",
+      "name": "Claritek",
+      "ingredient": "Clarithromycin",
+      "identity_note": ""
+    },
+    "MED-0043": {
+      "imported_brand": "Clarithromicin",
+      "imported_generic": "Claritek",
+      "maker": "Getz pharma",
+      "form": "suspension",
+      "name": "Claritek",
+      "ingredient": "Clarithromycin",
+      "identity_note": ""
+    },
+    "MED-0044": {
+      "imported_brand": "lysine monohydrochloride ,calciumgluconoglucoheptonate, Dimethyl-amino-ethanol(Pyro) glutamate,Phasphoric acid ,Sorbitol",
+      "imported_generic": "Toni-5",
+      "maker": "AGP pharma",
+      "form": "Syrup",
+      "name": "Toni-5",
+      "ingredient": "lysine monohydrochloride ,calciumgluconoglucoheptonate, Dimethyl-amino-ethanol(Pyro) glutamate,Phasphoric acid ,Sorbitol",
+      "identity_note": ""
+    },
+    "MED-0045": {
+      "imported_brand": "Ginkgo biloba Ext,Ginseng Ext,Guarana Ext,Vitamin A, Vitamin B1,Vitamin B6,VitaminB12, Vitamin D ,Zinc Sulphate",
+      "imported_generic": "Nero one plus",
+      "maker": "TOTAL pharma",
+      "form": "Syrup",
+      "name": "Nero One Plus",
+      "ingredient": "Ginkgo biloba Ext,Ginseng Ext,Guarana Ext,Vitamin A, Vitamin B1,Vitamin B6,VitaminB12, Vitamin D ,Zinc Sulphate",
+      "identity_note": ""
+    },
+    "MED-0046": {
+      "imported_brand": "Iron (|||) Hydroxide Polymaltose Complex + folic acid",
+      "imported_generic": "Bislari",
+      "maker": "SAMI pharma",
+      "form": "Chewable tablet",
+      "name": "Bisleri",
+      "ingredient": "Iron (III) hydroxide polymaltose complex and folic acid",
+      "identity_note": "iron-folate"
+    },
+    "MED-0047": {
+      "imported_brand": "Iron (|||) Hydroxide Polymaltose Complex + folic acid",
+      "imported_generic": "Bislari",
+      "maker": "SAMI pharma",
+      "form": "Capsule",
+      "name": "Bisleri",
+      "ingredient": "Iron (III) hydroxide polymaltose complex and folic acid",
+      "identity_note": "iron-folate"
+    },
+    "MED-0048": {
+      "imported_brand": "Iron (|||) Hydroxide Polymaltose Complex",
+      "imported_generic": "Bislari",
+      "maker": "SAMI pharma",
+      "form": "Syrup",
+      "name": "Bisleri",
+      "ingredient": "Iron (III) hydroxide polymaltose complex",
+      "identity_note": "iron-only"
+    },
+    "MED-0049": {
+      "imported_brand": "Cyproheptadine oretate ,Crineteni Hydrochloride, Lysin Hydrochloride,Vitamin B6,Vitamin B12,Vitamin B1",
+      "imported_generic": "Tres-Orex forte",
+      "maker": "Highnoon pharma",
+      "form": "Syrup",
+      "name": "Tres Orix Forte",
+      "ingredient": "Cyproheptadine orotate, carnitine hydrochloride, lysine hydrochloride, vitamins B1, B6 and B12",
+      "identity_note": ""
+    },
+    "MED-0052": {
+      "imported_brand": "Ceftriaxone",
+      "imported_generic": "Oxidil",
+      "maker": "SAMI pharma",
+      "form": "Injection",
+      "name": "Oxidil",
+      "ingredient": "Ceftriaxone",
+      "identity_note": ""
+    },
+    "MED-0056": {
+      "imported_brand": "Omparazole",
+      "imported_generic": "Risek",
+      "maker": "Getz pharma",
+      "form": "Powder",
+      "name": "Risek",
+      "ingredient": "Omeprazole",
+      "identity_note": ""
+    },
+    "MED-0057": {
+      "imported_brand": "Omparazole",
+      "imported_generic": "Risek",
+      "maker": "Getz pharma",
+      "form": "Powder",
+      "name": "Risek",
+      "ingredient": "Omeprazole",
+      "identity_note": ""
+    },
+    "MED-0058": {
+      "imported_brand": "Amlodipin",
+      "imported_generic": "Amlo",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Amlo",
+      "ingredient": "Amlodipine",
+      "identity_note": ""
+    },
+    "MED-0059": {
+      "imported_brand": "Amlodipin",
+      "imported_generic": "Amlo",
+      "maker": "Getz pharma",
+      "form": "Tablet",
+      "name": "Amlo",
+      "ingredient": "Amlodipine",
+      "identity_note": ""
+    },
+    "MED-0060": {
+      "imported_brand": "Multiglycerophasphate with Vitamin B Complex Elixir",
+      "imported_generic": "Neurozin",
+      "maker": "Pinewood Health care",
+      "form": "Syrup",
+      "name": "Neurozin",
+      "ingredient": "Multiglycerophasphate with Vitamin B Complex Elixir",
+      "identity_note": ""
+    },
+    "MED-0061": {
+      "imported_brand": "Ibuprofen",
+      "imported_generic": "Pedifen",
+      "maker": "ATABAYpharma",
+      "form": "Syrup",
+      "name": "Pedifen",
+      "ingredient": "Ibuprofen",
+      "identity_note": ""
+    }
+  }
+}

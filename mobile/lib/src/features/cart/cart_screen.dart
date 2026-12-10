@@ -1,3 +1,4 @@
+import '../../presentation/v2/tokens.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +10,9 @@ import '../../core/strings.dart';
 import '../../core/widgets.dart'
     show MainScaffold, CustomerDestination, AsyncMessage;
 import '../../presentation/v2/motion.dart';
-import '../../presentation/v2/top_bar.dart';
+import '../../presentation/v2/workflow_header.dart';
 import 'cart_components.dart';
+import 'cart_feedback.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -20,12 +22,7 @@ class CartScreen extends ConsumerWidget {
     // Keep the scroll view alive through refreshes, quantities and removals.
     final phase = ref.watch(
       cartProvider.select(
-        (value) => (
-          value.hasValue,
-          value.isLoading,
-          value.hasError,
-          value.error?.toString(),
-        ),
+        (value) => (value.hasValue, value.isLoading, value.hasError),
       ),
     );
     return MainScaffold(
@@ -34,17 +31,18 @@ class CartScreen extends ConsumerWidget {
       hasUsableContent: phase.$1,
       onOfflineRetry: ref.read(cartProvider.notifier).refresh,
       child: Scaffold(
-        appBar: const V2CustomerTopBar(homeSearchProgress: 1),
+        backgroundColor: V2.surface,
+        appBar: phase.$1
+            ? null
+            : WorkflowHeader(DariStrings.t('سبد خرید', 'Your cart')),
         body: phase.$1
-            ? const _CartBody()
+            ? const SafeArea(bottom: false, child: _CartBody())
             : phase.$3
             ? AsyncMessage(
-                message:
-                    phase.$4 ??
-                    DariStrings.t(
-                      'سبد بارگیری نشد.',
-                      'Could not load your cart.',
-                    ),
+                message: DariStrings.t(
+                  'سبد بارگیری نشد.',
+                  'Could not load your cart.',
+                ),
                 onRetry: ref.read(cartProvider.notifier).refresh,
               )
             : const Center(child: CircularProgressIndicator()),
@@ -134,15 +132,14 @@ class _CartBodyState extends ConsumerState<_CartBody> {
       if (error != null) throw error;
     } catch (error) {
       if (mounted) {
+        final fallback = DariStrings.t(
+          'تغییر سبد انجام نشد. دوباره کوشش کنید.',
+          'Could not update your cart. Please try again.',
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              error is ApiException
-                  ? error.message
-                  : DariStrings.t(
-                      'تغییر سبد انجام نشد. دوباره کوشش کنید.',
-                      'Could not update your cart. Please try again.',
-                    ),
+              error is ApiException ? cartFailure(error, fallback) : fallback,
             ),
           ),
         );
@@ -217,12 +214,19 @@ class _CartBodyState extends ConsumerState<_CartBody> {
 
   @override
   Widget build(BuildContext context) => settledEmpty
-      ? CartEmptyState(onDiscover: () => context.go('/catalogue'))
+      ? Column(
+          children: [
+            WorkflowHeader(DariStrings.t('سبد خرید', 'Your cart')),
+            Expanded(
+              child: CartEmptyState(onDiscover: () => context.go('/catalogue')),
+            ),
+          ],
+        )
       : CustomScrollView(
           key: const PageStorageKey('cart-scroll'),
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.fromLTRB(4, 3, 8, 9),
               sliver: SliverToBoxAdapter(
                 child: CartTitle(busy: busy, onClear: clear),
               ),
@@ -291,8 +295,13 @@ class _LiveCartLine extends ConsumerWidget {
           i?.lineTotal,
           i?.unitPrice,
           i?.availableQuantity,
+          i?.authorization?.status,
+          i?.authorization?.remaining,
+          i?.authorization?.limit,
           m?.id,
-          m?.imageUrl,
+          m?.retailImage,
+          m?.retailPackSummary,
+          m?.displayName,
           m?.brandName,
           m?.brandNameDari,
           m?.strength,
@@ -312,7 +321,11 @@ class _LiveCartLine extends ConsumerWidget {
       onDecrease: item.quantity <= 1
           ? null
           : () => onQuantity(item, item.quantity - 1),
-      onIncrease: item.quantity >= item.availableQuantity
+      onIncrease:
+          item.quantity >= item.availableQuantity ||
+              (item.authorization != null &&
+                  (!item.authorization!.approved ||
+                      item.authorization!.remaining <= 0))
           ? null
           : () => onQuantity(item, item.quantity + 1),
     );

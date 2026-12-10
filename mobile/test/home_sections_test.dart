@@ -1,6 +1,7 @@
 import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_sections.dart';
+import 'package:darmalton_pharmacy/src/features/catalog/home_category_presentation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,6 +14,39 @@ Medicine product(String id, String category, String image) =>
     });
 
 void main() {
+  test(
+    'concise aliases keep real catalogue classifications distinguishable',
+    () {
+      Category category(String slug) =>
+          Category(id: 'id-$slug', name: 'Raw $slug', nameDari: '', slug: slug);
+      final slugs = [
+        'antibacterial',
+        'antibiotic',
+        'iron-supplement',
+        'iron-supplements',
+        'herbal-and-nutracatical-dietary-suppelments',
+        'nutrition-and-dietary-supplements',
+        'netritional-and-mineral-suppelment-tonics',
+      ];
+      DariStrings.configure('en');
+      addTearDown(() => DariStrings.configure('fa'));
+      expect(slugs.map((s) => homeCategoryLabel(category(s))), [
+        'Antibacterial',
+        'Antibiotics',
+        'Iron supplement',
+        'Iron supplements',
+        'Herbal supplements',
+        'Nutritional supplements',
+        'Nutritional and mineral tonics',
+      ]);
+      DariStrings.configure('fa');
+      final labels = slugs.map((s) => homeCategoryLabel(category(s))).toList();
+      expect(labels.toSet().length, slugs.length);
+      expect(labels[4], 'مکمل‌های گیاهی');
+      expect(labels[5], 'مکمل‌های تغذیه‌ای');
+      expect(homeCategoryLabel(category('unknown')), 'Raw unknown');
+    },
+  );
   test('Home discovery uses backend categories and genuine image paths', () {
     final rows = [
       product('dietary', 'dietary-supplement', 'https://api.test/photo.webp'),
@@ -32,9 +66,9 @@ void main() {
     expect(homeCategoryProducts(rows, homeIronCategories), isEmpty);
   });
 
-  test('Home image eligibility follows the approved priced SKU', () {
+  test('Home image eligibility follows only the exact displayed SKU', () {
     final family = Medicine.fromJson({
-      'id': 'family',
+      'id': '625',
       'brand_name': 'Amoxicillin + clavulanate',
       'family_code': 'family-05e68a3a90659efb',
       'image_url': '/625mg.webp',
@@ -53,7 +87,9 @@ void main() {
         },
       ],
     });
-    expect(homeHasCataloguePhoto(family), isFalse);
+    expect(homeHasCataloguePhoto(family), isTrue);
+    final fallback = Medicine.fromJson({...family.toJson(), 'id': '375'});
+    expect(homeHasCataloguePhoto(fallback), isFalse);
   });
 
   for (final direction in TextDirection.values) {
@@ -100,6 +136,13 @@ void main() {
           final cta = tester.getRect(
             find.text(DariStrings.t('مشاهده همه', 'Explore')),
           );
+          final completeCopy = Rect.fromLTRB(
+            title.left,
+            title.top,
+            title.right,
+            cta.bottom + 11,
+          );
+          expect(completeCopy.center.dy, closeTo(banner.center.dy, 4));
           // Both the bounded text group and its action occupy locale start,
           // not merely glyphs aligned inside the opposite physical half.
           if (direction == TextDirection.ltr) {

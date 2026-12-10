@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,10 +19,77 @@ String safeReturnLocation(String? value) {
       value.startsWith('//') ||
       uri.path == '/login' ||
       uri.path == '/register' ||
-      uri.path == '/splash') {
+      uri.path == '/splash' ||
+      uri.path == '/welcome' ||
+      uri.fragment.isNotEmpty ||
+      !RegExp(
+        r'^/(catalogue|collections/[A-Za-z0-9-]+|categories|favorites|cart|checkout|prescription|profile|search|notifications(?:/[A-Za-z0-9-]+)?|orders(?:/[A-Za-z0-9-]+(?:/confirmation)?)?|addresses(?:/new|/[A-Za-z0-9-]+/edit)?|medicines/[A-Za-z0-9-]+|settings(?:/(profile|security|about|terms|privacy|help|contact))?)$',
+      ).hasMatch(uri.path)) {
     return '/catalogue';
   }
   return value;
+}
+
+/// Pop contextual authentication layers before using the standalone fallback.
+/// This retains a mounted Checkout/address picker and its unsaved context.
+void completeAuthentication(BuildContext context, String? returnTo) {
+  final router = GoRouter.of(context);
+  final destination = safeReturnLocation(returnTo);
+  bool isAuth(String path) =>
+      {'/login', '/register', '/welcome'}.contains(path);
+  if (!isAuth(router.state.uri.path)) return;
+  while (router.canPop() && isAuth(router.state.uri.path)) {
+    router.pop();
+  }
+  if (router.state.uri.toString() != destination) router.go(destination);
+}
+
+void cancelAuthentication(BuildContext context) {
+  unawaited(
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(authProvider.notifier).cancelAuthentication(),
+  );
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/catalogue');
+  }
+}
+
+/// Guest browsing exits stacked Auth modes while retaining the browsing route.
+void continueAsGuest(BuildContext context) {
+  final router = GoRouter.of(context);
+  unawaited(
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(authProvider.notifier).cancelAuthentication(),
+  );
+  bool isAuth() =>
+      {'/login', '/register', '/welcome'}.contains(router.state.uri.path);
+  while (router.canPop() && isAuth()) {
+    router.pop();
+  }
+  if (isAuth()) router.go('/catalogue');
+}
+
+/// System Back must supersede an unfinished request just like the visible icon.
+class AuthenticationBackScope extends ConsumerWidget {
+  const AuthenticationBackScope({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PopScope(
+    canPop: context.canPop(),
+    onPopInvokedWithResult: (didPop, _) {
+      unawaited(ref.read(authProvider.notifier).cancelAuthentication());
+      if (!didPop) context.go('/catalogue');
+    },
+    child: child,
+  );
 }
 
 String authenticationLocation(String mode, String destination) {
@@ -102,14 +170,15 @@ class _AuthenticationRequired extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: () =>
-                      context.go(authenticationLocation('login', destination)),
+                  onPressed: () => context.push(
+                    authenticationLocation('login', destination),
+                  ),
                   icon: const Icon(Icons.login_rounded),
                   label: const Text('ورود'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  onPressed: () => context.go(
+                  onPressed: () => context.push(
                     authenticationLocation('register', destination),
                   ),
                   icon: const Icon(Icons.person_add_alt_1_rounded),

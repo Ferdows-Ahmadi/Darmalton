@@ -49,7 +49,7 @@ void main() {
       expect(homeCategoryLabel(translated), 'نام دری');
       expect(homeCategoryLabel(unknown), unknown.name);
       DariStrings.configure('en');
-      expect(homeCategoryLabel(known), known.name);
+      expect(homeCategoryLabel(known), 'Antibiotics');
     },
   );
 
@@ -58,12 +58,12 @@ void main() {
       '/catalogue',
       '/categories',
       '/prescription',
-      '/cart',
-      '/favorites',
+      '/orders',
+      '/profile',
     ]);
     expect(
       CustomerDestination.forPath('/orders/one'),
-      CustomerDestination.account,
+      CustomerDestination.orders,
     );
     expect(
       CustomerDestination.forPath('/notifications'),

@@ -172,8 +172,10 @@ class _V2HeroCarouselState extends State<V2HeroCarousel>
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final height =
-          math.max(146.0, box.maxWidth / 2.5) + math.max(0.0, scale - 1) * 100;
+      final height = widget.campaigns.any((c) => c.$1.homeDiscovery)
+          ? _discoveryHeight(context, box.maxWidth, widget.campaigns)
+          : math.max(146.0, box.maxWidth / 2.5) +
+                math.max(0.0, scale - 1) * 100;
       return SizedBox(
         height: height,
         child: Material(
@@ -398,6 +400,10 @@ class _HomeHeroSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
+      if (data.homeDiscovery) {
+        return _DiscoveryHeroContent(data: data, onTap: onTap);
+      }
+
       final compact = box.maxWidth < 325;
       return Stack(
         children: [
@@ -522,6 +528,181 @@ class _HomeHeroSlide extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+// Measure the bounded live copy rather than shrinking text or relying on a
+// device-specific height. All slides share the largest required stage.
+double _discoveryHeight(
+  BuildContext context,
+  double width,
+  List<(V2CampaignData, VoidCallback?)> campaigns,
+) {
+  final copyWidth = width * .53 - 16;
+  double measure(String text, TextStyle style, double available, int? lines) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: lines,
+      ellipsis: lines == null ? null : '…',
+    )..layout(maxWidth: available);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  var height = math.max(140.0, width / 2.8);
+  for (final (data, action) in campaigns.where((c) => c.$1.homeDiscovery)) {
+    final title = measure(
+      data.title,
+      V2.text(18.5, weight: FontWeight.w700, color: V2.ink, height: 1.1),
+      copyWidth,
+      3,
+    );
+    final subtitle = measure(
+      data.subtitle,
+      V2.text(11.5, color: V2.action, height: 1.2),
+      copyWidth,
+      2,
+    );
+    final cta = action == null
+        ? 0.0
+        : math.max(
+            44.0,
+            measure(
+                  data.cta,
+                  V2.text(11.5, weight: FontWeight.w700, height: 1.2),
+                  copyWidth - 46,
+                  null,
+                ) +
+                8,
+          );
+    height = math.max(height, title + subtitle + cta + 29);
+  }
+  return height;
+}
+
+/// Directional photographic composition; carousel lifecycle/timing stays owned
+/// by V2HeroCarousel. Only these text-free backgrounds may be mirrored.
+class _DiscoveryHeroContent extends StatelessWidget {
+  const _DiscoveryHeroContent({required this.data, required this.onTap});
+  final V2CampaignData data;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final rtl = Directionality.of(context) == TextDirection.rtl;
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: Transform.flip(
+                flipX: rtl,
+                child: Image.asset(
+                  data.artwork,
+                  fit: BoxFit.cover,
+                  cacheWidth: 1200,
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.centerStart,
+                  end: AlignmentDirectional.centerEnd,
+                  colors: [
+                    const Color(0xFFE4FBF3).withValues(alpha: .36),
+                    Colors.transparent,
+                  ],
+                  stops: const [0, .68],
+                ),
+              ),
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SizedBox(
+              width: box.maxWidth * .53,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(13, 8, 3, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      data.title,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: V2.text(
+                        18.5,
+                        weight: FontWeight.w700,
+                        color: V2.ink,
+                        height: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      data.subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: V2.text(11.5, color: V2.action, height: 1.2),
+                    ),
+                    const SizedBox(height: 6),
+                    if (onTap != null)
+                      Material(
+                        color: V2.action,
+                        borderRadius: BorderRadius.circular(24),
+                        child: InkWell(
+                          onTap: onTap,
+                          borderRadius: BorderRadius.circular(24),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 4,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      data.cta,
+                                      style: V2.text(
+                                        11.5,
+                                        weight: FontWeight.w700,
+                                        color: Colors.white,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.arrow_forward,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

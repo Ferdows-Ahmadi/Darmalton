@@ -1,14 +1,18 @@
+import 'package:darmalton_pharmacy/src/presentation/v2/navigation.dart';
+import 'package:darmalton_pharmacy/src/features/cart/cart_feedback.dart';
 import 'dart:async';
+import 'package:darmalton_pharmacy/src/presentation/v2/dosage_form_art.dart';
 import 'package:darmalton_pharmacy/src/core/api_client.dart';
 import 'package:darmalton_pharmacy/src/core/app_settings.dart';
 import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:darmalton_pharmacy/src/core/providers.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/core/widgets.dart'
-    show MainScaffold, CustomerDestination;
+    show MainScaffold, CustomerDestination, MedicineImage;
 import 'package:darmalton_pharmacy/src/features/cart/cart_components.dart';
 import 'package:darmalton_pharmacy/src/features/cart/cart_screen.dart';
-import 'package:darmalton_pharmacy/src/presentation/v2/navigation.dart';
+import 'package:darmalton_pharmacy/src/features/checkout/checkout_components.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/top_bar.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -118,7 +122,7 @@ Widget harness(
             ? const CartScreen()
             : MainScaffold(
                 destination: rootDestination,
-                child: const SizedBox.shrink(),
+                child: const Scaffold(appBar: V2CustomerTopBar()),
               ),
       ),
       GoRoute(
@@ -155,6 +159,84 @@ Widget harness(
 }
 
 void main() {
+  testWidgets(
+    'cart and checkout use the exact retail pack and image fallback',
+    (tester) async {
+      DariStrings.configure('en');
+      addTearDown(() => DariStrings.configure('fa'));
+      final row = CartItem.fromJson({
+        'id': 'cart-1',
+        'quantity': 1,
+        'unit_price': '60.00',
+        'line_total': '60.00',
+        'medicine': {
+          ...item('one').medicine.toJson(),
+          'pack_size': '100 TABLET in 1 BOTTLE',
+          'image_url': '/media/source-document.png',
+          'retail': {
+            'name': {'en': 'Reviewed product'},
+            'strength': {'en': '5 mg'},
+            'pack': {'en': '100 tablets'},
+            'image_url': null,
+          },
+        },
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                CartLineCard(item: row),
+                CheckoutItem(item: row),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.text('5 mg · 100 tablets'), findsNWidgets(2));
+      expect(find.textContaining('BOTTLE'), findsNothing);
+      expect(find.byType(PackFormIllustration), findsNWidgets(2));
+      for (final tile in tester.widgetList<MedicineImage>(
+        find.byType(MedicineImage),
+      )) {
+        expect(tile.medicine.id, row.medicine.id);
+        expect(tile.medicine.retailImage, isEmpty);
+      }
+    },
+  );
+
+  test(
+    'quantity errors distinguish stock from an approved prescription limit',
+    () {
+      DariStrings.configure('en');
+      addTearDown(() => DariStrings.configure('fa'));
+      const fallback = 'Could not update cart';
+      expect(
+        cartFailure(
+          const ApiException(
+            'Please correct the highlighted fields.',
+            fields: {
+              'quantity': ['Only 2 units are available.'],
+            },
+            statusCode: 400,
+          ),
+          fallback,
+        ),
+        'Only 2 units are available. Reduce the quantity.',
+      );
+      expect(
+        cartFailure(
+          const ApiException(
+            'Only 3 units are authorized by this prescription.',
+            statusCode: 400,
+          ),
+          fallback,
+        ),
+        'This prescription allows up to 3 units. Reduce the quantity.',
+      );
+    },
+  );
+
   setUp(() => DariStrings.configure('en'));
   tearDown(() => DariStrings.configure('fa'));
   test(
@@ -206,34 +288,25 @@ void main() {
           expect(
             find.text(
               language == 'en'
-                  ? '60.5\u00a0AFN each'
-                  : 'هر عدد ۶۰٫۵\u00a0افغانی',
+                  ? '60.50\u00a0AFN each'
+                  : 'هر عدد ۶۰٫۵۰\u00a0افغانی',
             ),
             findsOneWidget,
           );
           expect(find.textContaining('999'), findsNothing);
-          final profile = tester.getCenter(
-            find.byKey(const Key('account-menu-button')),
+          final back = tester.getCenter(find.byKey(const Key('cart-back')));
+          final clear = tester.getCenter(
+            find.byKey(const ValueKey('cart-clear-all')),
           );
-          final logo = tester.getCenter(find.byKey(const Key('home-wordmark')));
-          final search = tester.getCenter(
-            find.byKey(const Key('collapsed-home-search')),
-          );
-          expect(profile.dx, lessThan(logo.dx));
-          expect(search.dx, greaterThan(logo.dx));
           expect(
-            tester.widget<V2Navigation>(find.byType(V2Navigation)).cartCount,
-            3,
+            back.dx,
+            language == 'en' ? lessThan(clear.dx) : greaterThan(clear.dx),
           );
+          expect(find.byKey(const Key('nav-cart')), findsNothing);
+          expect(find.byKey(const Key('nav-orders')), findsOneWidget);
           expect(
             find.text(language == 'en' ? 'Your cart (3)' : 'سبد خرید شما (۳)'),
             findsOneWidget,
-          );
-          expect(
-            tester
-                .widget<V2Navigation>(find.byType(V2Navigation))
-                .animateCartBadge,
-            isTrue,
           );
           final rxLabel = find.text(
             language == 'en' ? 'Prescription required' : 'نیاز به نسخه',
@@ -263,7 +336,10 @@ void main() {
             find.text(language == 'en' ? 'Items (3)' : 'محصولات (۳)'),
             findsOneWidget,
           );
-          expect(find.text('—'), findsOneWidget);
+          expect(
+            find.text(language == 'en' ? 'At checkout' : 'در مرحلهٔ پرداخت'),
+            findsOneWidget,
+          );
           expect(find.textContaining('discount'), findsNothing);
           expect(tester.takeException(), isNull);
         },
@@ -295,7 +371,7 @@ void main() {
         isTrue,
       );
       expect(find.text('121\u00a0AFN'), findsOneWidget);
-      expect(find.text('181.5\u00a0AFN'), findsNWidgets(2));
+      expect(find.text('181.50\u00a0AFN'), findsNWidgets(2));
       expect(
         tester.widget<V2Navigation>(find.byType(V2Navigation)).cartCount,
         2,
@@ -316,8 +392,22 @@ void main() {
             harness(cart, language: language, rootDestination: destination),
           );
           await tester.pumpAndSettle();
-          int badgeCount() =>
-              tester.widget<V2Navigation>(find.byType(V2Navigation)).cartCount;
+          int badgeCount() {
+            final badge = tester.widget<Badge>(
+              find.descendant(
+                of: find.byKey(const Key('header-cart')),
+                matching: find.byType(Badge),
+              ),
+            );
+            final str = (badge.label! as Text).data!;
+            return int.parse(
+              str.replaceAllMapped(
+                RegExp('[۰-۹]'),
+                (m) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(m[0]!).toString(),
+              ),
+            );
+          }
+
           expect(badgeCount(), 2);
           await cart.updateQuantity(cart.rows.first, 3);
           await tester.pumpAndSettle();

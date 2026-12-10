@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +13,12 @@ import 'core/widgets.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/auth/splash_screen.dart';
+import 'features/auth/welcome_screen.dart';
 import 'features/addresses/addresses_screen.dart';
 import 'features/addresses/address_selector.dart';
 import 'features/addresses/address_edit_route.dart';
 import 'features/cart/cart_screen.dart';
+import 'features/catalog/curated_collection_screen.dart';
 import 'features/catalog/categories_screen.dart';
 import 'features/catalog/favorites_screen.dart';
 import 'features/catalog/catalogue_screen.dart';
@@ -42,26 +43,94 @@ import 'features/settings/settings_screen.dart';
 final routerProvider = Provider<GoRouter>(
   (ref) => GoRouter(
     initialLocation: '/splash',
+    restorationScopeId: 'customer-routes',
     observers: [homeCarouselRouteObserver, trackingRouteObserver],
     routes: [
+      StatefulShellRoute.indexedStack(
+        restorationScopeId: 'customer-tabs',
+        pageBuilder: (_, state, shell) => NoTransitionPage<void>(
+          key: state.pageKey,
+          restorationId: 'customer-shell',
+          child: shell,
+        ),
+        branches: [
+          StatefulShellBranch(
+            restorationScopeId: 'tab-0',
+            routes: [
+              GoRoute(
+                path: '/catalogue',
+                builder: (_, _) => const CatalogueScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            restorationScopeId: 'tab-1',
+            routes: [
+              GoRoute(
+                path: '/categories',
+                builder: (_, _) => const CategoriesScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            restorationScopeId: 'tab-2',
+            routes: [
+              GoRoute(
+                path: '/prescription',
+                builder: (_, state) => ProtectedRoute(
+                  destination: state.uri.toString(),
+                  child: PrescriptionScreen(
+                    requestedMedicineId:
+                        state.uri.queryParameters['medicineId'],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            restorationScopeId: 'tab-3',
+            routes: [
+              GoRoute(
+                path: '/orders',
+                builder: (_, _) => const ProtectedRoute(
+                  destination: '/orders',
+                  child: OrderHistoryScreen(),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            restorationScopeId: 'tab-4',
+            routes: [
+              GoRoute(
+                path: '/profile',
+                builder: (_, _) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(
+        path: '/welcome',
+        builder: (_, state) =>
+            WelcomeScreen(returnTo: state.uri.queryParameters['returnTo']),
+      ),
+      GoRoute(
         path: '/login',
-        builder: (_, state) => FallbackBackScope(
-          fallbackPath: '/catalogue',
+        builder: (_, state) => AuthenticationBackScope(
           child: LoginScreen(returnTo: state.uri.queryParameters['returnTo']),
         ),
       ),
       GoRoute(
         path: '/register',
-        builder: (_, state) => FallbackBackScope(
-          fallbackPath: '/catalogue',
+        builder: (_, state) => AuthenticationBackScope(
           child: RegisterScreen(
             returnTo: state.uri.queryParameters['returnTo'],
           ),
         ),
       ),
-      GoRoute(path: '/catalogue', builder: (_, _) => const CatalogueScreen()),
+
       GoRoute(
         path: '/health-articles/:slug',
         builder: (_, state) {
@@ -70,7 +139,12 @@ final routerProvider = Provider<GoRouter>(
           return HealthArticleScreen(article: article);
         },
       ),
-      GoRoute(path: '/categories', builder: (_, _) => const CategoriesScreen()),
+      GoRoute(
+        path: '/collections/:slug',
+        builder: (_, state) =>
+            CuratedCollectionScreen(slug: state.pathParameters['slug']!),
+      ),
+
       GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
       GoRoute(
         path: '/addresses',
@@ -102,7 +176,10 @@ final routerProvider = Provider<GoRouter>(
         // MainScaffold owns system Back and its root fallback. A second
         // PopScope here would also handle a vetoed pop and skip Categories.
         builder: (_, state) => SearchResultsScreen(
+          initialOffers: state.uri.queryParameters['offers'] == 'true',
           initialCategory: state.uri.queryParameters['category'] ?? '',
+          initialShopperCategory:
+              state.uri.queryParameters['shopper_category'] ?? '',
           initialQuery: state.uri.queryParameters['query'] ?? '',
           initialManufacturer: state.uri.queryParameters['manufacturer'] ?? '',
           initialPrescriptionRequired:
@@ -126,15 +203,7 @@ final routerProvider = Provider<GoRouter>(
           child: CheckoutScreen(),
         ),
       ),
-      GoRoute(
-        path: '/prescription',
-        builder: (_, state) => ProtectedRoute(
-          destination: state.uri.toString(),
-          child: PrescriptionScreen(
-            requestedMedicineId: state.uri.queryParameters['medicineId'],
-          ),
-        ),
-      ),
+
       GoRoute(
         path: '/notifications',
         builder: (_, _) => const NotificationsScreen(),
@@ -144,13 +213,7 @@ final routerProvider = Provider<GoRouter>(
         builder: (_, state) =>
             NotificationOpenScreen(id: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: '/orders',
-        builder: (_, _) => const ProtectedRoute(
-          destination: '/orders',
-          child: OrderHistoryScreen(),
-        ),
-      ),
+
       GoRoute(
         path: '/orders/:id/confirmation',
         redirect: (_, state) =>
@@ -173,7 +236,7 @@ final routerProvider = Provider<GoRouter>(
           child: OrderDetailScreen(id: state.pathParameters['id']!),
         ),
       ),
-      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(
         path: '/settings/profile',
@@ -224,11 +287,6 @@ final routerProvider = Provider<GoRouter>(
           child: SettingsInfoScreen(kind: SettingsInfoKind.contact),
         ),
       ),
-      if (kDebugMode)
-        GoRoute(
-          path: '/dev-diagnostics',
-          builder: (_, _) => const DevelopmentDiagnosticsScreen(),
-        ),
     ],
   ),
 );
@@ -244,6 +302,7 @@ class PharmacyApp extends ConsumerWidget {
     return MaterialApp.router(
       scaffoldMessengerKey: notificationMessengerKey,
       title: DariStrings.appName,
+      restorationScopeId: 'darmalton-customer',
       debugShowCheckedModeBanner: false,
       locale: settings.languageCode == 'en'
           ? const Locale('en')

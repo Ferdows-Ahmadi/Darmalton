@@ -32,6 +32,11 @@ class HistoryCopy {
   };
   String get active => t('سفارش‌های فعال', 'Active orders', 'روان فرمایشونه');
   String get past => t('سفارش‌های گذشته', 'Past orders', 'تېر فرمایشونه');
+  String productsAndPacks(int products, int packs) => t(
+    '${count(products)} محصول · ${count(packs)} بسته',
+    '${count(products)} ${products == 1 ? 'product' : 'products'} · ${count(packs)} ${packs == 1 ? 'pack' : 'packs'}',
+    '${count(products)} توکي · ${count(packs)} بستې',
+  );
   String items(int value) => t(
     '${count(value)} قلم',
     '${count(value)} ${value == 1 ? 'item' : 'items'}',

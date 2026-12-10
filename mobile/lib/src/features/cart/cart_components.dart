@@ -1,9 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/app_settings.dart';
+import '../../core/widgets.dart' show MedicineImage;
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
@@ -13,14 +12,14 @@ import '../../presentation/v2/tokens.dart';
 
 // Cart-only semantic surfaces; identical roles in every locale.
 abstract final class CartColors {
-  static const aqua = Color(0xFFE8F3F4);
-  static const information = Color(0xFFEEF6F7);
-  static const prescription = Color(0xFF87551F);
-  static const prescriptionSurface = Color(0xFFF9EAD9);
-  static const destructive = Color(0xFFA95050);
-  static const destructiveSurface = Color(0xFFF8EEEE);
-  static const totalSurface = Color(0xFFF0F7F7);
-  static const imageSurface = Color(0xFFF3F6F2);
+  static const aqua = Color(0xFFEAF0FF);
+  static const information = Color(0xFFEBF1FF);
+  static const prescription = Color(0xFF925E10);
+  static const prescriptionSurface = Color(0xFFFFF0D5);
+  static const destructive = Color(0xFFB32737);
+  static const destructiveSurface = Color(0xFFFFECED);
+  static const totalSurface = Color(0xFFF0F4FE);
+  static const imageSurface = Color(0xFFF7F9FF);
 }
 
 String cartCount(int value) => DariStrings.isEnglish
@@ -94,49 +93,63 @@ class CartTitle extends ConsumerWidget {
     final count = ref.watch(
       cartProvider.select((value) => value.value?.items.length ?? 0),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final packs = ref.watch(
+      cartProvider.select(
+        (v) => v.value?.items.fold<int>(0, (n, i) => n + i.quantity) ?? 0,
+      ),
+    );
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
+        IconButton(
+          key: const Key('cart-back'),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () {
+            final r = GoRouter.maybeOf(context);
+            if (r == null) {
+              Navigator.maybePop(context);
+            } else if (r.canPop()) {
+              r.pop();
+            } else {
+              r.go('/catalogue');
+            }
+          },
+          icon: const Icon(Icons.arrow_back_rounded, size: 22),
+        ),
+        const SizedBox(width: 2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
                 DariStrings.t(
                   'سبد خرید شما (${cartCount(count)})',
                   'Your cart ($count)',
                 ),
-                style: V2.text(20, weight: FontWeight.w700, color: V2.ink),
-                maxLines: 2,
-              ),
-            ),
-            ValueListenableBuilder<bool>(
-              valueListenable: busy,
-              builder: (_, working, _) => TextButton.icon(
-                key: const ValueKey('cart-clear-all'),
-                onPressed: working || count == 0 ? null : onClear,
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  foregroundColor: CartColors.destructive,
-                ),
-                icon: const Icon(Icons.delete_outline_rounded, size: 17),
-                label: Text(
-                  DariStrings.t('پاک کردن همه', 'Clear all'),
-                  style: V2.text(
-                    11,
-                    weight: FontWeight.w600,
-                    color: CartColors.destructive,
-                  ),
+                style: V2.text(
+                  20,
+                  color: V2.ink,
+                  weight: FontWeight.w700,
+                  height: 1.2,
                 ),
               ),
-            ),
-          ],
-        ),
-        Text(
-          DariStrings.t(
-            'پیش از نهایی‌سازی سفارش، محصولات خود را بررسی کنید.',
-            'Review your items before checkout.',
+              Text(
+                DariStrings.t(
+                  '${cartCount(count)} نوع محصول · ${cartCount(packs)} بسته',
+                  '$count ${count == 1 ? "product" : "products"} · $packs ${packs == 1 ? "pack" : "packs"}',
+                ),
+                style: V2.text(11, color: V2.muted, height: 1.25),
+              ),
+            ],
           ),
-          style: V2.text(12, color: V2.muted),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: busy,
+          builder: (_, working, _) => IconButton(
+            key: const ValueKey('cart-clear-all'),
+            tooltip: DariStrings.t('پاک کردن همه', 'Clear all'),
+            onPressed: working || count == 0 ? null : onClear,
+            icon: const Icon(Icons.delete_outline_rounded, size: 22),
+          ),
         ),
       ],
     );
@@ -164,23 +177,43 @@ class CartLineCard extends StatelessWidget {
     final form = DariStrings.isEnglish || medicine.dosageFormDari.isEmpty
         ? medicine.dosageForm
         : medicine.dosageFormDari;
-    final metadata = [
-      medicine.strength,
-      form,
-    ].where((s) => s.trim().isNotEmpty).map(cartMetadata).join(' · ');
+    final metadata =
+        medicine.retailPackSummary ??
+        [
+          medicine.strength,
+          form,
+        ].where((s) => s.trim().isNotEmpty).map(cartMetadata).join(' · ');
     return DecoratedBox(
       key: ValueKey('cart-row-${item.id}'),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: V2.line),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x11182C58),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _CartImage(medicine: medicine),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: SizedBox(
+                width: 70,
+                height: 76,
+                child: MedicineImage(
+                  medicine: medicine,
+                  compactFallback: true,
+                  padding: const EdgeInsets.all(3),
+                  backgroundColor: CartColors.imageSurface,
+                ),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -218,7 +251,8 @@ class CartLineCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (medicine.packSize.trim().isNotEmpty)
+                            if (medicine.retail == null &&
+                                medicine.packSize.trim().isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
@@ -275,28 +309,39 @@ class CartLineCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: CartColors.prescriptionSurface,
+                            color: item.authorization?.approved == true
+                                ? const Color(0xffe6f6ec)
+                                : CartColors.prescriptionSurface,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.description_outlined,
                                 size: 14,
-                                color: CartColors.prescription,
+                                color: item.authorization?.approved == true
+                                    ? V2.success
+                                    : CartColors.prescription,
                               ),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  DariStrings.t(
-                                    'نیاز به نسخه',
-                                    'Prescription required',
-                                  ),
+                                  item.authorization?.approved == true
+                                      ? DariStrings.t(
+                                          'نسخه تأیید شده',
+                                          'Prescription approved',
+                                        )
+                                      : DariStrings.t(
+                                          'نیاز به نسخه',
+                                          'Prescription required',
+                                        ),
                                   style: V2.text(
                                     10,
                                     weight: FontWeight.w600,
-                                    color: CartColors.prescription,
+                                    color: item.authorization?.approved == true
+                                        ? V2.success
+                                        : CartColors.prescription,
                                     height: 1.3,
                                   ),
                                 ),
@@ -305,6 +350,19 @@ class CartLineCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ),
+                  if (item.authorization case final authorization?)
+                    Text(
+                      authorization.approved
+                          ? DariStrings.t(
+                              'حد مجاز: ${cartCount(authorization.limit)} بسته؛ قابل افزودن: ${cartCount(authorization.remaining)}',
+                              'Authorized limit: ${authorization.limit} packs · ${authorization.remaining} more can be added',
+                            )
+                          : DariStrings.t(
+                              'برای این بسته نسخهٔ معتبر لازم است.',
+                              'A current prescription is needed for this pack.',
+                            ),
+                      style: V2.text(11, color: V2.muted),
                     ),
                   const SizedBox(height: 7),
                   LayoutBuilder(
@@ -338,14 +396,14 @@ class CartLineCard extends StatelessWidget {
                       }
                       return Row(
                         children: [
-                          stepper,
-                          const SizedBox(width: 8),
                           Expanded(
                             child: Align(
-                              alignment: AlignmentDirectional.centerEnd,
+                              alignment: AlignmentDirectional.centerStart,
                               child: price,
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          stepper,
                         ],
                       );
                     },
@@ -354,64 +412,6 @@ class CartLineCard extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CartImage extends ConsumerWidget {
-  const _CartImage({required this.medicine});
-  final Medicine medicine;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cache = ref.watch(
-      appSettingsProvider.select(
-        (value) => value.value?.cacheThumbnails ?? true,
-      ),
-    );
-    final url = medicine.imageUrl;
-    Widget fallback() => Center(
-      child: Text(
-        DariStrings.t('تصویر موجود نیست', 'Image unavailable'),
-        textAlign: TextAlign.center,
-        style: V2.text(9, color: V2.muted),
-      ),
-    );
-    final missing =
-        url.isEmpty || url.endsWith('/static/medicine-fallback.svg');
-    return Semantics(
-      image: true,
-      label: medicine.displayName,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(9),
-        child: SizedBox(
-          width: 76,
-          height: 88,
-          child: ColoredBox(
-            color: CartColors.imageSurface,
-            child: Padding(
-              padding: const EdgeInsets.all(3),
-              child: missing
-                  ? fallback()
-                  : cache
-                  ? CachedNetworkImage(
-                      imageUrl: url,
-                      fit: BoxFit.contain,
-                      memCacheWidth: 300,
-                      maxWidthDiskCache: 600,
-                      fadeInDuration: Duration.zero,
-                      placeholder: (_, _) => const SizedBox.shrink(),
-                      errorWidget: (_, _, _) => fallback(),
-                    )
-                  : Image.network(
-                      url,
-                      fit: BoxFit.contain,
-                      cacheWidth: 300,
-                      errorBuilder: (_, _, _) => fallback(),
-                    ),
-            ),
-          ),
         ),
       ),
     );
@@ -502,7 +502,7 @@ class _LinePrice extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.end,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       CartNumber(
         value: item.lineTotal == null || item.unitPrice == null
@@ -514,6 +514,14 @@ class _LinePrice extends StatelessWidget {
         style: V2.text(15, weight: FontWeight.w700, color: V2.ink),
         textAlign: TextAlign.end,
       ),
+      if (item.pricing?.isCurrentOffer == true)
+        Text(
+          DariStrings.t(
+            'تخفیف ${cartCount(item.pricing!.discountPercent)}٪',
+            '${item.pricing!.discountPercent}% off',
+          ),
+          style: V2.text(10, color: V2.success, weight: FontWeight.w600),
+        ),
       if (item.quantity > 1 && item.unitPrice != null)
         CartNumber(
           value: DariStrings.t(
@@ -543,6 +551,7 @@ class CartFooter extends ConsumerWidget {
                 (item) => item.lineTotal == null || item.unitPrice == null,
               ) ??
               true,
+          value.value?.reviewRequired ?? false,
         ),
       ),
     );
@@ -552,6 +561,17 @@ class CartFooter extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (summary.$5)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              DariStrings.t(
+                'قیمت‌ها تغییر کرده‌اند. مجموع تازه را پیش از تأیید بررسی کنید.',
+                'Prices changed. Review the updated total before confirming.',
+              ),
+              style: V2.text(12, color: V2.ink),
+            ),
+          ),
         if (summary.$3 || summary.$4)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -573,66 +593,11 @@ class CartFooter extends ConsumerWidget {
               ],
             ),
           ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: CartColors.information,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.local_shipping_outlined,
-                size: 27,
-                color: V2.action,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DariStrings.t(
-                        'هزینه ارسال هنگام پرداخت محاسبه می‌شود',
-                        'Delivery calculated at checkout',
-                      ),
-                      style: V2.text(
-                        12,
-                        weight: FontWeight.w600,
-                        color: V2.ink,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      DariStrings.t(
-                        'بر اساس موقعیت شما و مجموع سفارش',
-                        'Based on your location and order total.',
-                      ),
-                      style: V2.text(10.5, color: V2.muted, height: 1.4),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: V2.line),
-            borderRadius: BorderRadius.circular(12),
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                DariStrings.t('خلاصه سفارش', 'Order summary'),
-                style: V2.text(18, weight: FontWeight.w700, color: V2.ink),
-              ),
-              const SizedBox(height: 8),
               _SummaryLine(
                 label: DariStrings.t(
                   'محصولات (${cartCount(summary.$2)})',
@@ -640,22 +605,19 @@ class CartFooter extends ConsumerWidget {
                 ),
                 value: amount,
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 8),
               _SummaryLine(
                 label: DariStrings.t('هزینه ارسال', 'Delivery fee'),
-                value: '—',
+                value: DariStrings.t('در مرحلهٔ پرداخت', 'At checkout'),
               ),
-              const Divider(height: 22, color: V2.line),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: CartColors.totalSurface,
-                  borderRadius: BorderRadius.circular(6),
+              const Divider(height: 23, color: V2.line),
+              _SummaryLine(
+                label: DariStrings.t(
+                  'مجموع پیش از تحویل',
+                  'Total before delivery',
                 ),
-                child: _SummaryLine(
-                  label: DariStrings.t('مجموع', 'Total'),
-                  value: amount,
-                  strong: true,
-                ),
+                value: amount,
+                strong: true,
               ),
             ],
           ),
@@ -669,17 +631,16 @@ class CartFooter extends ConsumerWidget {
                 ? null
                 : () => context.push('/checkout'),
             label: DariStrings.t('ادامه به پرداخت', 'Proceed to checkout'),
-            radius: 18,
+            radius: 25,
             child: Container(
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: V2.action,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(25),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                textDirection: TextDirection.ltr,
                 children: [
                   Flexible(
                     child: Text(
@@ -695,7 +656,6 @@ class CartFooter extends ConsumerWidget {
                   const SizedBox(width: 12),
                   const Icon(
                     Icons.arrow_forward_rounded,
-                    textDirection: TextDirection.ltr,
                     color: Colors.white,
                     size: 22,
                   ),

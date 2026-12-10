@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'package:darmalton_pharmacy/src/core/api_client.dart';
-import 'package:darmalton_pharmacy/src/core/design_system.dart'
-    show GradientButton;
 import 'package:darmalton_pharmacy/src/core/app_settings.dart';
 import 'package:darmalton_pharmacy/src/core/google_identity_service.dart';
 import 'package:darmalton_pharmacy/src/core/local_cache.dart';
@@ -56,6 +54,13 @@ class Api extends ApiClient {
     bool skipAuthorization = false,
   }) async {
     gets.add(path);
+    if (path == '/orders/' || path == '/prescriptions/') {
+      expect(query, {'page_size': 1});
+      return Response<T>(
+        requestOptions: RequestOptions(path: path),
+        data: {'count': path == '/orders/' ? 12 : 5, 'results': []} as T,
+      );
+    }
     expect(path, '/notifications/');
     expect(query, {'unread': 'true'});
     return Response<T>(
@@ -226,7 +231,16 @@ Future<void> pump(WidgetTester t, Setup s) async {
 }
 
 Future<void> tapKey(WidgetTester t, String key) async {
-  await t.ensureVisible(find.byKey(Key(key)));
+  if (find.byKey(Key(key)).evaluate().isEmpty &&
+      find.byType(ListView).evaluate().isNotEmpty) {
+    await t.drag(find.byType(ListView).first, const Offset(0, -620));
+    await t.pumpAndSettle();
+  }
+  await Scrollable.ensureVisible(
+    t.element(find.byKey(Key(key))),
+    alignment: .4,
+  );
+  await t.pumpAndSettle();
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
 }
@@ -242,21 +256,27 @@ void main() {
   });
   for (final language in ['en', 'fa']) {
     testWidgets(
-      '$language nested geometry and single full unread count without destination fetches',
+      '$language account shows owner totals, one unread query and localized navigation',
       (t) async {
         final s = Setup(language: language);
         await pump(t, s);
         expect(find.text(language == 'en' ? '27' : '۲۷'), findsNWidgets(2));
-        expect(s.api.gets, ['/notifications/']);
+        expect(
+          s.api.gets,
+          unorderedEquals(['/notifications/', '/orders/', '/prescriptions/']),
+        );
+        expect(find.text(language == 'en' ? '12' : '۱۲'), findsOneWidget);
+        expect(find.text(language == 'en' ? '5' : '۵'), findsOneWidget);
+        expect(find.byKey(const Key('nav-account')), findsOneWidget);
         expect(find.byType(NavigationBar), findsNothing);
         expect(find.byType(BottomNavigationBar), findsNothing);
         expect(
           t.getCenter(find.byKey(const Key('account-back'))).dx,
-          lessThan(60),
+          language == 'en' ? lessThan(60) : greaterThan(330),
         );
         expect(
           t.getCenter(find.byKey(const Key('account-bell'))).dx,
-          greaterThan(330),
+          language == 'en' ? greaterThan(330) : lessThan(60),
         );
         final icon = t.widget<Icon>(
           find
@@ -267,11 +287,11 @@ void main() {
               .first,
         );
         expect(icon.icon, Icons.arrow_back_rounded);
-        expect(icon.textDirection, TextDirection.ltr);
+        expect(icon.icon!.matchTextDirection, isTrue);
         final chevron = t.widget<Icon>(
           find
               .descendant(
-                of: find.byKey(const Key('account-orders')),
+                of: find.byKey(const Key('account-addresses')),
                 matching: find.byType(Icon),
               )
               .last,
@@ -283,6 +303,8 @@ void main() {
               : Icons.chevron_left_rounded,
         );
         expect(chevron.textDirection, TextDirection.ltr);
+        await t.drag(find.byType(ListView).first, const Offset(0, -750));
+        await t.pumpAndSettle();
         expect(
           find.text('App version 1.7.3'),
           language == 'en' ? findsOneWidget : findsNothing,
@@ -308,7 +330,7 @@ void main() {
       expect(find.byKey(const Key('account-settings')), findsOneWidget);
       await t.tap(find.text('Sign in'));
       await t.pumpAndSettle();
-      expect(find.text('Sign in returns /profile'), findsOneWidget);
+      expect(find.text('Sign in returns /catalogue'), findsOneWidget);
     },
   );
   for (final (key, path) in [
@@ -361,6 +383,8 @@ void main() {
     expect(s.api.patches, [
       {'preferred_language': 'fa'},
     ]);
+    await t.drag(find.byType(ListView).first, const Offset(0, 700));
+    await t.pumpAndSettle();
     expect(find.text('حساب کاربری من'), findsOneWidget);
   });
   testWidgets('guest language is stored without authenticated writes', (
@@ -521,9 +545,7 @@ void main() {
     await assertion;
     expect(s.container.read(authProvider).value, isNull);
   });
-  testWidgets('real Login screen returns authenticated customer to Account', (
-    t,
-  ) async {
+  testWidgets('signing in from the guest Account panel opens Home', (t) async {
     final s = Setup(guest: true, realLogin: true);
     await pump(t, s);
     await t.tap(find.text('Sign in'));
@@ -533,12 +555,12 @@ void main() {
       'customer@example.test',
     );
     await t.enterText(find.byType(TextFormField).at(1), 'Password123');
-    await t.ensureVisible(find.byType(GradientButton));
+    await t.ensureVisible(find.byKey(const Key('auth-submit')));
     await t.pumpAndSettle();
-    await t.tap(find.byType(GradientButton));
+    await t.tap(find.byKey(const Key('auth-submit')));
     await t.pumpAndSettle();
-    expect(s.router.state.uri.path, '/profile');
-    expect(find.text('Ahmad Ahmadi'), findsOneWidget);
+    expect(s.router.state.uri.path, '/catalogue');
+    expect(find.text('Destination /catalogue'), findsOneWidget);
   });
   testWidgets(
     'API name length rule is inline and prevents invalid submission',

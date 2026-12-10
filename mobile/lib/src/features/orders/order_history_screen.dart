@@ -1,3 +1,5 @@
+import '../../core/customer_navigation.dart';
+import '../../presentation/v2/navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,8 +58,17 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
         if (!didPop) back();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: TrackingHeader(back: back),
+        backgroundColor: V2.surface,
+        bottomNavigationBar: V2Navigation(
+          destination: CustomerDestination.orders,
+          languageCode: Localizations.localeOf(context).languageCode,
+        ),
+        appBar: TrackingHeader(
+          back: back,
+          title: copy.title,
+          listRefreshLabel: copy.refresh,
+          onListRefresh: history.isLoading ? null : refresh,
+        ),
         body: SafeArea(
           top: false,
           child: Column(
@@ -67,30 +78,6 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            copy.title,
-                            style: V2.text(
-                              23,
-                              color: V2.ink,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: copy.refresh,
-                          onPressed: history.isLoading ? null : refresh,
-                          icon: const Icon(
-                            Icons.refresh_rounded,
-                            color: V2.action,
-                            size: 20,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(copy.subtitle, style: V2.text(12.5, color: V2.muted)),
                     if (items != null && items.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Container(

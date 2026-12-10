@@ -1,3 +1,4 @@
+import '../cart/cart_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,8 +6,11 @@ import '../../core/api_client.dart';
 import '../../core/auth_gate.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/pricing_session.dart';
+import '../../core/strings.dart';
 import '../../presentation/v2/tokens.dart';
-import '../addresses/address_components.dart' show AddressHeader;
+import '../../presentation/v2/money.dart';
+import '../../presentation/v2/workflow_header.dart';
 import '../addresses/address_selector.dart';
 import '../cart/cart_components.dart' show cartCount;
 import 'checkout_components.dart';
@@ -44,6 +48,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Future<void> _refresh() async {
     ref.invalidate(addressesProvider);
     ref.invalidate(checkoutRxProvider);
+    ref.invalidate(checkoutQuoteProvider);
     await ref.read(cartProvider.notifier).refresh();
   }
 
@@ -79,14 +84,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     CheckoutCartIssue.price => copy.price,
   };
 
-  Future<void> _confirmAndPlaceOrder() async {
+  Future<void> _confirmAndPlaceOrder(CheckoutQuote quote) async {
     if (_busy || _selected == null) return;
+    final displayed = ref.read(cartProvider).value;
+    if (displayed == null) return;
     final copy = CheckoutCopy.of(context);
+    final quotedTotal = formatV2Afn(quote.total, copy.language);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(copy.place),
-        content: Text(copy.confirmBody),
+        content: Text(
+          '${copy.confirmBody}\n\n${copy.currentTotal}: $quotedTotal',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -123,6 +133,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (current.hasError || !current.hasValue) {
         throw ApiException(copy.loadFailure);
       }
+      if (checkoutPricingChanged(displayed, current.requireValue)) {
+        throw ApiException(
+          DariStrings.t(
+            'قیمت‌ها تغییر کرده‌اند. مجموع تازه را بررسی و دوباره تأیید کنید.',
+            'Prices changed. Review the updated total and confirm again.',
+          ),
+          code: 'pricing_changed',
+        );
+      }
       final issue = checkoutCartIssue(current.requireValue);
       if (issue != null) throw ApiException(_issue(copy, issue));
       if (!await verifyCheckoutPrescriptions(api, current.requireValue)) {
@@ -130,13 +149,24 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
       final response = await api.post<Map<String, dynamic>>(
         '/orders/',
-        data: {'address_id': addressId},
+        data: {
+          'address_id': addressId,
+          'channel': 'mobile',
+          'checkout_version': quote.version,
+          'pricing_version': quote.pricingVersion,
+        },
       );
       final order = Order.fromJson(response.data!);
       ref.invalidate(ordersProvider);
       ref.invalidate(cartProvider);
       if (mounted) context.go('/orders/${order.id}/confirmation', extra: order);
     } on ApiException catch (error) {
+      final revised =
+          error.code == 'pricing_changed' || error.code == 'checkout_changed';
+      if (revised) {
+        ref.invalidate(checkoutQuoteProvider);
+        await ref.read(cartProvider.notifier).refresh();
+      }
       if (error.statusCode == 401) {
         await ref.read(authProvider.notifier).sessionExpired();
       }
@@ -144,9 +174,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         setState(
           () => _error = error.statusCode == 401
               ? copy.identity
-              : copy.language == 'en'
-              ? error.message
-              : copy.failure,
+              : revised
+              ? DariStrings.t(
+                  'قیمت‌ها تغییر کرده‌اند. مجموع تازه را بررسی و دوباره تأیید کنید.',
+                  'Prices changed. Review the updated total and confirm again.',
+                )
+              : cartFailure(error, copy.failure),
         );
       }
     } catch (_) {
@@ -159,6 +192,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final copy = CheckoutCopy.of(context);
+    ref.watch(pricingRefreshProvider);
     final auth = ref.watch(authProvider);
     final addresses = ref.watch(addressesProvider);
     final persisted = ref.watch(selectedAddressIdProvider);
@@ -184,7 +218,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ? ref.watch(checkoutRxProvider(value!))
         : const AsyncData(true);
     final issue = value == null ? null : checkoutCartIssue(value);
+    final quoteKey = (
+      address: selected?.id ?? '',
+      pricing: value?.pricingVersion ?? '',
+    );
+    final quote =
+        selected != null &&
+            auth.value != null &&
+            value != null &&
+            issue == null &&
+            !offline
+        ? ref.watch(checkoutQuoteProvider(quoteKey))
+        : null;
+    final acceptedQuote =
+        quote != null &&
+            !quote.hasError &&
+            !quote.isLoading &&
+            quote.value?.addressId == selected?.id
+        ? quote.value
+        : null;
     final ready =
+        acceptedQuote != null &&
         auth.value != null &&
         selected != null &&
         cart.hasValue &&
@@ -200,14 +254,95 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         !_busy;
     final border = const BorderSide(color: V2.line);
     Widget section(Widget child) => SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
       sliver: SliverToBoxAdapter(child: child),
     );
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: const AddressHeader(),
+        backgroundColor: V2.surface,
+        appBar: WorkflowHeader(
+          copy.title,
+          backKey: const Key('address-back'),
+          fallback: '/cart',
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_error != null)
+                CheckoutMessage(
+                  key: const Key('checkout-error'),
+                  message: _error!,
+                  error: true,
+                ),
+              FilledButton(
+                key: const Key('checkout-place'),
+                onPressed: ready
+                    ? () => _confirmAndPlaceOrder(acceptedQuote)
+                    : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: V2.action,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_busy)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                    if (_busy) const SizedBox(width: 10),
+                    Text(
+                      _busy ? copy.placing : copy.place,
+                      style: V2.text(
+                        16,
+                        color: ready || _busy ? Colors.white : V2.muted,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    if (acceptedQuote != null) ...[
+                      const SizedBox(width: 10),
+                      const SizedBox(
+                        height: 17,
+                        child: VerticalDivider(color: Colors.white60, width: 1),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          formatV2Afn(
+                            acceptedQuote.total,
+                            Localizations.localeOf(context).languageCode,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          style: V2.text(
+                            14,
+                            color: Colors.white,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 6),
+                    const Icon(Icons.arrow_forward_rounded, size: 19),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
         body: SafeArea(
           top: false,
           child: RefreshIndicator(
@@ -215,29 +350,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          copy.title,
-                          style: V2.text(
-                            26,
-                            color: V2.ink,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          copy.subtitle,
-                          style: V2.text(14, color: V2.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 6)),
                 section(
                   CheckoutAddress(
                     address: selected,
@@ -260,11 +373,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   ),
                 if (value != null) ...[
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     sliver: SliverToBoxAdapter(
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
                         decoration: BoxDecoration(
+                          color: Colors.white,
                           border: Border(
                             top: border,
                             left: border,
@@ -297,12 +411,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     sliver: SliverList.builder(
                       itemCount: value.items.length,
                       itemBuilder: (context, index) => Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
+                          color: Colors.white,
                           border: Border(left: border, right: border),
                         ),
                         child: Column(
@@ -316,11 +431,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
                     sliver: SliverToBoxAdapter(
                       child: Container(
                         height: 8,
                         decoration: BoxDecoration(
+                          color: Colors.white,
                           border: Border(
                             left: border,
                             right: border,
@@ -348,7 +464,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                 ],
                 section(const CheckoutPayment()),
-                if (value != null) section(CheckoutSummary(cart: value)),
+                if (value != null)
+                  section(CheckoutSummary(cart: value, quote: acceptedQuote)),
+                if (quote?.hasError == true)
+                  section(
+                    CheckoutMessage(
+                      message: copy.quoteFailure,
+                      action: CheckoutAction(
+                        label: copy.retry,
+                        onPressed: () =>
+                            ref.invalidate(checkoutQuoteProvider(quoteKey)),
+                      ),
+                    ),
+                  ),
                 if (issue != null)
                   section(
                     CheckoutMessage(
@@ -369,56 +497,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                     ),
                   ),
-                if (_error != null)
-                  section(
-                    CheckoutMessage(
-                      key: const Key('checkout-error'),
-                      message: _error!,
-                      error: true,
-                    ),
-                  ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 20),
-                  sliver: SliverToBoxAdapter(
-                    child: FilledButton(
-                      key: const Key('checkout-place'),
-                      onPressed: ready ? _confirmAndPlaceOrder : null,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: V2.action,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 52),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (_busy)
-                            const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            ),
-                          if (_busy) const SizedBox(width: 10),
-                          Text(
-                            _busy ? copy.placing : copy.place,
-                            style: V2.text(
-                              16,
-                              color: ready || _busy ? Colors.white : V2.muted,
-                              weight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          const Icon(Icons.arrow_forward_rounded, size: 22),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

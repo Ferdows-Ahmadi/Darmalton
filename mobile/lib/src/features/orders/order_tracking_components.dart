@@ -1,12 +1,11 @@
+import '../../presentation/v2/care_layout.dart';
 import 'dart:async';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models.dart';
-import '../../core/providers.dart';
-import '../../presentation/v2/top_bar.dart' show V2Wordmark;
+import '../../presentation/v2/workflow_header.dart';
 import '../../presentation/v2/tokens.dart';
 import '../../presentation/v2/motion.dart';
 import '../cart/cart_components.dart' show CartColors, cartCount;
@@ -15,74 +14,62 @@ import 'order_tracking_copy.dart';
 import 'order_tracking_state.dart';
 
 class TrackingHeader extends ConsumerWidget implements PreferredSizeWidget {
-  const TrackingHeader({required this.back, super.key});
+  const TrackingHeader({
+    required this.back,
+    this.number,
+    this.title,
+    this.onListRefresh,
+    this.listRefreshLabel,
+    this.refresh,
+    super.key,
+  });
   final VoidCallback back;
+  final String? number, title, listRefreshLabel;
+  final VoidCallback? onListRefresh;
+  final VoidCallback? refresh;
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => const Size.fromHeight(54);
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final copy = TrackingCopy.of(context);
-    final unread =
-        ref
-            .watch(notificationsProvider)
-            .value
-            ?.where((n) => !n.isRead)
-            .length ??
-        0;
-    return AppBar(
-      automaticallyImplyLeading: false,
-      titleSpacing: 0,
-      toolbarHeight: 56,
-      title: SizedBox(
-        height: 56,
-        child: Stack(
-          children: [
-            const Center(child: V2Wordmark()),
-            Positioned(
-              left: 8,
-              top: 4,
-              child: IconButton(
-                key: const Key('tracking-back'),
-                tooltip: copy.back,
-                onPressed: back,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  textDirection: TextDirection.ltr,
-                  size: 23,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 8,
-              top: 4,
-              child: IconButton(
-                tooltip: copy.notifications,
-                onPressed: () => context.push('/notifications'),
-                icon: Badge(
-                  isLabelVisible: unread > 0,
-                  label: Text('$unread'),
-                  child: const Icon(
-                    Icons.notifications_none_outlined,
-                    size: 24,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    final c = TrackingCopy.of(context);
+    return WorkflowHeader(
+      number ?? title ?? c.t('سفارش‌های من', 'My orders'),
+      backKey: const Key('tracking-back'),
+      onBack: back,
+      actions: [
+        if (number != null) TrackingCopyButton(number: number!),
+        if (number != null)
+          IconButton(
+            key: const Key('tracking-refresh'),
+            tooltip: c.refresh,
+            onPressed: refresh,
+            icon: const Icon(Icons.refresh_rounded, size: 21),
+          ),
+        if (title != null)
+          IconButton(
+            tooltip: listRefreshLabel ?? c.refresh,
+            onPressed: onListRefresh,
+            icon: const Icon(Icons.refresh_rounded, size: 20),
+          ),
+        if (number == null)
+          IconButton(
+            tooltip: c.notifications,
+            onPressed: () => context.push('/notifications'),
+            icon: const Icon(Icons.notifications_none_outlined),
+          ),
+      ],
     );
   }
 }
 
-class TrackingNumber extends StatefulWidget {
-  const TrackingNumber({required this.number, super.key});
+class TrackingCopyButton extends StatefulWidget {
+  const TrackingCopyButton({required this.number, super.key});
   final String number;
   @override
-  State<TrackingNumber> createState() => _TrackingNumberState();
+  State<TrackingCopyButton> createState() => _TrackingCopyButtonState();
 }
 
-class _TrackingNumberState extends State<TrackingNumber> {
+class _TrackingCopyButtonState extends State<TrackingCopyButton> {
   bool copied = false;
   Timer? timer;
   @override
@@ -93,50 +80,20 @@ class _TrackingNumberState extends State<TrackingNumber> {
 
   @override
   Widget build(BuildContext context) {
-    final copy = TrackingCopy.of(context);
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 4, 5),
-      decoration: BoxDecoration(
-        color: V2.surface,
-        border: Border.all(color: V2.line),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(copy.number, style: V2.text(11, color: V2.muted)),
-                Text(
-                  widget.number,
-                  key: const Key('tracking-order-number'),
-                  textDirection: TextDirection.ltr,
-                  style: V2.text(13, color: V2.ink, weight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            key: const Key('tracking-copy'),
-            tooltip: copied ? copy.copied : copy.copy,
-            icon: Icon(
-              copied ? Icons.check_rounded : Icons.copy_outlined,
-              size: 18,
-              color: copied ? V2.success : V2.muted,
-            ),
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: widget.number));
-              if (!mounted) return;
-              timer?.cancel();
-              setState(() => copied = true);
-              timer = Timer(const Duration(seconds: 2), () {
-                if (mounted) setState(() => copied = false);
-              });
-            },
-          ),
-        ],
-      ),
+    final c = TrackingCopy.of(context);
+    return IconButton(
+      key: const Key('tracking-copy'),
+      tooltip: copied ? c.copied : c.copy,
+      icon: Icon(copied ? Icons.check_rounded : Icons.copy_outlined, size: 19),
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: widget.number));
+        if (!mounted) return;
+        timer?.cancel();
+        setState(() => copied = true);
+        timer = Timer(const Duration(seconds: 2), () {
+          if (mounted) setState(() => copied = false);
+        });
+      },
     );
   }
 }
@@ -189,25 +146,15 @@ class TrackingStatusBanner extends StatelessWidget {
         key: ValueKey('tracking-status-$status'),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: role.surface,
-          borderRadius: BorderRadius.circular(10),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: status == 'DELIVERED'
-                    ? V2.success
-                    : role.ink.withValues(alpha: .09),
-              ),
-              child: Icon(
-                role.icon,
-                size: 22,
-                color: status == 'DELIVERED' ? Colors.white : role.ink,
-              ),
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: role.surface,
+              child: Icon(role.icon, color: role.ink),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -217,7 +164,7 @@ class TrackingStatusBanner extends StatelessWidget {
                   Text(
                     copy.label(status),
                     style: V2.text(
-                      14,
+                      17,
                       color: role.ink,
                       weight: FontWeight.w700,
                       height: 1.3,
@@ -245,122 +192,154 @@ class TrackingTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = TrackingCopy.of(context);
     final steps = trackingSteps(order);
-    return Column(
-      children: [
-        for (var i = 0; i < steps.length; i++)
-          _TimelineRow(step: steps[i], last: i == steps.length - 1, copy: copy),
-      ],
+    return DecoratedBox(
+      decoration: careSurface(),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              copy.t('مراحل سفارش', 'Order progress'),
+              style: V2.text(13, color: V2.ink, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(1);
+                final perRow = constraints.maxWidth / steps.length < 46 * scale
+                    ? 3
+                    : steps.length;
+                return Column(
+                  children: [
+                    for (var start = 0; start < steps.length; start += perRow)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 5),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (
+                              var i = start;
+                              i < start + perRow && i < steps.length;
+                              i++
+                            )
+                              Expanded(
+                                child: _StageMarker(
+                                  step: steps[i],
+                                  copy: copy,
+                                  first: i == start,
+                                  last:
+                                      i == steps.length - 1 ||
+                                      i == start + perRow - 1,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _TimelineRow extends StatelessWidget {
-  const _TimelineRow({
+class _StageMarker extends StatelessWidget {
+  const _StageMarker({
     required this.step,
-    required this.last,
     required this.copy,
+    required this.first,
+    required this.last,
   });
   final TrackingStep step;
-  final bool last;
   final TrackingCopy copy;
+  final bool first, last;
   @override
   Widget build(BuildContext context) {
     final role = trackingRole(step.state);
-    final current = step.current;
-    final positive = step.completed && step.state == 'DELIVERED';
-    final filled = step.completed;
-    final ink = current
-        ? role.ink
-        : filled
-        ? V2.ink
-        : V2.muted;
-    final dotColor = positive
-        ? V2.success
-        : filled
-        ? V2.action
-        : current
-        ? role.surface
-        : V2.surface;
-    final glyph = filled ? Icons.check_rounded : role.icon;
-    final subtitle = step.timestamp != null
+    final active = step.completed || step.current;
+    final label = copy.label(step.state);
+    final timing = step.timestamp != null
         ? trackingDate(step.timestamp!, copy.language)
-        : current
+        : step.current
         ? copy.current
-        : filled
+        : step.completed
         ? ''
         : copy.upcoming;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 38,
-            child: Column(
+    final hint = timing.isEmpty ? label : '$label · $timing';
+    return Tooltip(
+      message: hint,
+      child: Semantics(
+        label: hint,
+        excludeSemantics: true,
+        child: Column(
+          children: [
+            Row(
               children: [
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: first
+                        ? Colors.transparent
+                        : active
+                        ? V2.success
+                        : V2.line,
+                  ),
+                ),
                 AnimatedContainer(
                   duration: V2Motion.of(
                     context,
-                    const Duration(milliseconds: 220),
+                    const Duration(milliseconds: 180),
                   ),
-                  width: 34,
-                  height: 34,
+                  width: 25,
+                  height: 25,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: dotColor,
-                    border: current
-                        ? Border.all(color: role.ink.withValues(alpha: .2))
-                        : null,
+                    color: step.completed
+                        ? V2.success
+                        : step.current
+                        ? (step.state == 'CANCELLED' || step.state == 'REJECTED'
+                              ? CartColors.destructive
+                              : V2.action)
+                        : V2.surface,
                   ),
                   child: Icon(
-                    glyph,
-                    size: filled ? 19 : 21,
-                    color: filled
-                        ? Colors.white
-                        : current
-                        ? role.ink
-                        : V2.muted,
+                    step.completed ? Icons.check_rounded : role.icon,
+                    size: 15,
+                    color: active ? Colors.white : V2.muted,
                   ),
                 ),
-                if (!last)
-                  Expanded(
-                    child: Container(
-                      width: 1.5,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: filled ? V2.action.withValues(alpha: .6) : V2.line,
-                    ),
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: last
+                        ? Colors.transparent
+                        : step.completed
+                        ? V2.success
+                        : V2.line,
                   ),
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(top: 2, bottom: last ? 6 : 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    copy.label(step.state),
-                    style: V2.text(
-                      13,
-                      color: ink,
-                      weight: FontWeight.w600,
-                      height: 1.3,
-                    ),
-                  ),
-                  if (subtitle.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
-                      child: Text(
-                        subtitle,
-                        style: V2.text(11, color: V2.muted, height: 1.35),
-                      ),
-                    ),
-                ],
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 1),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: V2.text(
+                  10,
+                  color: active ? V2.ink : V2.body,
+                  height: 1.18,
+                  weight: active ? FontWeight.w700 : FontWeight.w400,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -420,21 +399,18 @@ class _TrackingItemsState extends State<TrackingItems> {
                         Row(
                           children: [
                             for (final item in order.items.take(2))
-                              if (item.medicineId != null)
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: 5,
-                                  ),
-                                  child: TrackingThumbnail(
-                                    id: item.medicineId!,
-                                  ),
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 5,
                                 ),
+                                child: OrderPackThumbnail(snapshot: item.pack),
+                              ),
                             Expanded(
                               child: Text(
                                 order.items
                                     .map(
                                       (i) =>
-                                          '${i.medicineName} ×${cartCount(i.quantity)}',
+                                          '${i.displayName} ×${cartCount(i.quantity)}',
                                     )
                                     .join(', '),
                                 maxLines: 2,
@@ -478,35 +454,6 @@ class _TrackingItemsState extends State<TrackingItems> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class TrackingThumbnail extends ConsumerWidget {
-  const TrackingThumbnail({required this.id, super.key});
-  final String id;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final medicine = ref.watch(medicineProvider(id)).value;
-    final image = medicine?.id == id ? medicine?.imageUrl : null;
-    return Container(
-      width: 27,
-      height: 30,
-      padding: const EdgeInsets.all(1),
-      decoration: BoxDecoration(
-        color: CartColors.imageSurface,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: image == null || image.isEmpty
-          ? const SizedBox.shrink()
-          : CachedNetworkImage(
-              imageUrl: image,
-              fit: BoxFit.contain,
-              memCacheWidth: 90,
-              memCacheHeight: 100,
-              placeholder: (_, _) => const SizedBox.shrink(),
-              errorWidget: (_, _, _) => const SizedBox.shrink(),
-            ),
     );
   }
 }
@@ -556,4 +503,30 @@ class TrackingFooter extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The order snapshot is the only delivery authority. This illustration has no
+/// geographic meaning and does not imply live tracking or an ETA.
+class DeliveryStageArt extends StatelessWidget {
+  const DeliveryStageArt({super.key});
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      height: (MediaQuery.sizeOf(context).width * .39).clamp(118.0, 177.0),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(17),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xffe1ecff), Color(0xfff3f6ff), Color(0xffd7e6ff)],
+        ),
+      ),
+      child: Image.asset(
+        'assets/redesign/fidelity-truck.webp',
+        fit: BoxFit.contain,
+        cacheWidth: 492,
+      ),
+    ),
+  );
 }

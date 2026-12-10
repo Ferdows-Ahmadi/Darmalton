@@ -48,6 +48,111 @@ ProviderContainer container(Pages pages, [MemoryCache? cache]) {
 }
 
 void main() {
+  Medicine photoProduct(String id, {String category = ''}) =>
+      Medicine.fromJson({
+        'id': id,
+        'brand_name': id,
+        'image_url': '/catalogue/$id.jpg',
+        'category': {'slug': category},
+      });
+
+  test(
+    'first Home page is available before any continuation is requested',
+    () async {
+      final calls = <int>[];
+      final continuation = Completer<HomePage>();
+      final c = container(
+        Pages((number) {
+          calls.add(number);
+          return number == 1
+              ? Future.value(
+                  HomePage(
+                    List.generate(12, (i) => photoProduct('product-$i')),
+                    39,
+                    2,
+                  ),
+                )
+              : continuation.future;
+        }),
+      );
+      final initial = c.read(homeFeedProvider.future);
+      await Future<void>.delayed(Duration.zero);
+      expect((await initial).items.length, 12);
+      expect(calls, [1]);
+      final more = c.read(homeFeedProvider.notifier).loadMore();
+      continuation.complete(
+        HomePage(
+          [
+            photoProduct('product-11'),
+            ...List.generate(12, (i) => photoProduct('product-${i + 12}')),
+          ],
+          39,
+          3,
+        ),
+      );
+      await more;
+      final state = c.read(homeFeedProvider).requireValue;
+      expect(state.items.length, 24);
+      expect(
+        state.items.map((m) => m.id).take(12),
+        List.generate(12, (i) => 'product-$i'),
+      );
+      expect(state.nextPage, 3);
+      await c.read(homeFeedProvider.future);
+      expect(calls, [1, 2]);
+    },
+  );
+
+  test('sparse photography does not add round trips to startup', () async {
+    final calls = <int>[];
+    final c = container(
+      Pages((number) async {
+        calls.add(number);
+        return HomePage([product('missing-$number')], 100, number + 1);
+      }),
+    );
+    final state = await c.read(homeFeedProvider.future);
+    expect(calls, [1]);
+    expect(state.items.map((m) => m.id), ['missing-1']);
+    expect(state.nextPage, 2);
+  });
+
+  test(
+    'preview continuation failure preserves real initial products for retry',
+    () async {
+      final calls = <int>[];
+      var failed = false;
+      final c = container(
+        Pages((number) async {
+          calls.add(number);
+          if (number == 2 && !failed) {
+            failed = true;
+            throw const ApiException('Unavailable', statusCode: 503);
+          }
+          return HomePage(
+            List.generate(
+              12,
+              (i) => photoProduct('product-${(number - 1) * 12 + i}'),
+            ),
+            39,
+            number + 1,
+          );
+        }),
+      );
+      final initial = await c.read(homeFeedProvider.future);
+      expect(initial.items.length, 12);
+      expect(initial.cached, isFalse);
+      expect(initial.moreFailed, isFalse);
+      await c.read(homeFeedProvider.notifier).loadMore();
+      expect(c.read(homeFeedProvider).requireValue.moreFailed, isTrue);
+      expect(initial.nextPage, 2);
+      await c.read(homeFeedProvider.notifier).loadMore();
+      expect(calls, [1, 2, 2]);
+      expect(c.read(homeFeedProvider).requireValue.items.length, 24);
+      expect(c.read(homeFeedProvider).requireValue.moreFailed, isFalse);
+    },
+  );
+
   test(
     'paging deduplicates SKUs, locks concurrent loads and stops at real end',
     () async {

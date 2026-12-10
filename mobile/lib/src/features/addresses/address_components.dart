@@ -7,66 +7,52 @@ import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../presentation/v2/motion.dart';
 import '../../presentation/v2/tokens.dart';
-import '../../presentation/v2/top_bar.dart' show V2Wordmark;
+import '../../presentation/v2/money.dart';
+import '../notifications/notification_data.dart';
 import 'address_copy.dart';
 
 class AddressHeader extends ConsumerWidget implements PreferredSizeWidget {
-  const AddressHeader({super.key});
+  const AddressHeader({this.title, super.key});
+  final String? title;
   @override
-  Size get preferredSize => const Size.fromHeight(64);
+  Size get preferredSize => const Size.fromHeight(52);
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final unread =
-        ref
-            .watch(notificationsProvider)
-            .value
-            ?.where((n) => !n.isRead)
-            .length ??
-        0;
+    final user = ref.watch(authProvider.select((s) => s.value?.id));
+    final unread = user == null ? 0 : ref.watch(unreadCountProvider).value ?? 0;
     return AppBar(
-      automaticallyImplyLeading: false,
+      toolbarHeight: 52,
+      centerTitle: false,
       titleSpacing: 0,
-      toolbarHeight: 64,
-      title: SizedBox(
-        height: 64,
-        child: Stack(
-          children: [
-            const Center(child: V2Wordmark()),
-            Positioned(
-              left: 8,
-              top: 8,
-              child: IconButton(
-                key: const Key('address-back'),
-                tooltip: AddressCopy.of(context).back,
-                onPressed: () {
-                  if (Navigator.of(context).canPop()) Navigator.pop(context);
-                },
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  textDirection: TextDirection.ltr,
-                  size: 23,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 8,
-              top: 8,
-              child: IconButton(
-                tooltip: DariStrings.t('اعلان‌ها', 'Notifications'),
-                onPressed: () => context.push('/notifications'),
-                icon: Badge(
-                  isLabelVisible: unread > 0,
-                  label: Text('$unread'),
-                  child: const Icon(
-                    Icons.notifications_none_outlined,
-                    size: 24,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+      leading: IconButton(
+        key: const Key('address-back'),
+        tooltip: AddressCopy.of(context).back,
+        onPressed: () {
+          if (Navigator.canPop(context)) {
+            Navigator.pop(context);
+          } else {
+            GoRouter.maybeOf(context)?.go('/profile');
+          }
+        },
+        icon: const Icon(Icons.arrow_back_rounded, size: 23),
       ),
+      title: Text(title ?? AddressCopy.of(context).title),
+      actions: [
+        IconButton(
+          tooltip: DariStrings.t('اعلان‌ها', 'Notifications'),
+          onPressed: () => context.push('/notifications'),
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            label: Text(
+              formatV2Count(
+                unread,
+                Localizations.localeOf(context).languageCode,
+              ),
+            ),
+            child: const Icon(Icons.notifications_none_outlined),
+          ),
+        ),
+      ],
     );
   }
 }

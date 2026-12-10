@@ -1,36 +1,58 @@
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import filters, generics, mixins, response, status, viewsets
 from rest_framework.decorators import action
 
+from catalog.pricing import request_pricing_context
 from operations.permissions import IsOperationsStaff
 
-from .models import CartItem, CustomerAddress, Order
+from .models import Cart, CartItem, CustomerAddress, Order
+from .pricing import remember_initial_cart_quotes
 from .serializers import (
     AddressSerializer,
     CartItemSerializer,
     CartSerializer,
+    CheckoutAddressSerializer,
+    CheckoutQuoteSerializer,
     CheckoutSerializer,
     OrderSerializer,
     OrderStatusHistorySerializer,
     StaffOrderSerializer,
 )
-from .services import get_or_create_cart, transition_order_status
+from .services import create_order, get_or_create_cart, transition_order_status
 
 
 class CartView(generics.GenericAPIView):
     serializer_class = CartSerializer
 
     def get(self, request):
+        request_pricing_context(request)
         cart = get_or_create_cart(request.user)
-        return response.Response(CartSerializer(cart, context={"request": request}).data)
+        _, channel = request_pricing_context(request)
+        prices = remember_initial_cart_quotes(cart, channel=channel)
+        return response.Response(
+            CartSerializer(
+                cart,
+                context={"request": request, "channel": channel, "cart_pricing": prices},
+            ).data
+        )
 
 
 class CartItemCreateView(generics.GenericAPIView):
     serializer_class = CartItemSerializer
 
     def post(self, request):
-        cart = get_or_create_cart(request.user)
+        request_pricing_context(request)
+        get_or_create_cart(request.user)
+        return self.add_item(request)
+
+    @transaction.atomic
+    def add_item(self, request):
+        cart = get_or_create_cart(request.user, lock=True)
+        # A first request may create a Cart; revalidate against that authority
+        # before creating/updating any line or recording its initial quote.
+        _, channel = request_pricing_context(request)
         existing = cart.items.filter(medicine_id=request.data.get("medicine_id")).first()
         payload = request.data.copy()
         if existing:
@@ -41,7 +63,7 @@ class CartItemCreateView(generics.GenericAPIView):
         serializer = CartItemSerializer(
             existing,
             data=payload,
-            context={"request": request, "cart": cart},
+            context={"request": request, "cart": cart, "channel": channel},
         )
         serializer.is_valid(raise_exception=True)
         if existing:
@@ -49,7 +71,7 @@ class CartItemCreateView(generics.GenericAPIView):
         else:
             item = serializer.save(cart=cart)
         return response.Response(
-            CartItemSerializer(item, context={"request": request}).data,
+            CartItemSerializer(item, context={"request": request, "channel": channel}).data,
             status=status.HTTP_200_OK if existing else status.HTTP_201_CREATED,
         )
 
@@ -58,25 +80,35 @@ class CartItemDetailView(generics.GenericAPIView):
     serializer_class = CartItemSerializer
 
     def get_object(self, request, pk):
+        cart = get_object_or_404(
+            Cart.objects.select_for_update(of=("self",)),
+            customer=request.user,
+            status=Cart.Status.ACTIVE,
+            items__pk=pk,
+        )
         return get_object_or_404(
             CartItem.objects.select_related("cart", "medicine", "prescription"),
             pk=pk,
-            cart__customer=request.user,
-            cart__status="ACTIVE",
+            cart=cart,
         )
 
+    @transaction.atomic
     def patch(self, request, pk):
         item = self.get_object(request, pk)
+        _, channel = request_pricing_context(request)
         serializer = CartItemSerializer(
             item,
             data=request.data,
             partial=True,
-            context={"request": request, "cart": item.cart},
+            context={"request": request, "cart": item.cart, "channel": channel},
         )
         serializer.is_valid(raise_exception=True)
         item = serializer.save()
-        return response.Response(CartItemSerializer(item, context={"request": request}).data)
+        return response.Response(
+            CartItemSerializer(item, context={"request": request, "channel": channel}).data
+        )
 
+    @transaction.atomic
     def delete(self, request, pk):
         self.get_object(request, pk).delete()
         return response.Response(status=status.HTTP_204_NO_CONTENT)
@@ -117,6 +149,21 @@ class OrderViewSet(
             .prefetch_related("items", "status_history")
         )
 
+    @extend_schema(request=CheckoutAddressSerializer, responses={200: CheckoutQuoteSerializer})
+    @action(detail=False, methods=["post"], serializer_class=CheckoutAddressSerializer)
+    def quote(self, request):
+        form = self.get_serializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        return response.Response(
+            create_order(
+                customer=request.user,
+                address=form.validated_data["address"],
+                channel=form.checkout_channel(form.validated_data),
+                preview=True,
+            )
+        )
+
+    @extend_schema(request=CheckoutSerializer, responses={201: OrderSerializer})
     def create(self, request, *args, **kwargs):
         input_serializer = CheckoutSerializer(data=request.data, context={"request": request})
         input_serializer.is_valid(raise_exception=True)
@@ -132,6 +179,13 @@ class OrderViewSet(
         return response.Response(
             OrderStatusHistorySerializer(order.status_history.all(), many=True).data
         )
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        from .services import cancel_pending_order
+
+        order = cancel_pending_order(order_id=self.get_object().pk, customer=request.user)
+        return response.Response(self.get_serializer(order).data)
 
 
 class StaffOrderViewSet(

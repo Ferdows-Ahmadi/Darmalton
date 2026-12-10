@@ -236,10 +236,16 @@ def test_account_language_preference_is_validated_and_persisted(authenticated_cl
     user.refresh_from_db()
     assert user.preferred_language == "en"
 
-    invalid = authenticated_client.patch(
+    pashto = authenticated_client.patch(
         "/api/v1/auth/me/",
         {"preferred_language": "ps"},
         format="json",
+    )
+    assert pashto.status_code == 200
+    user.refresh_from_db()
+    assert user.preferred_language == "ps"
+    invalid = authenticated_client.patch(
+        "/api/v1/auth/me/", {"preferred_language": "fr"}, format="json"
     )
     assert invalid.status_code == 400
 

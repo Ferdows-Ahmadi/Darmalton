@@ -1,6 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'strings.dart';
+
+/// A shortcut to a primary tab must select that branch, just like its tab
+/// button. Pushing it would put a second tab root on the current branch.
+void openCustomerLocation(BuildContext context, String location) {
+  final path = Uri.parse(location).path;
+  final index = CustomerDestination.primary.indexWhere(
+    (destination) => destination.route == path,
+  );
+  final shell = StatefulNavigationShell.maybeOf(context);
+  if (index >= 0 && shell != null) {
+    if (location == path) {
+      shell.goBranch(index);
+    } else {
+      // A link can select a tab and supply an exact prescription pack.
+      context.go(location);
+    }
+  } else {
+    context.push(location);
+  }
+}
 
 /// Reading order is handled by Directionality, including Dari RTL.
 enum CustomerDestination {
@@ -18,6 +39,13 @@ enum CustomerDestination {
     'Prescriptions',
     Icons.receipt_long_outlined,
     Icons.receipt_long_rounded,
+  ),
+  orders(
+    '/orders',
+    'سفارش‌ها',
+    'Orders',
+    Icons.inventory_2_outlined,
+    Icons.inventory_2_rounded,
   ),
   cart(
     '/cart',
@@ -54,7 +82,7 @@ enum CustomerDestination {
   final IconData icon;
   final IconData selectedIcon;
 
-  static const primary = [home, categories, prescriptions, cart, favorites];
+  static const primary = [home, categories, prescriptions, orders, account];
 
   String label(String language) =>
       DariStrings.tForLanguage(language, dari, english);
@@ -64,9 +92,9 @@ enum CustomerDestination {
     if (route == '/favorites') return favorites;
     if (route.startsWith('/prescription')) return prescriptions;
     if (route == '/cart' || route == '/checkout') return cart;
+    if (route.startsWith('/orders')) return orders;
     if (route.startsWith('/profile') ||
         route.startsWith('/settings') ||
-        route.startsWith('/orders') ||
         route == '/notifications') {
       return account;
     }

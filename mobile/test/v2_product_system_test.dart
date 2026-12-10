@@ -135,10 +135,11 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('Rx'), findsNothing);
+          expect(find.byKey(const ValueKey('home-rx-badge-a')), findsOneWidget);
           expect(find.byIcon(Icons.add_shopping_cart_outlined), findsNothing);
           expect(
-            find.text(DariStrings.t('انتخاب گزینه', 'Choose variant')),
-            findsOneWidget,
+            find.text(DariStrings.t('انتخاب گونه', 'Select a variant')),
+            findsNothing,
           );
           expect(tester.takeException(), isNull);
         },

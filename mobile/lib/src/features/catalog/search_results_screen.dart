@@ -1,12 +1,17 @@
+import 'category_directory_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
+import '../../core/pricing_session.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
 import '../../presentation/v2/product_card.dart';
-import '../../presentation/v2/top_bar.dart';
+import '../../presentation/v2/offline_state.dart';
+import '../../presentation/v2/motion.dart';
+import 'catalog_search_header.dart';
 import '../../presentation/v2/tokens.dart';
-import '../../presentation/v2/bidi.dart';
+
+import 'category_identity_resolution.dart';
 import 'home_category_presentation.dart';
 import 'listing_controller.dart';
 import 'listing_filters.dart';
@@ -14,13 +19,21 @@ import 'listing_filters.dart';
 class SearchResultsScreen extends ConsumerStatefulWidget {
   const SearchResultsScreen({
     this.initialCategory = '',
+    this.initialShopperCategory = '',
     this.initialQuery = '',
     this.initialManufacturer = '',
     this.initialPrescriptionRequired,
+    this.initialOffers = false,
+    this.collection = '',
+    this.collectionTitle = '',
+    this.collectionDescription = '',
     super.key,
   });
+  final String initialShopperCategory;
   final String initialCategory, initialQuery, initialManufacturer;
   final bool? initialPrescriptionRequired;
+  final bool initialOffers;
+  final String collection, collectionTitle, collectionDescription;
   @override
   ConsumerState<SearchResultsScreen> createState() =>
       _SearchResultsScreenState();
@@ -55,22 +68,31 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       if (!mounted) return;
       _listing.search(
         CatalogueQuery(
+          offers: widget.initialOffers,
+          collection: widget.collection,
           search: widget.initialQuery.trim(),
           category: widget.initialCategory,
+          shopperCategory: widget.initialShopperCategory,
           manufacturer: widget.initialManufacturer,
           prescriptionRequired: widget.initialPrescriptionRequired,
         ),
       );
     });
     _listing.addListener(_changed);
+    _focus.addListener(_changed);
+    ref.listenManual(pricingRevisionProvider, (_, _) {
+      if (mounted) _listing.refreshPricing();
+    });
     _scroll.addListener(_nearEnd);
   }
 
   @override
   void didUpdateWidget(covariant SearchResultsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialQuery != widget.initialQuery ||
+    if (oldWidget.initialOffers != widget.initialOffers ||
+        oldWidget.initialQuery != widget.initialQuery ||
         oldWidget.initialCategory != widget.initialCategory ||
+        oldWidget.initialShopperCategory != widget.initialShopperCategory ||
         oldWidget.initialManufacturer != widget.initialManufacturer ||
         oldWidget.initialPrescriptionRequired !=
             widget.initialPrescriptionRequired) {
@@ -79,8 +101,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         _search.text = widget.initialQuery;
         _apply(
           CatalogueQuery(
+            offers: widget.initialOffers,
+            collection: widget.collection,
             search: widget.initialQuery.trim(),
             category: widget.initialCategory,
+            shopperCategory: widget.initialShopperCategory,
             manufacturer: widget.initialManufacturer,
             prescriptionRequired: widget.initialPrescriptionRequired,
           ),
@@ -99,7 +124,21 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     }
   }
 
+  // Rx and OTC shopping departments have a fixed base query. Facets may narrow
+  // these results, but resetting a facet must never leave the department.
+  bool? get _departmentPrescription =>
+      widget.initialShopperCategory == 'medicines'
+      ? widget.initialPrescriptionRequired
+      : null;
+
   void _apply(CatalogueQuery query, {bool debounce = false}) {
+    if (_departmentPrescription != null) {
+      query = copyListingQuery(
+        query,
+        shopperCategory: widget.initialShopperCategory,
+        prescriptionRequired: _departmentPrescription,
+      );
+    }
     _listing.search(query, debounce: debounce);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
@@ -118,6 +157,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     _listing.removeListener(_changed);
     _listing.dispose();
     _search.dispose();
+    _focus.removeListener(_changed);
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
@@ -129,7 +169,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => ListingFilters(query: _listing.query),
+      builder: (_) => ListingFilters(
+        query: _listing.query,
+        fixedPrescription: _departmentPrescription,
+      ),
     );
     if (mounted && result != null) _apply(result);
   }
@@ -175,21 +218,48 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   @override
   Widget build(BuildContext context) {
     final q = _listing.query;
-    final recent = ref.watch(recentSearchesProvider).value ?? <String>[];
-    final categories = ref.watch(categoriesProvider).value ?? [];
-    final brands = ref.watch(manufacturersProvider).value ?? [];
-    final category = categories.where((c) => c.slug == q.category).firstOrNull;
+    final curated = widget.collection.isNotEmpty;
+    final individualCategory =
+        !curated &&
+        !q.offers &&
+        q.manufacturer.isEmpty &&
+        ((widget.initialCategory.isNotEmpty && q.category.isNotEmpty) ||
+            (widget.initialShopperCategory.isNotEmpty &&
+                q.shopperCategory.isNotEmpty));
+    final recent = curated
+        ? <String>[]
+        : ref.watch(recentSearchesProvider).value ?? <String>[];
+    final categoryState = q.category.isEmpty
+        ? null
+        : ref.watch(categoriesProvider);
+    final categories = categoryState?.value ?? [];
+    final brands = q.manufacturer.isEmpty
+        ? <ManufacturerOption>[]
+        : ref.watch(manufacturersProvider).value ?? [];
+    final category = resolveCategoryIdentity(categories, q.category);
+    final categoryLabel = category == null
+        ? unresolvedCategoryLabel(
+            Localizations.localeOf(context).languageCode,
+            loading: categoryState?.isLoading ?? false,
+          )
+        : homeCategoryLabel(category);
     final brand = brands.where((b) => b.id == q.manufacturer).firstOrNull;
     final live = !_listing.offline && !ref.watch(offlineProvider);
     final chips = <(String, VoidCallback)>[
-      if (q.category.isNotEmpty)
+      if (q.shopperCategory.isNotEmpty && _departmentPrescription == null)
         (
-          category == null ? q.category : homeCategoryLabel(category),
-          () => _apply(copyListingQuery(q, category: '')),
+          shopperLabel(q.shopperCategory),
+          () => _apply(copyListingQuery(q, shopperCategory: '')),
         ),
+      if (q.category.isNotEmpty)
+        (categoryLabel, () => _apply(copyListingQuery(q, category: ''))),
       if (q.manufacturer.isNotEmpty)
         (
-          brand?.name ?? t('تولیدکننده انتخاب‌شده', 'Selected manufacturer'),
+          brand == null
+              ? t('تولیدکننده انتخاب‌شده', 'Selected manufacturer')
+              : !DariStrings.isEnglish && brand.nameDari.isNotEmpty
+              ? brand.nameDari
+              : brand.name,
           () => _apply(copyListingQuery(q, manufacturer: '')),
         ),
       if (q.inStock == true)
@@ -197,7 +267,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
           t('فقط موجود', 'In stock'),
           () => _apply(copyListingQuery(q, clearStock: true)),
         ),
-      if (q.prescriptionRequired != null)
+      if (q.prescriptionRequired != null && _departmentPrescription == null)
         (
           q.prescriptionRequired!
               ? t('نسخه‌ای', 'Prescription')
@@ -210,74 +280,122 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
           () => _apply(copyListingQuery(q, clearPrice: true)),
         ),
     ];
+    final heading = curated
+        ? widget.collectionTitle
+        : q.offers
+        ? t('تخفیف‌ها', 'Offers')
+        : _departmentPrescription != null
+        ? _departmentPrescription!
+              ? t('دواهای نسخه‌ای', 'Prescription medicines')
+              : t('دواهای بدون نسخه', 'Non-prescription medicines')
+        : q.shopperCategory.isNotEmpty
+        ? shopperLabel(q.shopperCategory)
+        : q.category.isNotEmpty
+        ? categoryLabel
+        : brand?.name ?? t('فروشگاه دوا', 'Shop medicines');
     return MainScaffold(
       destination: CustomerDestination.categories,
       onOfflineRetry: () => _apply(_listing.query),
       hasUsableContent: _listing.items.isNotEmpty,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        appBar: const V2CustomerTopBar(back: true),
+        appBar: CatalogSearchHeader(
+          title: heading,
+          fallback: '/categories',
+          fieldKey: const Key('listing-search'),
+          controller: curated ? null : _search,
+          focusNode: curated ? null : _focus,
+          searchHint: t('جستجوی نام دوا یا برند', 'Search medicines or brands'),
+          onChanged: _typed,
+          onSubmitted: _submit,
+          actions: [
+            if (!curated)
+              IconButton(
+                key: const Key('listing-filter'),
+                tooltip: t('فیلتر', 'Filter'),
+                onPressed: _filters,
+                icon: const Icon(Icons.tune_rounded, size: 21),
+              ),
+            const CatalogCartAction(),
+          ],
+        ),
         body: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: TextField(
-                key: const Key('listing-search'),
-                controller: _search,
-                textDirection: searchTextDirection(
-                  _search.text,
-                  Directionality.of(context),
-                ),
-                focusNode: _focus,
-                textInputAction: TextInputAction.search,
-                onChanged: _typed,
-                onEditingComplete: () {},
-                onSubmitted: _submit,
-                decoration: InputDecoration(
-                  hintText: t(
-                    'جستجوی دوا، محصول یا برند',
-                    'Search medicines, products, brands',
-                  ),
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: t('پاک کردن', 'Clear search'),
-                          icon: const Icon(Icons.close),
-                          onPressed: () {
-                            _search.clear();
-                            _apply(_withSearch(''));
-                            _focus.requestFocus();
-                          },
+            if (individualCategory)
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: V2.gutter,
+                  children: [
+                    for (final entry in <(String, bool, VoidCallback)>[
+                      (
+                        t('همه', 'All'),
+                        q.inStock != true &&
+                            q.prescriptionRequired == _departmentPrescription,
+                        () => _apply(
+                          copyListingQuery(
+                            q,
+                            clearStock: true,
+                            clearPrescription: true,
+                          ),
                         ),
+                      ),
+                      (
+                        t('موجود', 'In stock'),
+                        q.inStock == true,
+                        () => _apply(
+                          copyListingQuery(
+                            q,
+                            inStock: true,
+                            clearStock: q.inStock == true,
+                          ),
+                        ),
+                      ),
+                      if (_departmentPrescription == null)
+                        (
+                          t('بدون نسخه', 'Non-prescription'),
+                          q.prescriptionRequired == false,
+                          () => _apply(
+                            copyListingQuery(
+                              q,
+                              prescriptionRequired: false,
+                              clearPrescription:
+                                  q.prescriptionRequired == false,
+                            ),
+                          ),
+                        ),
+                    ])
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 6),
+                        child: ChoiceChip(
+                          label: Text(entry.$1),
+                          selectedColor: V2.action,
+                          backgroundColor: Colors.white,
+                          shape: const StadiumBorder(),
+                          side: BorderSide(
+                            color: entry.$2 ? V2.action : V2.line,
+                          ),
+                          labelStyle: V2.text(
+                            12,
+                            color: entry.$2 ? Colors.white : V2.ink,
+                            weight: FontWeight.w600,
+                          ),
+                          visualDensity: VisualDensity.compact,
+
+                          showCheckmark: false,
+                          selected: entry.$2,
+                          onSelected: (_) => entry.$3(),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('listing-filter'),
-                      onPressed: _filters,
-                      icon: const Icon(Icons.tune, size: 18),
-                      label: Text(t('فیلتر', 'Filter')),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('listing-sort'),
-                      onPressed: _sort,
-                      icon: const Icon(Icons.swap_vert, size: 18),
-                      label: Text(t('مرتب‌سازی', 'Sort')),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (chips.isNotEmpty)
+            if (chips.isNotEmpty &&
+                (!individualCategory ||
+                    q.minPrice != null ||
+                    q.maxPrice != null ||
+                    q.manufacturer.isNotEmpty))
               SizedBox(
                 height: 44,
                 child: ListView.separated(
@@ -295,64 +413,99 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final columns =
-                      box.maxWidth < 300 ||
-                          MediaQuery.textScalerOf(context).scale(14) > 19
-                      ? 1
-                      : 2;
-                  final cardWidth =
-                      (box.maxWidth - 32 - (columns - 1) * 10) / columns;
+                  final cardWidth = V2MedicineGrid.cardWidth(box.maxWidth - 32);
                   return CustomScrollView(
                     controller: _scroll,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.manual,
                     slivers: [
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
                         sliver: SliverToBoxAdapter(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                q.category.isEmpty
-                                    ? t('محصولات دارویی', 'Medicines & health')
-                                    : category == null
-                                    ? q.category
-                                    : homeCategoryLabel(category),
-                                style: V2.text(
-                                  24,
-                                  weight: FontWeight.w700,
-                                  color: V2.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  _listing.loading
-                                      ? t('در حال جستجو…', 'Searching…')
-                                      : _listing.failed
-                                      ? t(
-                                          'دریافت محصولات ممکن نشد',
-                                          'Products could not be loaded',
-                                        )
-                                      : t(
-                                          '${_number(_listing.count)} محصول پیدا شد',
-                                          '${_number(_listing.count)} products found',
-                                        ),
-                                  style: V2.text(13, color: V2.muted),
-                                ),
-                              ),
-                              if (q.ordering != 'name')
+                              if (curated) ...[
                                 Text(
-                                  listingSortLabels[q.ordering]!,
-                                  style: V2.text(12, color: V2.action),
+                                  widget.collectionDescription,
+                                  style: V2.text(
+                                    12,
+                                    color: V2.muted,
+                                    weight: FontWeight.w600,
+                                  ),
                                 ),
+                                const SizedBox(height: 4),
+                              ],
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Semantics(
+                                      liveRegion: true,
+                                      child: Text(
+                                        _listing.loading
+                                            ? t('در حال جستجو…', 'Searching…')
+                                            : _listing.failed
+                                            ? t(
+                                                'دریافت محصولات ممکن نشد',
+                                                'Products could not be loaded',
+                                              )
+                                            : t(
+                                                '${_number(_listing.count)} محصول پیدا شد',
+                                                '${_number(_listing.count)} ${_listing.count == 1 ? 'product' : 'products'} found',
+                                              ),
+                                        style: V2.text(
+                                          12.5,
+                                          color: V2.body,
+                                          weight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: TextButton(
+                                      key: const Key('listing-sort'),
+                                      onPressed: _sort,
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: V2.ink,
+                                        minimumSize: const Size(44, 42),
+                                        padding:
+                                            const EdgeInsetsDirectional.only(
+                                              start: 6,
+                                            ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              listingSortLabels[q.ordering] ??
+                                                  t('مرتب‌سازی', 'Sort'),
+                                              textAlign: TextAlign.end,
+                                              style: V2.text(
+                                                12,
+                                                weight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            size: 18,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
                       ),
-                      if (q.search.isEmpty && recent.isNotEmpty)
+                      if (!curated &&
+                          q.search.isEmpty &&
+                          (!individualCategory || _focus.hasFocus) &&
+                          recent.isNotEmpty &&
+                          (!q.offers || _focus.hasFocus))
                         SliverToBoxAdapter(
                           child: SizedBox(
                             height: 48,
@@ -404,15 +557,27 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                           sliver: SliverGrid(
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: columns,
-                                  crossAxisSpacing: 10,
-                                  mainAxisSpacing: 10,
-                                  mainAxisExtent: cardWidth / 1.5 + 136,
+                                  crossAxisCount: individualCategory
+                                      ? 1
+                                      : V2MedicineGrid.columns,
+                                  crossAxisSpacing: V2MedicineGrid.gap,
+                                  mainAxisSpacing: V2MedicineGrid.gap,
+                                  mainAxisExtent: individualCategory
+                                      ? 104
+                                      : cardWidth / 1.5 + 136,
                                 ),
                             delegate: SliverChildBuilderDelegate(
-                              (_, _) => const _ProductSkeleton(),
+                              (_, _) =>
+                                  _ProductSkeleton(wide: individualCategory),
                               childCount: 6,
                             ),
+                          ),
+                        )
+                      else if (_listing.failed && _listing.offline)
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: 320,
+                            child: V2OfflineState(onRetry: () => _apply(q)),
                           ),
                         )
                       else if (_listing.failed)
@@ -445,44 +610,42 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                           child: _message(
                             Icons.search_off,
                             t('نتیجه‌ای پیدا نشد', 'No products found'),
-                            t(
-                              'عبارت کوتاه‌تر یا فیلترهای دیگری را امتحان کنید.',
-                              'Try a shorter search or different filters.',
-                            ),
-                            t(
-                              'پاک کردن جستجو و فیلترها',
-                              'Clear search and filters',
-                            ),
+                            curated
+                                ? t(
+                                    'در حال حاضر محصولی در این مجموعه موجود نیست.',
+                                    'There are currently no products in this collection.',
+                                  )
+                                : t(
+                                    'عبارت کوتاه‌تر یا فیلترهای دیگری را امتحان کنید.',
+                                    'Try a shorter search or different filters.',
+                                  ),
+                            curated
+                                ? t('تازه‌سازی', 'Refresh')
+                                : t(
+                                    'پاک کردن جستجو و فیلترها',
+                                    'Clear search and filters',
+                                  ),
                             () {
                               _search.clear();
-                              _apply(const CatalogueQuery());
+                              _apply(
+                                CatalogueQuery(
+                                  offers: widget.initialOffers,
+                                  collection: widget.collection,
+                                ),
+                              );
                             },
                           ),
                         )
                       else
                         SliverPadding(
                           padding: V2.gutter,
-                          sliver: SliverGrid(
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: columns,
-                                  crossAxisSpacing: 10,
-                                  mainAxisSpacing: 10,
-                                  mainAxisExtent: v2ProductHeight(
-                                    context,
-                                    cardWidth,
-                                    _listing.items,
-                                    live: live,
-                                  ),
-                                ),
-                            delegate: SliverChildBuilderDelegate(
-                              (_, i) => V2ProductCard(
-                                key: ValueKey(_listing.items[i].id),
-                                medicine: _listing.items[i],
-                                live: live,
-                              ),
-                              childCount: _listing.items.length,
-                            ),
+                          sliver: V2MedicineGrid(
+                            items: _listing.items,
+                            presentation: individualCategory
+                                ? ProductCardPresentation.categoryRow
+                                : ProductCardPresentation.catalogue,
+                            live: live,
+                            sliver: true,
                           ),
                         ),
                       SliverToBoxAdapter(
@@ -554,7 +717,8 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
 }
 
 class _ProductSkeleton extends StatelessWidget {
-  const _ProductSkeleton();
+  const _ProductSkeleton({required this.wide});
+  final bool wide;
   @override
   Widget build(BuildContext context) => Semantics(
     label: DariStrings.t('در حال دریافت محصول', 'Loading product'),
@@ -565,28 +729,42 @@ class _ProductSkeleton extends StatelessWidget {
           border: Border.all(color: V2.line),
           borderRadius: V2.cardRadius,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(aspectRatio: 1.5, child: _block()),
-            const SizedBox(height: 12),
-            _block(14),
-            const SizedBox(height: 6),
-            _block(12),
-            const SizedBox(height: 12),
-            _block(16),
-            const SizedBox(height: 6),
-            _block(12),
-          ],
-        ),
+        child: wide
+            ? Row(
+                children: [
+                  const SizedBox.square(dimension: 72, child: V2Shimmer()),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _block(15),
+                        const SizedBox(height: 8),
+                        _block(11),
+                        const SizedBox(height: 8),
+                        _block(13),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AspectRatio(aspectRatio: 1.5, child: _block()),
+                  const SizedBox(height: 12),
+                  _block(14),
+                  const SizedBox(height: 6),
+                  _block(12),
+                  const SizedBox(height: 12),
+                  _block(16),
+                  const SizedBox(height: 6),
+                  _block(12),
+                ],
+              ),
       ),
     ),
   );
-  Widget _block([double? height]) => Container(
-    height: height,
-    decoration: BoxDecoration(
-      color: V2.surface,
-      borderRadius: BorderRadius.circular(5),
-    ),
-  );
+  Widget _block([double? height]) => V2Shimmer(height: height);
 }

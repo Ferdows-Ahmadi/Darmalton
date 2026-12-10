@@ -95,6 +95,7 @@ def test_transient_failures_retry_bounded_and_preserve_inbox(user):
     assert dispatch_one(sender, now=now) is None
 
 
+@pytest.mark.django_db(transaction=True)
 def test_worker_command_drains_one_durable_event_with_isolated_transport(user):
     device(user)
     item = event(user)
@@ -131,6 +132,50 @@ def test_invalid_token_deactivated_without_retry(user):
     installation.refresh_from_db()
     assert not installation.active and installation.token == ""
     assert PushDelivery.objects.get().state == "invalid"
+
+
+def test_rotated_token_survives_late_invalid_response(user):
+    installation = device(user)
+    event(user)
+    sender = Mock()
+
+    def rotate_while_sending(row):
+        PushInstallation.objects.filter(pk=installation.pk).update(token="replacement")
+        return "invalid", "UNREGISTERED"
+
+    sender.send.side_effect = rotate_while_sending
+    dispatch_one(sender)
+    installation.refresh_from_db()
+    assert installation.active and installation.token == "replacement"
+    assert PushDelivery.objects.get().state == "pending"
+    sender.send.side_effect = None
+    sender.send.return_value = ("accepted", "")
+    assert dispatch_one(sender)["outcome"] == "accepted"
+    assert sender.send.call_args.args[0].installation.token == "replacement"
+    assert PushDelivery.objects.get().attempts == 2
+
+
+def test_old_worker_cannot_overwrite_reclaimed_delivery(user):
+    installation = device(user)
+    event(user)
+    sender = Mock()
+    now = timezone.now()
+
+    def reclaim_while_sending(row):
+        PushDelivery.objects.filter(pk=row.pk).update(
+            attempts=row.attempts + 1, lease_until=now + timedelta(minutes=4)
+        )
+        return "invalid", "UNREGISTERED"
+
+    sender.send.side_effect = reclaim_while_sending
+    assert dispatch_one(sender, now=now) is None
+    assert PushDelivery.objects.get().state == "sending"
+    installation.refresh_from_db()
+    assert installation.active
+    sender.send.side_effect = None
+    sender.send.return_value = ("accepted", "")
+    assert dispatch_one(sender, now=now + timedelta(minutes=5))["attempt"] == 3
+    assert PushDelivery.objects.get().state == "accepted"
 
 
 def test_switch_account_skips_previous_pending_delivery(user, other_user):

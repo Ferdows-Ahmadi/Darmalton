@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
+import '../catalog/exact_medicines.dart';
 import '../../core/app_settings.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/pricing_session.dart';
 
 class HomePage {
   const HomePage(this.items, this.count, this.nextPage);
@@ -17,7 +19,13 @@ class HomeRepository {
   Future<HomePage> page(int number) async {
     final response = await api.get<Map<String, dynamic>>(
       '/medicines/',
-      query: {'ordering': 'name', 'page': number, 'family_listing': true},
+      query: {
+        'curated': true,
+        'retail_image': true,
+        'page': number,
+        'family_listing': true,
+        'include_variants': false,
+      },
       skipAuthorization: true,
     );
     final json = response.data!;
@@ -63,14 +71,20 @@ final homeScrollProvider = Provider((ref) => HomeScrollMemory());
 // Freeze this optional rail until refresh so a detail visit or a newly loaded
 // page cannot insert a section above the user's restored scroll position.
 final homeRecentProductsProvider = FutureProvider<List<Medicine>>((ref) async {
+  ref.watch(pricingRevisionProvider);
   final ids = await ref.read(recentlyViewedProvider.future);
+  if (ids.isEmpty) return [];
+  try {
+    return await fetchExactMedicines(ref.read(apiClientProvider), ids);
+  } on ApiException catch (error) {
+    if (error.statusCode != null) rethrow;
+  }
   final feed = await ref.read(homeFeedProvider.future);
-  return groupMedicineFamilies([
-    for (final id in ids)
-      ...feed.items.where(
-        (item) => item.id == id || item.variants.any((v) => v.id == id),
-      ),
-  ]);
+  final variants = {
+    for (final item in feed.items)
+      for (final sku in item.variants) sku.id: sku,
+  };
+  return [for (final id in ids) ?variants[id]];
 });
 
 class HomeScrollMemory {
@@ -82,12 +96,14 @@ class HomeFeedController extends AsyncNotifier<HomeFeedState> {
   int _generation = 0;
   @override
   Future<HomeFeedState> build() async {
+    ref.watch(pricingRevisionProvider);
     try {
-      final page = await ref.read(homeRepositoryProvider).page(1);
+      final repository = ref.read(homeRepositoryProvider);
+      final page = await repository.page(1);
       await ref.read(localCacheProvider).writeMedicines(page.items);
       ref.read(offlineProvider.notifier).markOnline();
       return HomeFeedState(
-        items: page.items,
+        items: groupMedicineFamilies(page.items),
         count: page.count,
         nextPage: page.nextPage,
       );
@@ -133,13 +149,10 @@ class HomeFeedController extends AsyncNotifier<HomeFeedState> {
           .read(homeRepositoryProvider)
           .page(current.nextPage!);
       if (!ref.mounted || generation != _generation) return;
-      final merged = {
-        for (final m in current.items) m.id: m,
-        for (final m in page.items) m.id: m,
-      };
+      final merged = groupMedicineFamilies([...current.items, ...page.items]);
       state = AsyncData(
         HomeFeedState(
-          items: merged.values.toList(),
+          items: merged,
           count: page.count,
           nextPage: page.nextPage,
         ),

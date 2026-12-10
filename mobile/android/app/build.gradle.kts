@@ -1,4 +1,6 @@
+import com.google.gms.googleservices.GoogleServicesPlugin
 import java.util.Properties
+import java.util.Base64
 
 plugins {
     id("com.android.application")
@@ -6,12 +8,26 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val dartDefines = (project.findProperty("dart-defines") as String?).orEmpty()
+    .split(",").filter { it.isNotBlank() }
+    .map { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }
+val customerDemo = "DARMALTON_DEMO=true" in dartDefines
+if (customerDemo) {
+    require("API_BASE_URL=http://127.0.0.1:8032/api/v1" in dartDefines) {
+        "The customer demonstration requires its isolated loopback API."
+    }
+}
 val keystorePropertiesFile = rootProject.file("key.properties")
 // An unconfigured workstation builds a usable inbox and reports push unavailable.
 // Development and release require their own matching Firebase registrations.
-if (file("google-services.json").exists() || file("src/debug/google-services.json").exists() ||
-    file("src/release/google-services.json").exists()) {
+if (!customerDemo && (file("google-services.json").exists() || file("src/debug/google-services.json").exists() ||
+    file("src/release/google-services.json").exists())) {
     apply(plugin = "com.google.gms.google-services")
+    // For example, a workstation may have a registration for the dev app only.
+    // The other build type uses the in-app inbox until its own file is supplied.
+    extensions.configure<GoogleServicesPlugin.GoogleServicesPluginConfig> {
+        missingGoogleServicesStrategy = GoogleServicesPlugin.MissingGoogleServicesStrategy.WARN
+    }
 }
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
@@ -29,13 +45,17 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.darmalton.pharmacy"
+        applicationId = if (customerDemo) "com.darmalton.pharmacy.demo" else "com.darmalton.pharmacy"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    if (customerDemo) {
+        sourceSets.getByName("release").manifest.srcFile("src/demoRelease/AndroidManifest.xml")
+        sourceSets.getByName("release").res.srcDir("src/demoRelease/res")
+    }
     if (keystorePropertiesFile.exists()) {
         signingConfigs {
             create("release") {
@@ -53,7 +73,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         getByName("release") {
-            if (keystorePropertiesFile.exists()) {
+            if (customerDemo) {
+                signingConfig = signingConfigs.getByName("debug")
+            } else if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

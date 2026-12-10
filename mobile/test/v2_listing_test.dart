@@ -9,6 +9,7 @@ import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/listing_controller.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/listing_filters.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/search_results_screen.dart';
+import 'package:darmalton_pharmacy/src/features/catalog/curated_collection_screen.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/product_card.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/bidi.dart';
@@ -61,6 +62,10 @@ Widget harness(
   ListingRepository repo, {
   String language = 'en',
   double scale = 1,
+  bool offers = false,
+  String collection = '',
+  String category = '',
+  String shopper = '',
 }) => ProviderScope(
   overrides: [
     listingRepositoryProvider.overrideWithValue(repo),
@@ -80,15 +85,116 @@ Widget harness(
       ).copyWith(textScaler: TextScaler.linear(scale)),
       child: child!,
     ),
-    home: const SearchResultsScreen(),
+    home: collection.isEmpty
+        ? SearchResultsScreen(
+            initialOffers: offers,
+            initialCategory: category,
+            initialShopperCategory: shopper,
+          )
+        : CuratedCollectionScreen(slug: collection),
   ),
 );
 
 void main() {
+  for (final language in ['en', 'fa']) {
+    for (final route in ['category', 'shopper', 'search', 'offer']) {
+      testWidgets(
+        'Only an individual category uses full-width exact pack rows: $language/$route',
+        (tester) async {
+          DariStrings.configure(language);
+          addTearDown(() => DariStrings.configure('fa'));
+          await tester.binding.setSurfaceSize(const Size(360, 820));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final source = Pages(
+            (q, n) async =>
+                ListingPage([item('a'), item('b'), item('c')], 3, null),
+          );
+          await tester.pumpWidget(
+            harness(
+              source,
+              language: language,
+              category: route == 'category' ? 'pain-relief' : '',
+              shopper: route == 'shopper' ? 'medicines' : '',
+              offers: route == 'offer',
+            ),
+          );
+          await tester.pumpAndSettle();
+          final layout = (route == 'category' || route == 'shopper')
+              ? ProductCardPresentation.categoryRow
+              : ProductCardPresentation.catalogue;
+          final cards = tester.widgetList<V2ProductCard>(
+            find.byType(V2ProductCard),
+          );
+          expect(cards, hasLength(3));
+          expect(cards.every((c) => c.presentation == layout), isTrue);
+          final one = tester.getRect(
+            find.byKey(const ValueKey('product-card-open-a')),
+          );
+          final two = tester.getRect(
+            find.byKey(const ValueKey('product-card-open-b')),
+          );
+          if (layout == ProductCardPresentation.categoryRow) {
+            expect(one.width, greaterThan(300));
+            expect(two.top, greaterThan(one.top));
+          } else {
+            expect(one.width, lessThan(120));
+            expect(one.top, two.top);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+  for (final locale in ['en', 'fa']) {
+    for (final slug in [
+      'daily-supplements',
+      'iron-supplements',
+      'everyday-care',
+    ]) {
+      testWidgets(
+        'collection $slug keeps structured membership and localizes its title in $locale',
+        (tester) async {
+          DariStrings.configure(locale);
+          addTearDown(() => DariStrings.configure('fa'));
+          final calls = <CatalogueQuery>[];
+          await tester.pumpWidget(
+            harness(
+              Pages((q, n) async {
+                calls.add(q);
+                return ListingPage([], 0, null);
+              }),
+              language: locale,
+              collection: slug,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final titles = {
+            'daily-supplements': ('Daily supplements', 'مکمل‌های روزانه'),
+            'iron-supplements': ('Iron supplements', 'مکمل‌های آهن'),
+            'everyday-care': ('Everyday care', 'مراقبت روزانه'),
+          };
+          expect(
+            find.text(locale == 'en' ? titles[slug]!.$1 : titles[slug]!.$2),
+            findsOneWidget,
+          );
+          expect(calls.single.collection, slug);
+          expect(calls.single.search, isEmpty);
+          expect(find.byKey(const Key('listing-search')), findsNothing);
+          expect(find.byKey(const Key('listing-filter')), findsNothing);
+          await tester.tap(find.byKey(const Key('listing-sort')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(listingSortLabels['price']!));
+          await tester.pumpAndSettle();
+          expect(calls.last.ordering, 'price');
+          expect(calls.last.collection, slug);
+        },
+      );
+    }
+  }
   test('AFN decimal formatting is exact and keeps meaningful fractions', () {
     expect(formatV2Afn('100.00', 'en'), '100\u00a0AFN');
     expect(formatV2Afn('100.00', 'fa'), '۱۰۰\u00a0افغانی');
-    expect(formatV2Afn('100.50', 'fa'), '۱۰۰٫۵\u00a0افغانی');
+    expect(formatV2Afn('100.50', 'fa'), '۱۰۰٫۵۰\u00a0افغانی');
     expect(formatV2Afn('0.05', 'en'), '0.05\u00a0AFN');
     expect(
       formatV2Afn('12345678901234567890.0100', 'en'),
@@ -298,6 +404,10 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             expect(find.text('Rx'), findsNothing);
+            expect(
+              find.byKey(const ValueKey('home-rx-badge-rx')),
+              findsOneWidget,
+            );
 
             expect(
               find.byType(V2ProductCard),
@@ -424,8 +534,14 @@ void main() {
       DariStrings.configure(language);
       await tester.pumpWidget(harness(repo, language: language));
       await tester.pumpAndSettle();
-      expect(find.text(language == 'en' ? 'Filter' : 'فیلتر'), findsOneWidget);
-      expect(find.text(language == 'en' ? 'فیلتر' : 'Filter'), findsNothing);
+      expect(
+        find.byTooltip(language == 'en' ? 'Filter' : 'فیلتر'),
+        findsOneWidget,
+      );
+      expect(
+        find.byTooltip(language == 'en' ? 'فیلتر' : 'Filter'),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     }
   });
@@ -457,7 +573,7 @@ void main() {
           'loading' => 'Searching…',
           'empty' => 'No products found',
           'error' => 'Unable to load products',
-          _ => 'You’re offline',
+          _ => 'You’re not connected',
         }),
         findsOneWidget,
       );

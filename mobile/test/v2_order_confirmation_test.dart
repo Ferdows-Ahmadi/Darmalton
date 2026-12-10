@@ -1,3 +1,5 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:darmalton_pharmacy/src/core/api_endpoint_manager.dart';
 import 'package:darmalton_pharmacy/src/app.dart';
 import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:darmalton_pharmacy/src/core/providers.dart';
@@ -87,6 +89,52 @@ Future<void> reveal(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+    'order thumbnails use the active API and retain an icon when unavailable',
+    (tester) async {
+      const origin = 'http://127.0.0.1:8032';
+      const path =
+          '/api/v1/medicine-images/exact-pack/content/?size=thumbnail&v=receipt';
+      final endpoint = ApiEndpointManager(
+        developmentMode: false,
+        configuredEndpoint: '$origin/api/v1',
+      );
+      addTearDown(endpoint.dispose);
+      Future<void> show(String? url) => tester.pumpWidget(
+        ProviderScope(
+          overrides: [apiEndpointManagerProvider.overrideWithValue(endpoint)],
+          child: MaterialApp(
+            home: OrderPackThumbnail(
+              snapshot: url == null
+                  ? null
+                  : ExactPackSnapshot({'thumbnail_url': url}),
+            ),
+          ),
+        ),
+      );
+      for (final source in [path, 'http://backend:8000$path']) {
+        await show(source);
+        final finder = find.byType(CachedNetworkImage);
+        final image = tester.widget<CachedNetworkImage>(finder);
+        expect(image.imageUrl, '$origin$path');
+        final context = tester.element(finder);
+        final failed = image.errorWidget!(context, image.imageUrl, Exception());
+        final loading = image.placeholder!(context, image.imageUrl);
+        expect((failed as Icon).icon, Icons.medication_outlined);
+        expect((loading as Icon).icon, Icons.medication_outlined);
+      }
+      for (final source in [
+        null,
+        '',
+        '/api/v1/account/',
+        'https://example.test/photo.png',
+      ]) {
+        await show(source);
+        expect(find.byType(CachedNetworkImage), findsNothing);
+        expect(find.byIcon(Icons.medication_outlined), findsOneWidget);
+      }
+    },
+  );
   test(
     'Receipt retains exact SKU, Rx snapshot and canonical totals; old optional fields remain compatible',
     () {
@@ -147,14 +195,18 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(V2Navigation), findsNothing);
         final back = find.byKey(const Key('confirmation-back'));
-        expect(tester.getCenter(back).dx, lessThan(60));
+        expect(
+          tester.getCenter(back).dx,
+          language == 'en' ? lessThan(60) : greaterThan(width - 60),
+        );
         expect(
           tester
               .widget<Icon>(
                 find.descendant(of: back, matching: find.byType(Icon)),
               )
-              .textDirection,
-          TextDirection.ltr,
+              .icon!
+              .matchTextDirection,
+          isTrue,
         );
         final number = tester.widget<Text>(
           find.byKey(const Key('confirmation-order-number')),

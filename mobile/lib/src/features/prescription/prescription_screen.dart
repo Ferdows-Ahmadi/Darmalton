@@ -1,3 +1,6 @@
+import '../../presentation/v2/tokens.dart';
+import '../cart/cart_components.dart' show cartCount;
+import '../../core/customer_demo.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -7,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api_client.dart';
+import '../../core/auth_gate.dart';
 import '../../core/design_system.dart';
 import '../../core/localized_text.dart';
 import '../../core/models.dart';
@@ -14,7 +18,7 @@ import '../../core/providers.dart';
 import '../../core/phone_number.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart';
-import '../../presentation/v2/top_bar.dart';
+import '../../presentation/v2/workflow_header.dart';
 import 'prescription_picker.dart';
 
 class PrescriptionScreen extends ConsumerStatefulWidget {
@@ -35,12 +39,66 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
   double? _progress;
   bool _submitting = false;
   String _error = '';
+  final _issues = <String, String>{};
+  final _targets = {
+    for (final field in [
+      'document',
+      'patient_name',
+      'contact_phone',
+      'customer_note',
+    ])
+      field: GlobalKey(),
+  };
+
+  void _revealIssue() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final field in _targets.keys) {
+        final target = _targets[field]?.currentContext;
+        if (_issues.containsKey(field) && target != null) {
+          Scrollable.ensureVisible(target, alignment: 0.2);
+          return;
+        }
+      }
+    });
+  }
+
+  String _requestFailure(Object error) {
+    if (error is ApiException && error.statusCode == 429) {
+      return DariStrings.rateLimit();
+    }
+    return DariStrings.t(
+      'درخواست انجام نشد. اتصال خود را بررسی و دوباره کوشش کنید.',
+      'Could not complete this request. Check your connection and try again.',
+    );
+  }
+
+  String _fieldIssue(String field) => switch (field) {
+    'document' => DariStrings.t(
+      'یک عکس خوانا یا فایل PDF تا ۱۰ مگابایت انتخاب کنید.',
+      'Choose a readable JPG, PNG or PDF file up to 10 MB.',
+    ),
+    'contact_phone' => DariStrings.t(
+      'شماره معتبر افغانستان را مانند +93 700 123 456 وارد کنید.',
+      'Enter a valid Afghan number, such as +93 700 123 456.',
+    ),
+    'patient_name' => DariStrings.t(
+      'نام مریض باید حداکثر ۱۸۰ نویسه باشد.',
+      'Use 180 characters or fewer for the patient name.',
+    ),
+    _ => DariStrings.t(
+      'یادداشت را بررسی و دوباره ارسال کنید.',
+      'Check the note and submit again.',
+    ),
+  };
 
   Future<bool> _handleExpiredSession(Object error) async {
     if (error is! ApiException || error.statusCode != 401) return false;
     await ref.read(authProvider.notifier).sessionExpired();
     if (!mounted) return true;
-    context.go('/login?returnTo=${Uri.encodeComponent('/prescription')}');
+    context.go(
+      authenticationLocation('login', GoRouterState.of(context).uri.toString()),
+    );
     return true;
   }
 
@@ -51,6 +109,120 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
     _noteController.dispose();
     unawaited(_file?.deleteIfTemporary());
     super.dispose();
+  }
+
+  Future<void> _chooseDemoSample() async {
+    final approve = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                DariStrings.t(
+                  'نمونهٔ تأیید آزمایشی',
+                  'Sample for simulated approval',
+                ),
+              ),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+            ListTile(
+              title: Text(
+                DariStrings.t(
+                  'نمونهٔ رد آزمایشی',
+                  'Sample for simulated rejection',
+                ),
+              ),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (approve == null || !mounted) return;
+    final api = ref.read(apiClientProvider);
+    try {
+      var id = widget.requestedMedicineId;
+      if (id == null) {
+        final response = await api.get<Map<String, dynamic>>(
+          '/medicines/',
+          query: {
+            'prescription_required': 'true',
+            'in_stock': 'true',
+            'page_size': 60,
+          },
+        );
+        final options = (response.data!['results'] as List)
+            .map(
+              (row) => Medicine.fromJson(Map<String, dynamic>.from(row as Map)),
+            )
+            .where((m) => m.demoPurchaseMode == 'prescription' && m.inStock)
+            .toList();
+        if (!mounted) return;
+        if (options.isEmpty) throw const ApiException('No eligible sample.');
+        id = await showModalBottomSheet<String>(
+          context: context,
+          showDragHandle: true,
+          builder: (ctx) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final m in options)
+                  ListTile(
+                    title: Text(m.displayName),
+                    subtitle: Text(
+                      [
+                        if (m.retailPackSummary case final summary?)
+                          summary
+                        else ...[
+                          m.strength,
+                          m.packSize,
+                        ],
+                        m.sku,
+                      ].where((s) => s.isNotEmpty).join(' · '),
+                    ),
+                    onTap: () => Navigator.pop(ctx, m.id),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (id == null || !mounted) return;
+      }
+      final bytes = await api.syntheticPrescription(id, approve: approve);
+      final name = approve ? 'demo-approval.png' : 'demo-rejection.png';
+      final file = File(
+        [
+          Directory.systemTemp.path,
+          'darmalton-${DateTime.now().microsecondsSinceEpoch}-$name',
+        ].join(Platform.pathSeparator),
+      );
+      await file.writeAsBytes(bytes, flush: true);
+      if (!mounted) {
+        await file.delete();
+        return;
+      }
+      await _file?.deleteIfTemporary();
+      if (!mounted) {
+        await file.delete();
+        return;
+      }
+      setState(() {
+        _file = PrescriptionDocument(
+          path: file.path,
+          name: name,
+          size: bytes.length,
+          temporary: true,
+          isImage: true,
+        );
+        _error = '';
+        _issues.remove('document');
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _requestFailure(error));
+    }
   }
 
   Future<void> _chooseSource() async {
@@ -105,6 +277,7 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
       await _file?.deleteIfTemporary();
       setState(() {
         _file = selected;
+        _issues.remove('document');
         _error = '';
       });
     } on PlatformException catch (error) {
@@ -119,10 +292,14 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
             ? 'اجازه دسترسی داده نشد. از تنظیمات دستگاه اجازه دوربین یا گالری را فعال کنید.'
             : 'عکس دریافت نشد. دوباره تلاش کنید.';
       });
-    } catch (error) {
-      if (!await _handleExpiredSession(error) && mounted) {
-        setState(() => _error = '$error');
+    } on FormatException catch (error) {
+      if (mounted) {
+        setState(
+          () => _issues['document'] = DariStrings.translate(error.message),
+        );
       }
+    } catch (error) {
+      if (mounted) setState(() => _error = _requestFailure(error));
     }
   }
 
@@ -138,8 +315,27 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
 
   Future<void> _submit() async {
     final file = _file;
-    if (file == null) {
-      setState(() => _error = 'نخست عکس یا فایل نسخه را انتخاب کنید.');
+    if (_submitting) return;
+    final issues = <String, String>{
+      if (file == null)
+        'document': DariStrings.t(
+          'نخست عکس یا فایل نسخه را انتخاب کنید.',
+          'Choose your prescription file first.',
+        ),
+      if (!customerDemo && _patientController.text.trim().runes.length > 180)
+        'patient_name': _fieldIssue('patient_name'),
+      if (!customerDemo &&
+          validateAfghanPhone(_phoneController.text, optional: true) != null)
+        'contact_phone': _fieldIssue('contact_phone'),
+    };
+    setState(() {
+      _error = '';
+      _issues
+        ..clear()
+        ..addAll(issues);
+    });
+    if (file == null || issues.isNotEmpty) {
+      _revealIssue();
       return;
     }
     setState(() {
@@ -153,14 +349,16 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
           .upload(
             filePath: file.path,
             filename: file.name,
-            fields: {
-              'patient_name': _patientController.text.trim(),
-              'contact_phone': normalizeAfghanPhone(
-                _phoneController.text,
-                allowBlank: true,
-              ),
-              'customer_note': _noteController.text.trim(),
-            },
+            fields: customerDemo
+                ? const <String, String>{}
+                : {
+                    'patient_name': _patientController.text.trim(),
+                    'contact_phone': normalizeAfghanPhone(
+                      _phoneController.text,
+                      allowBlank: true,
+                    ),
+                    'customer_note': _noteController.text.trim(),
+                  },
             onProgress: (sent, total) {
               if (mounted && total > 0) {
                 setState(() => _progress = sent / total);
@@ -184,7 +382,15 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
       );
     } catch (error) {
       if (!await _handleExpiredSession(error) && mounted) {
-        setState(() => _error = '$error');
+        setState(() {
+          if (error is ApiException) {
+            for (final field in error.fields.keys.where(_targets.containsKey)) {
+              _issues[field] = _fieldIssue(field);
+            }
+          }
+          if (_issues.isEmpty) _error = _requestFailure(error);
+        });
+        _revealIssue();
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -199,32 +405,43 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
       if (!await _handleExpiredSession(error) && mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        ).showSnackBar(SnackBar(content: Text(_requestFailure(error))));
       }
     }
   }
 
   Future<void> _respond(Prescription prescription) async {
     final controller = TextEditingController();
+    final sampleReply = DariStrings.t(
+      'پاسخ نمونه برای بررسی نسخهٔ آزمایشی.',
+      'Sample reply for the demonstration prescription.',
+    );
     final response = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('پاسخ به فارمسست'),
-        content: TextField(
-          controller: controller,
-          minLines: 3,
-          maxLines: 5,
-          decoration: InputDecoration(
-            hintText: DariStrings.translate('توضیح مورد نیاز را بنویسید...'),
-          ),
-        ),
+        content: customerDemo
+            ? Text(sampleReply)
+            : TextField(
+                controller: controller,
+                minLines: 3,
+                maxLines: 5,
+                decoration: InputDecoration(
+                  hintText: DariStrings.translate(
+                    'توضیح مورد نیاز را بنویسید...',
+                  ),
+                ),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('انصراف'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(
+              context,
+              customerDemo ? sampleReply : controller.text.trim(),
+            ),
             child: const Text('ارسال پاسخ'),
           ),
         ],
@@ -241,41 +458,28 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
       if (!await _handleExpiredSession(error) && mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        ).showSnackBar(SnackBar(content: Text(_requestFailure(error))));
       }
     }
   }
 
-  Future<void> _addAuthorizedBundle(Prescription prescription) async {
+  Future<void> _addApprovedMedicines(Prescription prescription) async {
+    if (_addingBundleId != null) return;
     setState(() => _addingBundleId = prescription.id);
     try {
-      final result = await ref
+      await ref
           .read(cartProvider.notifier)
-          .addPrescriptionBundle(prescription.id);
+          .addApprovedMedicines(
+            prescription.id,
+            medicineId: widget.requestedMedicineId,
+          );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result.added > 0
-                ? DariStrings.t(
-                    '${result.added} دوای تأییدشده به سبد افزوده شد. سبد را بررسی و خودتان پرداخت را تأیید کنید.',
-                    '${result.added} approved medicine item(s) were added. Review the cart and confirm checkout yourself.',
-                  )
-                : DariStrings.translate(
-                    'دواهای تأییدشده از قبل در سبد شما است.',
-                  ),
-          ),
-          action: SnackBarAction(
-            label: 'سبد',
-            onPressed: () => context.go('/cart'),
-          ),
-        ),
-      );
+      context.go('/cart');
     } catch (error) {
-      if (mounted) {
+      if (!await _handleExpiredSession(error) && mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        ).showSnackBar(SnackBar(content: Text(_requestFailure(error))));
       }
     } finally {
       if (mounted) setState(() => _addingBundleId = null);
@@ -289,13 +493,20 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
       destination: CustomerDestination.prescriptions,
       fallbackPath: '/catalogue',
       child: Scaffold(
-        appBar: const V2CustomerTopBar(),
+        appBar: WorkflowHeader(
+          DariStrings.t('ارسال نسخه', 'Upload prescription'),
+        ),
+        backgroundColor: V2.surface,
         body: RefreshIndicator(
           onRefresh: () async => ref.invalidate(prescriptionsProvider),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
-              const _Intro(),
+              _Intro(
+                choose: !customerDemo && _file == null && !_submitting
+                    ? _chooseSource
+                    : null,
+              ),
               const SizedBox(height: 14),
               _UploadCard(
                 file: _file,
@@ -304,9 +515,19 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
                 noteController: _noteController,
                 progress: _progress,
                 error: _error,
+                issues: _issues,
+                targets: _targets,
+                onEdit: (field) {
+                  if (_issues.containsKey(field)) {
+                    setState(() => _issues.remove(field));
+                  }
+                },
                 submitting: _submitting,
-                onPick: _chooseSource,
-                onRetake: () => _pick(PrescriptionPickSource.camera),
+                onDirectPick: customerDemo ? null : _pick,
+                onPick: customerDemo ? _chooseDemoSample : _chooseSource,
+                onRetake: customerDemo
+                    ? _chooseDemoSample
+                    : () => _pick(PrescriptionPickSource.camera),
                 onRemove: _removeFile,
                 onSubmit: _submit,
               ),
@@ -319,7 +540,7 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
               prescriptions.when(
                 loading: () => const SkeletonBox(height: 180),
                 error: (error, _) => AsyncMessage(
-                  message: '$error',
+                  message: _requestFailure(error),
                   onRetry: () => ref.invalidate(prescriptionsProvider),
                 ),
                 data: (items) => items.isEmpty
@@ -338,9 +559,13 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
                                   requestedMedicineId:
                                       widget.requestedMedicineId,
                                   onCancel: () => _cancel(item),
+                                  onResubmit: customerDemo
+                                      ? _chooseDemoSample
+                                      : _chooseSource,
                                   onRespond: () => _respond(item),
                                   addingBundle: _addingBundleId == item.id,
-                                  onAddBundle: () => _addAuthorizedBundle(item),
+                                  onAddBundle: () =>
+                                      _addApprovedMedicines(item),
                                 ),
                               ),
                             )
@@ -356,37 +581,134 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro();
+  const _Intro({this.choose});
+  final VoidCallback? choose;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: DarmaltonColors.mint,
-      borderRadius: BorderRadius.circular(DarmaltonRadius.large),
-    ),
-    child: const Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'نسخه داکتر خود را ارسال کنید',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 19),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        button: choose != null,
+        label: choose == null
+            ? null
+            : DariStrings.t(
+                'افزودن عکس یا فایل نسخه',
+                'Add a prescription photo or file',
               ),
-              SizedBox(height: 8),
-              Text(
-                'فایل خصوصی می‌ماند و فقط شما و تیم مجاز داروخانه آن را می‌بینید.',
+        child: Material(
+          color: const Color(0xffdfebff),
+          borderRadius: BorderRadius.circular(20),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: choose == null
+                ? null
+                : const Key('prescription-source-button'),
+            onTap: choose,
+            child: SizedBox(
+              height: (MediaQuery.sizeOf(context).width * .61).clamp(
+                176.0,
+                258.0,
               ),
-            ],
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xffe0ebff),
+                      Color(0xffccdfff),
+                      Color(0xffedf3ff),
+                    ],
+                  ),
+                ),
+                child: Center(
+                  child: CustomPaint(
+                    foregroundPainter: const _ScanCorners(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Image.asset(
+                        'assets/redesign/fidelity-rx.webp',
+                        width: 192,
+                        height: 197,
+                        cacheWidth: 508,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        errorBuilder: (_, _, _) => const SizedBox(
+                          width: 152,
+                          height: 148,
+                          child: Icon(
+                            Icons.assignment_outlined,
+                            size: 73,
+                            color: V2.action,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-        SizedBox(width: 14),
-        Icon(Icons.assignment_add, size: 66, color: DarmaltonColors.teal),
-      ],
-    ),
+      ),
+      const SizedBox(height: 14),
+      Text(
+        DariStrings.t('نسخه داکتر خود را ارسال کنید', 'Add your prescription'),
+        textAlign: TextAlign.center,
+        style: V2.text(20, color: V2.ink, weight: FontWeight.w700),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        customerDemo
+            ? DariStrings.t(
+                'برای دیدن مراحل بررسی، یک نسخهٔ آزمایشی انتخاب کنید. به معلومات مریض نیاز نیست.',
+                'Choose a sample to try pharmacist review. No patient details are needed.',
+              )
+            : DariStrings.t(
+                'یک عکس خوانا یا فایل PDF بفرستید. فارمسست نسخه را پیش از سفارش بررسی می‌کند.',
+                'Upload a clear photo or PDF. A pharmacist will review your prescription before you order.',
+              ),
+        textAlign: TextAlign.center,
+        style: V2.text(13, color: V2.body),
+      ),
+    ],
   );
+}
+
+class _ScanCorners extends CustomPainter {
+  const _ScanCorners();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final brush = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = V2.action
+      ..strokeCap = StrokeCap.round;
+    final rect = Offset.zero & size;
+    for (final (corner, x, y) in [
+      (rect.topLeft, 1.0, 1.0),
+      (rect.topRight, -1.0, 1.0),
+      (rect.bottomLeft, 1.0, -1.0),
+      (rect.bottomRight, -1.0, -1.0),
+    ]) {
+      final point = corner + Offset(x * 4, y * 4);
+      canvas.drawPath(
+        Path()
+          ..moveTo(point.dx, point.dy + y * 13)
+          ..lineTo(point.dx, point.dy + y * 4)
+          ..quadraticBezierTo(point.dx, point.dy, point.dx + x * 4, point.dy)
+          ..lineTo(point.dx + x * 13, point.dy),
+        brush,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanCorners oldDelegate) => false;
 }
 
 class _UploadCard extends StatelessWidget {
@@ -397,8 +719,12 @@ class _UploadCard extends StatelessWidget {
     required this.noteController,
     required this.progress,
     required this.error,
+    required this.issues,
+    required this.targets,
+    required this.onEdit,
     required this.submitting,
     required this.onPick,
+    required this.onDirectPick,
     required this.onRetake,
     required this.onRemove,
     required this.onSubmit,
@@ -410,29 +736,93 @@ class _UploadCard extends StatelessWidget {
   final TextEditingController noteController;
   final double? progress;
   final String error;
+  final Map<String, String> issues;
+  final Map<String, GlobalKey> targets;
+  final ValueChanged<String> onEdit;
   final bool submitting;
   final VoidCallback onPick;
+  final ValueChanged<PrescriptionPickSource>? onDirectPick;
   final VoidCallback onRetake;
   final VoidCallback onRemove;
   final VoidCallback onSubmit;
 
   @override
-  Widget build(BuildContext context) => DarmaltonCard(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const CircleAvatar(
-          radius: 38,
-          backgroundColor: DarmaltonColors.mint,
-          foregroundColor: DarmaltonColors.teal,
-          child: Icon(Icons.cloud_upload_outlined, size: 42),
-        ),
-        const SizedBox(height: 12),
+        if (!customerDemo && file == null) ...[
+          SizedBox.shrink(key: targets['document']),
+          for (final option in [
+            (
+              PrescriptionPickSource.camera,
+              Icons.photo_camera_outlined,
+              DariStrings.t('گرفتن عکس', 'Take a photo'),
+            ),
+            (
+              PrescriptionPickSource.gallery,
+              Icons.photo_library_outlined,
+              DariStrings.t('انتخاب از گالری', 'Choose from gallery'),
+            ),
+            (
+              PrescriptionPickSource.file,
+              Icons.picture_as_pdf_outlined,
+              DariStrings.t('بارگذاری PDF', 'Upload PDF'),
+            ),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  alignment: AlignmentDirectional.centerStart,
+                  minimumSize: const Size.fromHeight(50),
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 14, 6),
+                  foregroundColor: option.$1 == PrescriptionPickSource.camera
+                      ? V2.action
+                      : V2.ink,
+                  backgroundColor: option.$1 == PrescriptionPickSource.camera
+                      ? const Color(0xffd5e5ff)
+                      : const Color(0xffedf2fc),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  side: BorderSide(
+                    color: option.$1 == PrescriptionPickSource.camera
+                        ? const Color(0xffa8c7ff)
+                        : V2.line,
+                  ),
+                ),
+                key: Key('prescription-direct-${option.$1.name}'),
+                onPressed: submitting || onDirectPick == null
+                    ? null
+                    : () => onDirectPick!(option.$1),
+                child: Row(
+                  children: [
+                    Icon(option.$2, size: 22),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        option.$3,
+                        style: V2.text(
+                          14,
+                          weight: FontWeight.w600,
+                          color: option.$1 == PrescriptionPickSource.camera
+                              ? V2.action
+                              : V2.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
         const Text(
           'JPG، PNG یا PDF تا ۱۰ مگابایت',
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         if (file?.isImage == true) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(DarmaltonRadius.small),
@@ -448,17 +838,53 @@ class _UploadCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
-        OutlinedButton.icon(
-          key: const Key('prescription-source-button'),
-          onPressed: submitting ? null : onPick,
-          icon: const Icon(Icons.attach_file),
-          label: Text(file?.name ?? 'افزودن عکس یا فایل نسخه'),
+        if (customerDemo || file != null)
+          KeyedSubtree(
+            key: targets['document'],
+            child: OutlinedButton.icon(
+              key: const Key('prescription-source-button'),
+              onPressed: submitting ? null : onPick,
+              icon: const Icon(Icons.attach_file),
+              label: Text(
+                file?.name ??
+                    (customerDemo
+                        ? DariStrings.t(
+                            'انتخاب نسخهٔ آزمایشی',
+                            'Choose a demonstration sample',
+                          )
+                        : 'افزودن عکس یا فایل نسخه'),
+              ),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.privacy_tip_outlined,
+                color: V2.success,
+                size: 18,
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  DariStrings.t(
+                    'فقط شما و کارکنان مجاز داروخانه به نسخه دسترسی دارید.',
+                    'Only you and authorized pharmacy staff can access the file.',
+                  ),
+                  style: V2.text(11, color: V2.body),
+                ),
+              ),
+            ],
+          ),
         ),
+        if (issues['document'] case final String issue)
+          Text(issue, style: const TextStyle(color: DarmaltonColors.danger)),
         if (file != null) ...[
           const SizedBox(height: 8),
           Row(
             children: [
-              if (file!.isImage) ...[
+              if (!customerDemo && file!.isImage) ...[
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: submitting ? null : onRetake,
@@ -481,34 +907,48 @@ class _UploadCard extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: 14),
-        TextField(
-          controller: patientController,
-          decoration: InputDecoration(
-            labelText: DariStrings.translate('نام مریض (اختیاری)'),
-            prefixIcon: const Icon(Icons.person_outline),
+        if (!customerDemo && file != null) ...[
+          const SizedBox(height: 14),
+          TextField(
+            key: targets['patient_name'],
+            enabled: !submitting,
+            onChanged: (_) => onEdit('patient_name'),
+            controller: patientController,
+            decoration: InputDecoration(
+              labelText: DariStrings.translate('نام مریض (اختیاری)'),
+              errorText: issues['patient_name'],
+              prefixIcon: const Icon(Icons.person_outline),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: phoneController,
-          keyboardType: TextInputType.phone,
-          textDirection: TextDirection.ltr,
-          decoration: InputDecoration(
-            labelText: DariStrings.translate('شماره تماس'),
-            prefixIcon: const Icon(Icons.phone_outlined),
+          const SizedBox(height: 10),
+          TextField(
+            key: targets['contact_phone'],
+            enabled: !submitting,
+            onChanged: (_) => onEdit('contact_phone'),
+            controller: phoneController,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              labelText: DariStrings.translate('شماره تماس'),
+              errorText: issues['contact_phone'],
+              prefixIcon: const Icon(Icons.phone_outlined),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: noteController,
-          minLines: 2,
-          maxLines: 3,
-          decoration: InputDecoration(
-            labelText: DariStrings.translate('یادداشت (اختیاری)'),
-            prefixIcon: const Icon(Icons.edit_note_outlined),
+          const SizedBox(height: 10),
+          TextField(
+            key: targets['customer_note'],
+            enabled: !submitting,
+            onChanged: (_) => onEdit('customer_note'),
+            controller: noteController,
+            minLines: 2,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: DariStrings.translate('یادداشت (اختیاری)'),
+              errorText: issues['customer_note'],
+              prefixIcon: const Icon(Icons.edit_note_outlined),
+            ),
           ),
-        ),
+        ],
         if (progress != null) ...[
           const SizedBox(height: 14),
           LinearProgressIndicator(value: progress),
@@ -537,7 +977,7 @@ class _UploadCard extends StatelessWidget {
   );
 }
 
-class _PrescriptionCard extends StatelessWidget {
+class _PrescriptionCard extends ConsumerWidget {
   const _PrescriptionCard({
     required this.prescription,
     required this.requestedMedicineId,
@@ -545,6 +985,7 @@ class _PrescriptionCard extends StatelessWidget {
     required this.onRespond,
     required this.addingBundle,
     required this.onAddBundle,
+    required this.onResubmit,
   });
 
   final Prescription prescription;
@@ -552,25 +993,22 @@ class _PrescriptionCard extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback onRespond;
   final bool addingBundle;
-  final VoidCallback onAddBundle;
+  final VoidCallback onAddBundle, onResubmit;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final warning = {
       'REJECTED',
       'EXPIRED',
       'CANCELLED',
-    }.contains(prescription.status);
-    final (statusColor, statusSurface) = switch (prescription.status) {
+    }.contains(prescription.effectiveStatus);
+    final (statusColor, statusSurface) = switch (prescription.effectiveStatus) {
       'APPROVED' => (const Color(0xFF247446), const Color(0xFFE5F5EB)),
-      'CLARIFICATION_REQUESTED' || 'EXPIRED' => (
-        const Color(0xFF87551F),
-        const Color(0xFFF9EAD9),
-      ),
-      'CANCELLED' || 'REJECTED' => (
-        const Color(0xFFA95050),
-        const Color(0xFFF8EEEE),
-      ),
+      'USED' => (const Color(0xff455d69), const Color(0xffedf2f5)),
+      'CLARIFICATION_REQUESTED' ||
+      'EXPIRED' => (const Color(0xFF87551F), const Color(0xFFF9EAD9)),
+      'CANCELLED' ||
+      'REJECTED' => (const Color(0xFFA95050), const Color(0xFFF8EEEE)),
       _ => (const Color(0xFF465A60), const Color(0xFFEEF6F7)),
     };
     return DarmaltonCard(
@@ -591,10 +1029,15 @@ class _PrescriptionCard extends StatelessWidget {
                 ),
               ),
               StatusChip(
-                label: prescriptionStatusLabel(prescription.status),
+                label: prescription.effectiveStatus == 'USED'
+                    ? DariStrings.t(
+                        'اجازهٔ نسخه به‌طور کامل استفاده شده',
+                        'Authorization fully used',
+                      )
+                    : prescriptionStatusLabel(prescription.effectiveStatus),
                 icon: warning
                     ? Icons.cancel_outlined
-                    : prescription.status == 'APPROVED'
+                    : prescription.effectiveStatus == 'APPROVED'
                     ? Icons.check_circle_outline
                     : Icons.schedule_outlined,
                 color: statusColor,
@@ -609,7 +1052,18 @@ class _PrescriptionCard extends StatelessWidget {
           ),
           if (prescription.customerVisibleNote.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(prescription.customerVisibleNote),
+            Text(
+              customerDemo &&
+                      prescription.customerVisibleNote ==
+                          'Demo sample rejected.'
+                  ? (ref.watch(authProvider).value?.preferredLanguage == 'ps'
+                        ? 'ازمایښتي نسخه رد شوه.'
+                        : DariStrings.t(
+                            'نسخهٔ آزمایشی رد شد.',
+                            'Demo sample rejected.',
+                          ))
+                  : prescription.customerVisibleNote,
+            ),
           ],
           if (prescription.clarificationRequest.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -627,6 +1081,25 @@ class _PrescriptionCard extends StatelessWidget {
               ),
             ),
           ],
+          if ({
+            'REJECTED',
+            'EXPIRED',
+            'USED',
+          }.contains(prescription.effectiveStatus))
+            TextButton.icon(
+              onPressed: onResubmit,
+              icon: const Icon(Icons.upload_file),
+              label: Text(
+                DariStrings.t('ارسال نسخهٔ جدید', 'Submit a new prescription'),
+              ),
+            ),
+          if (prescription.expiresAt case final expiry?)
+            Text(
+              DariStrings.t('تاریخ انقضا: ', 'Expires on ') +
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatMediumDate(expiry.toLocal()),
+            ),
           if (prescription.authorizedMedicines.isNotEmpty) ...[
             const SizedBox(height: 14),
             const Text(
@@ -636,19 +1109,40 @@ class _PrescriptionCard extends StatelessWidget {
             ...prescription.authorizedMedicines.map(
               (authorized) => ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(authorized.medicineName),
+                title: Text(
+                  authorized.pack?.name.isNotEmpty == true
+                      ? authorized.pack!.name
+                      : authorized.medicineName,
+                ),
                 subtitle: Text(
-                  '${DariStrings.t('تا ${authorized.maxQuantity} عدد', 'Up to ${authorized.maxQuantity}')}${authorized.instructions.isEmpty ? '' : ' · ${authorized.instructions}'}',
+                  [
+                    if (authorized.pack case final pack?) ...[
+                      pack.metadata,
+                      pack.form,
+                      pack.sku,
+                    ],
+                    DariStrings.t(
+                      'تعداد مجاز: ${cartCount(authorized.maxQuantity)} بسته',
+                      'Authorized: ${authorized.maxQuantity} packs',
+                    ),
+                    if (authorized.remainingQuantity case final n?)
+                      DariStrings.t(
+                        'قابل افزودن: ${cartCount(n)} بسته',
+                        'Remaining to add: $n',
+                      ),
+                    authorized.instructions,
+                  ].where((field) => field.isNotEmpty).join(' · '),
                 ),
               ),
             ),
-            if (prescription.canAddToCart &&
+            if (prescription.hasUsableApproval &&
                 (requestedMedicineId == null ||
                     prescription.authorizedMedicines.any(
                       (item) => item.medicineId == requestedMedicineId,
                     ))) ...[
               const SizedBox(height: 8),
               FilledButton.icon(
+                key: ValueKey('approved-cart-${prescription.id}'),
                 onPressed: addingBundle ? null : onAddBundle,
                 icon: addingBundle
                     ? const SizedBox.square(
@@ -659,6 +1153,11 @@ class _PrescriptionCard extends StatelessWidget {
                 label: Text(
                   addingBundle
                       ? 'در حال افزودن…'
+                      : requestedMedicineId != null
+                      ? DariStrings.t(
+                          'افزودن همین بسته به سبد',
+                          'Add this pack to cart',
+                        )
                       : 'افزودن همه دواهای تأییدشده به سبد',
                 ),
               ),

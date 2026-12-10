@@ -5,91 +5,65 @@ import 'package:go_router/go_router.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
+import '../../core/widgets.dart' show MedicineImage;
 import 'product_system.dart';
 import 'tokens.dart';
 import 'money.dart';
-import 'motion.dart';
+import 'medicine_metadata.dart';
 
-// A family needs an explicitly approved catalogue default before Home can
-// attach one member's live price to the whole family. No API field provides it.
-const approvedHomeBaseSkuByFamily = <String, String>{
-  'family-085a7515e640e437': 'MED-0058', // Amlodipin 5 mg tablet, 20 tablets
-  'family-05e68a3a90659efb':
-      'MED-0008', // Amoxicillin/clavulanate 375 mg, 6 tablets
-};
+/// Identifies Home and catalog placements of the shared exact-pack card.
+enum ProductCardPresentation { catalogue, homeDiscovery, categoryRow }
 
-Medicine? homeCatalogueBaseVariant(Medicine family) {
-  if (family.variants.length == 1) return family.variants.single;
-  final sku = approvedHomeBaseSkuByFamily[family.familyCode];
-  if (sku == null) return null;
-  for (final variant in family.variants) {
-    if (variant.sku == sku) return variant;
-  }
-  return null;
-}
+/// The alternate accent is an explicit component-review choice only.
+enum ProductCardActionAccent { cobalt, brandTeal }
 
-// Home-only display aliases. Backend identity, numbers and selected SKU remain
-// untouched; lexical translation also covers compact/compound pack strings.
-const _homeDariMetadataAliases = <String, String>{
-  'tablet': 'قرص',
-  'tablets': 'قرص',
-  'capsule': 'کپسول',
-  'capsules': 'کپسول',
-  'bottle': 'بوتل',
-  'bottles': 'بوتل',
-  'syrup': 'شربت',
-  'syrups': 'شربت',
-  'suspension': 'سوسپانسیون',
-  'suspensions': 'سوسپانسیون',
-  'powder': 'پودر',
-  'powders': 'پودر',
-  'pack': 'بسته',
-  'packs': 'بسته',
-  'sachet': 'ساشه',
-  'sachets': 'ساشه',
-  'drop': 'قطره',
-  'drops': 'قطره',
-  'vial': 'ویال',
-  'vials': 'ویال',
-  'ampoule': 'آمپول',
-  'ampoules': 'آمپول',
-  'injection': 'آمپول',
-  'infusion': 'انفیوژن',
-  'mg': 'میلی‌گرام',
-  'g': 'گرام',
-  'ml': 'میلی‌لیتر',
-};
-
-String _homeDariMetadata(String raw) => raw
-    .replaceAll(
-      RegExp(r'chewable\s+tablets?', caseSensitive: false),
-      'قرص جویدنی',
-    )
-    .replaceAll(RegExp(r'w/v', caseSensitive: false), 'وزن/حجم')
-    .replaceAllMapped(RegExp(r'(\d)(?=[A-Za-z])'), (m) => '${m[1]} ')
-    .replaceAllMapped(
-      RegExp(r'[A-Za-z]+'),
-      (m) => _homeDariMetadataAliases[m[0]!.toLowerCase()] ?? m[0]!,
-    )
-    .replaceAllMapped(RegExp(r'[0-9]'), (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m[0]!)]);
+/// Grouped API rows identify their representative SKU by id. Retained, older
+/// groups may use a synthetic parent id; display an actual member in that case.
+Medicine homeCatalogueBaseVariant(Medicine family) =>
+    representativeMedicine(family);
 
 /// Exact SKU metadata is localized only for display. Compound strengths, pack
 /// counts, decimal values, ratios and the original product form are preserved.
 String homeVariantMetadata(Medicine variant, String languageCode) {
+  final retail = variant.retail;
+  if (retail != null) {
+    return [
+      retail.label(retail.strength, languageCode),
+      retail.label(retail.pack, languageCode),
+    ].where((value) => value.isNotEmpty).join(' · ');
+  }
   final english = languageCode == 'en';
-  final rawStrength = variant.strength.trim();
+  final rawStrength = variant.strength.trim().replaceAllMapped(
+    RegExp(r'(\d)(?=[A-Za-z])'),
+    (m) => '${m[1]} ',
+  );
   final rawForm = variant.dosageForm.trim();
-  final rawPack = variant.packSize.trim();
+  var rawPack = variant.packSize.trim().replaceAllMapped(
+    RegExp(r'(\d)(?=[A-Za-z])'),
+    (m) => '${m[1]} ',
+  );
+  // A single pack containing a stated count does not need an extra container
+  // phrase. Only this explicit structured pattern is shortened; unknown pack
+  // attributes and conflicting form data remain as supplied.
+  final singlePack = RegExp(
+    r'^1\s+pack\s+(\d+)\s+(tablets?|capsules?|sachets?)$',
+    caseSensitive: false,
+  ).firstMatch(rawPack);
+  if (singlePack != null) {
+    final count = singlePack[1]!;
+    final unit = singlePack[2]!.toLowerCase().replaceFirst(RegExp(r's$'), '');
+    rawPack = '$count $unit${count == '1' ? '' : 's'}';
+  }
   final match = RegExp(
     english
-        ? r'^(\d+)\s+(tablets?|capsules?|ampoules?|sachets?|bottles?)$'
+        ? r'^(\d+)\s+(tablets?|capsules?|ampoules?|sachets?|bottles?|suspensions?|syrups?|powders?|packs?|drops?|vials?)$'
         : r'^(\d+)\s*(tablets?|capsules?|ampoules?|sachets?|bottles?|suspensions?|syrups?|powders?|packs?|drops?|vials?)$',
     caseSensitive: false,
   ).firstMatch(rawPack);
   final unit = match?.group(2)?.toLowerCase();
   final form = english
       ? rawForm
-      : _homeDariMetadata(
+      : dariMedicineMetadata(
           variant.dosageFormDari.trim().isNotEmpty
               ? variant.dosageFormDari.trim()
               : rawForm,
@@ -99,12 +73,12 @@ String homeVariantMetadata(Medicine variant, String languageCode) {
       unit != null &&
       (english
           ? unit.startsWith(rawForm.toLowerCase())
-          : form == _homeDariMetadataAliases[unit]);
+          : form == dariMedicineMetadata(unit));
   return [
     if (rawStrength.isNotEmpty)
-      english ? rawStrength : _homeDariMetadata(rawStrength),
+      english ? rawStrength : dariMedicineStrength(variant),
     if (form.isNotEmpty && !packAlreadyNamesForm) form,
-    if (rawPack.isNotEmpty) english ? rawPack : _homeDariMetadata(rawPack),
+    if (rawPack.isNotEmpty) english ? rawPack : dariMedicineMetadata(rawPack),
   ].join(' · ');
 }
 
@@ -112,26 +86,29 @@ class V2ProductCard extends ConsumerStatefulWidget {
   const V2ProductCard({
     required this.medicine,
     this.live = true,
-    this.compact = false,
-    this.referenceCompact = false,
+    this.presentation = ProductCardPresentation.catalogue,
+    this.actionAccent = ProductCardActionAccent.brandTeal,
+    this.onOpen,
+    this.onAction,
     super.key,
   });
   final Medicine medicine;
+  final ValueChanged<Medicine>? onOpen, onAction;
   final bool live;
-  final bool compact;
-  final bool referenceCompact;
+  final ProductCardPresentation presentation;
+  final ProductCardActionAccent actionAccent;
   @override
   ConsumerState<V2ProductCard> createState() => _V2ProductCardState();
 }
 
 class _V2ProductCardState extends ConsumerState<V2ProductCard> {
-  bool busy = false, added = false;
-  @override
-  void didUpdateWidget(covariant V2ProductCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if ((widget.compact || widget.referenceCompact) &&
-        oldWidget.medicine.id != widget.medicine.id) {
-      added = false;
+  bool busy = false;
+
+  void open(Medicine m) {
+    if (widget.onOpen != null) {
+      widget.onOpen!(m);
+    } else {
+      context.push('/medicines/${m.id}');
     }
   }
 
@@ -139,9 +116,11 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
     if (busy) return;
     setState(() => busy = true);
     try {
-      await ref.read(cartProvider.notifier).add(widget.medicine);
-      if (!mounted) return;
-      setState(() => added = true);
+      final sku = homeCatalogueBaseVariant(widget.medicine);
+      await ref.read(cartProvider.notifier).add(sku);
+      if (!mounted || homeCatalogueBaseVariant(widget.medicine).id != sku.id) {
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           showCloseIcon: true,
@@ -174,578 +153,867 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
 
   @override
   Widget build(BuildContext context) {
-    final m = widget.medicine;
-    final homeBase = widget.referenceCompact
-        ? homeCatalogueBaseVariant(m)
-        : null;
+    final m = homeCatalogueBaseVariant(widget.medicine);
     final live = widget.live && !ref.watch(offlineProvider);
     final canAdd =
         live &&
-        m.variants.length == 1 &&
+        m.canOrder &&
         !m.prescriptionRequired &&
         m.inStock &&
-        m.price != null;
-    final large = MediaQuery.textScalerOf(context).scale(14) > 18;
+        m.currentPrice != null;
     return LayoutBuilder(
-      builder: (context, box) {
-        if (widget.referenceCompact) {
-          return Material(
-            color: Colors.white,
-            shape: const RoundedRectangleBorder(
-              borderRadius: V2.cardRadius,
-              side: BorderSide(color: V2.line),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => context.push('/medicines/${m.id}'),
-              child: Padding(
-                padding: const EdgeInsets.all(5),
+      builder: (context, box) =>
+          widget.presentation == ProductCardPresentation.categoryRow
+          ? _categoryCard(context, box, m, live, canAdd)
+          : _homeCard(context, box, m, live, canAdd),
+    );
+  }
+
+  Widget _categoryCard(
+    BuildContext context,
+    BoxConstraints box,
+    Medicine m,
+    bool live,
+    bool canAdd,
+  ) {
+    final language = Localizations.localeOf(context).languageCode;
+    final details = homeVariantMetadata(m, language);
+    final imageWidth = (box.maxWidth * .32).clamp(84.0, 131.0);
+    final form =
+        m.retail?.label(m.retail!.form, language) ?? m.displayDosageForm;
+    final identity = [
+      details,
+      if (form.isNotEmpty &&
+          !details.toLowerCase().contains(form.toLowerCase()) &&
+          !details.toLowerCase().contains(
+            form.toLowerCase().replaceFirst(RegExp(r's$'), ''),
+          ))
+        form,
+    ].where((v) => v.isNotEmpty).join(' · ');
+    final review = m.needsDispensingReview && !m.canOrder;
+    return Material(
+      color: Colors.white,
+      elevation: 1,
+      shadowColor: const Color(0x231c3f80),
+      borderRadius: BorderRadius.circular(15),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('product-card-open-${m.id}'),
+        onTap: () => open(m),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(7, 7, 8, 7),
+          child: Row(
+            children: [
+              SizedBox(
+                width: imageWidth,
+                height: imageWidth * .81,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: MedicineImage(
+                    medicine: m,
+                    compactFallback: true,
+                    backgroundColor: const Color(0xfff6f8ff),
+                    padding: const EdgeInsets.all(2),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: V2ProductImage(medicine: homeBase ?? m),
-                          ),
-                          Positioned(
-                            left: 0,
-                            top: 0,
-                            child: V2FavoriteButton(
-                              medicine: m,
-                              compact:
-                                  widget.compact || widget.referenceCompact,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      _cardTitle(m),
+                      style: V2.text(
+                        16,
+                        weight: FontWeight.w800,
+                        color: V2.ink,
+                        height: 1.16,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    SizedBox(
-                      // Reserve the same two-line name slot on every English
-                      // Home card; the approved card and rail heights stay fixed.
-                      height:
-                          MediaQuery.textScalerOf(context).scale(11) *
-                          1.3 *
-                          (DariStrings.isEnglish ? 2 : 1),
-                      child: Text(
-                        m.displayName,
-                        maxLines: DariStrings.isEnglish ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: V2.text(
-                          11,
-                          weight: FontWeight.w600,
-                          color: V2.ink,
-                          height: 1.3,
+                    if (identity.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          identity,
+                          style: V2.text(12, color: V2.body, height: 1.23),
                         ),
                       ),
-                    ),
-                    if (homeBase != null)
-                      Text(
-                        homeVariantMetadata(
-                          homeBase,
-                          Localizations.localeOf(context).languageCode,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: V2.text(8, color: V2.muted, height: 1.15),
-                      ),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              live && homeBase?.price != null
-                                  ? formatV2Afn(
-                                      homeBase!.price!,
-                                      Localizations.localeOf(
-                                        context,
-                                      ).languageCode,
-                                    )
-                                  : DariStrings.t(
-                                      'قیمت زنده ناموجود',
-                                      'Price unavailable',
-                                    ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textDirection: Directionality.of(context),
-                              style: V2.text(
-                                10,
-                                weight: FontWeight.w700,
-                                color: V2.ink,
-                                height: 1.3,
-                              ),
-                            ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          _homeAvailability(m, live),
+                          style: V2.text(
+                            11,
+                            weight: FontWeight.w600,
+                            color: m.inStock && live ? V2.success : V2.muted,
                           ),
-                          _action(m, canAdd),
-                        ],
-                      ),
+                        ),
+                        if (m.prescriptionRequired) const V2PrescriptionBadge(),
+                        if (review)
+                          Text(
+                            DariStrings.t(
+                              'در انتظار بررسی فارمسست',
+                              'Awaiting pharmacist review',
+                            ),
+                            style: V2.text(11, color: V2.muted),
+                          ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _HomeCompactPriceGroup(
+                            medicineId: m.id,
+                            price: _cardPrice(m, live, false, language),
+                            quote: _verifiedCardOffer(m, live),
+                          ),
+                        ),
+                        _action(m, canAdd, homeCompact: true),
+                      ],
                     ),
                   ],
                 ),
               ),
-            ),
-          );
-        }
-        final ownPriceRow =
-            large || _priceNeedsRow(context, m, live, box.maxWidth - 20);
-        return Material(
-          color: Colors.white,
-          shape: const RoundedRectangleBorder(
-            borderRadius: V2.cardRadius,
-            side: BorderSide(color: V2.line),
+            ],
           ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => context.push('/medicines/${m.id}'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AspectRatio(
-                    aspectRatio: 1.5,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(child: V2ProductImage(medicine: m)),
-                        PositionedDirectional(
-                          end: 0,
-                          top: 0,
-                          child: V2FavoriteButton(
-                            medicine: m,
-                            compact: widget.compact || widget.referenceCompact,
-                          ),
-                        ),
-                        if (widget.compact &&
-                            m.variants.any((v) => v.prescriptionRequired))
-                          const PositionedDirectional(
-                            start: 0,
-                            bottom: 0,
-                            child: V2PrescriptionBadge(),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (!widget.compact &&
-                      m.variants.any((v) => v.prescriptionRequired)) ...[
-                    const SizedBox(height: 4),
-                    const V2PrescriptionBadge(),
-                  ],
-                  const SizedBox(height: 5),
-                  Text(
-                    m.displayName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: V2.text(
-                      14,
-                      weight: FontWeight.w600,
-                      color: V2.ink,
-                      height: 1.4,
-                    ),
-                  ),
-                  if (widget.compact) ...[
-                    const Spacer(),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            m.variants.length > 1
-                                ? DariStrings.t(
-                                    'انتخاب گزینه',
-                                    'Choose variant',
-                                  )
-                                : live && m.price != null
-                                ? formatV2Afn(
-                                    m.price!,
-                                    Localizations.localeOf(
-                                      context,
-                                    ).languageCode,
-                                  )
-                                : DariStrings.t(
-                                    'قیمت زنده ناموجود',
-                                    'Price unavailable',
-                                  ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: V2.text(
-                              14,
-                              weight: FontWeight.w700,
-                              color: V2.ink,
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                        _action(m, canAdd),
-                      ],
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      familyMetadata(m),
-                      textAlign: TextAlign.start,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: V2.text(12, color: V2.muted),
-                    ),
-                    const SizedBox(height: 2),
-                    if (ownPriceRow) ...[
-                      Text(
-                        m.variants.length > 1
-                            ? DariStrings.t('انتخاب گزینه', 'Choose variant')
-                            : live && m.price != null
-                            ? formatV2Afn(
-                                m.price!,
-                                Localizations.localeOf(context).languageCode,
-                              )
-                            : DariStrings.t(
-                                'قیمت زنده ناموجود',
-                                'Price unavailable',
-                              ),
-                        style: V2.text(
-                          large ? 16 : 15,
-                          weight: FontWeight.w700,
-                          color: V2.ink,
-                          height: large ? 1.5 : 1.3,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          Expanded(child: _stock(m, live)),
-                          _action(m, canAdd),
-                        ],
-                      ),
-                    ] else
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  m.variants.length > 1
-                                      ? DariStrings.t(
-                                          'انتخاب گزینه',
-                                          'Choose variant',
-                                        )
-                                      : live && m.price != null
-                                      ? formatV2Afn(
-                                          m.price!,
-                                          Localizations.localeOf(
-                                            context,
-                                          ).languageCode,
-                                        )
-                                      : DariStrings.t(
-                                          'قیمت زنده ناموجود',
-                                          'Price unavailable',
-                                        ),
-                                  style: V2.text(
-                                    15,
-                                    weight: FontWeight.w700,
-                                    color: V2.ink,
-                                    height: 1.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                _stock(m, live),
-                              ],
-                            ),
-                          ),
-                          _action(m, canAdd),
-                        ],
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Widget _stock(Medicine m, bool live) => Text(
-    !live
-        ? DariStrings.t('برای موجودی وصل شوید', 'Connect for availability')
-        : m.variants.any((v) => v.inStock)
-        ? DariStrings.t('موجود در انبار', 'In stock')
-        : DariStrings.unavailable,
-    style: V2.text(12, color: live && m.inStock ? V2.success : V2.muted),
+  Widget _homeCard(
+    BuildContext context,
+    BoxConstraints box,
+    Medicine medicine,
+    bool live,
+    bool canAdd,
+  ) {
+    final width = box.maxWidth;
+    final language = Localizations.localeOf(context).languageCode;
+    final metadata = homeVariantMetadata(medicine, language);
+    return Material(
+      color: Colors.white,
+      elevation: 1,
+      shadowColor: const Color(0x241c3f80),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: const BorderSide(color: Color(0xffe1e8f5)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('product-card-open-${medicine.id}'),
+        onTap: () => open(medicine),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+          child: Column(
+            mainAxisSize: MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                key: ValueKey('card-image-stage-${medicine.id}'),
+                height: _homeImageHeight(width),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: MedicineImage(
+                          medicine: medicine,
+                          backgroundColor: const Color(0xfff5f8ff),
+                          compactFallback: true,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      end: -6,
+                      top: -4,
+                      child: V2FavoriteButton(medicine: medicine),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight:
+                      MediaQuery.textScalerOf(context).scale(13.25) * 2.4,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: _medicineTitle(medicine, _homeTitleStyle),
+                ),
+              ),
+              ...[
+                const SizedBox(height: 4),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight:
+                        MediaQuery.textScalerOf(context).scale(11.5) * 2.4,
+                  ),
+                  child: Tooltip(
+                    message: metadata,
+                    child: Semantics(
+                      label: metadata,
+                      excludeSemantics: true,
+                      child: Text(
+                        metadata,
+                        maxLines:
+                            MediaQuery.textScalerOf(context).scale(12) <= 15
+                            ? 3
+                            : null,
+                        overflow:
+                            MediaQuery.textScalerOf(context).scale(12) <= 15
+                            ? TextOverflow.ellipsis
+                            : null,
+                        textAlign: TextAlign.start,
+                        style: _homeMetadataStyle,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Text(
+                medicine.needsDispensingReview && !medicine.canOrder
+                    ? DariStrings.t(
+                        'در انتظار بررسی فارمسست',
+                        'Awaiting pharmacist review',
+                      )
+                    : _homeAvailability(medicine, live),
+                style: _homeMetadataStyle.copyWith(
+                  color: medicine.inStock && live ? V2.success : V2.muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (box.hasBoundedHeight) const Spacer(),
+              const SizedBox(height: 6),
+              _footer(medicine, live, canAdd, width - 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _footer(Medicine m, bool live, bool canAdd, double inner) {
+    final language = Localizations.localeOf(context).languageCode;
+    final price = _cardPrice(m, live, true, language);
+    final pricing = _HomeCompactPriceGroup(
+      medicineId: m.id,
+      price: price,
+      quote: _verifiedCardOffer(m, live),
+    );
+    final key = ValueKey('card-footer-${m.id}');
+    final action = _action(m, canAdd, homeCompact: true);
+    if (_stackCardAction(context, price, inner)) {
+      return Column(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          pricing,
+          Align(alignment: AlignmentDirectional.centerEnd, child: action),
+        ],
+      );
+    }
+    return Row(
+      key: key,
+      children: [
+        Expanded(child: pricing),
+        const SizedBox(width: 2),
+        action,
+      ],
+    );
+  }
+
+  Widget _medicineTitle(Medicine medicine, TextStyle style) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          label: medicine.displayName,
+          excludeSemantics: true,
+          child: Text(
+            _cardTitle(medicine),
+            maxLines: MediaQuery.textScalerOf(context).scale(12) <= 15
+                ? 2
+                : null,
+            overflow: MediaQuery.textScalerOf(context).scale(12) <= 15
+                ? TextOverflow.ellipsis
+                : null,
+            textAlign: TextAlign.start,
+            style: style,
+          ),
+        ),
+      ),
+      if (medicine.prescriptionRequired) ...[
+        const SizedBox(width: 3),
+        _HomePrescriptionIndicator(
+          key: ValueKey('home-rx-badge-${medicine.id}'),
+        ),
+      ],
+    ],
   );
 
-  Widget _action(Medicine m, bool canAdd) =>
-      widget.compact || widget.referenceCompact
-      ? _compactAction(m, canAdd)
-      : _listingAction(m, canAdd);
-
-  Widget _compactAction(Medicine m, bool canAdd) => IconButton(
-    key: ValueKey('home-add-${m.id}'),
-    tooltip: m.variants.any((variant) => variant.prescriptionRequired)
-        ? DariStrings.t('مشاهده روند نسخه', 'View prescription flow')
-        : canAdd
-        ? DariStrings.t('افزودن به سبد', 'Add to cart')
-        : DariStrings.t('انتخاب گونه محصول', 'Select product variant'),
-    style: IconButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.all(8),
-      backgroundColor: Colors.transparent,
-      foregroundColor: V2.action,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    ),
-    onPressed: busy
-        ? null
-        : canAdd
-        ? add
-        : () => context.push('/medicines/${m.id}'),
-    icon: Container(
-      width: 30,
-      height: 30,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: canAdd ? const Color(0xFFE1F2F2) : V2.surface,
-        borderRadius: BorderRadius.circular(8),
+  Widget _action(
+    Medicine m,
+    bool canAdd, {
+    bool homeCompact = false,
+  }) => SizedBox(
+    width: 44,
+    height: 44,
+    child: IconButton(
+      key: ValueKey('home-add-${m.id}'),
+      tooltip:
+          m.prescriptionRequired &&
+              m.canOrder &&
+              m.inStock &&
+              widget.live &&
+              !ref.watch(offlineProvider)
+          ? DariStrings.t('مشاهده روند نسخه', 'View prescription flow')
+          : canAdd
+          ? DariStrings.t('افزودن به سبد', 'Add to cart')
+          : DariStrings.t('مشاهده جزئیات محصول', 'View product details'),
+      style: IconButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        maximumSize: const Size(44, 44),
+        padding: EdgeInsets.zero,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
-      child: busy
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : AnimatedSwitcher(
-              duration: V2Motion.of(context, V2Motion.quick),
-              child: Icon(
-                added
-                    ? Icons.check_rounded
-                    : m.variants.any((variant) => variant.prescriptionRequired)
+      onPressed: busy
+          ? null
+          : () {
+              if (widget.onAction != null &&
+                  (canAdd ||
+                      (m.inStock &&
+                          m.canOrder &&
+                          m.prescriptionRequired &&
+                          widget.live &&
+                          !ref.read(offlineProvider)))) {
+                widget.onAction!(m);
+              } else if (canAdd) {
+                add();
+              } else {
+                open(m);
+              }
+            },
+      icon: _CardActionSurface(
+        key: ValueKey('home-action-surface-${m.id}'),
+        busy: busy,
+        unavailable:
+            !widget.live ||
+            ref.watch(offlineProvider) ||
+            !m.inStock ||
+            !m.canOrder,
+        compact: homeCompact,
+        accent: widget.actionAccent,
+        child: busy
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : Icon(
+                m.prescriptionRequired && m.inStock && m.canOrder && widget.live
                     ? Icons.description_outlined
                     : canAdd
                     ? Icons.add_shopping_cart_outlined
-                    : Icons.shopping_cart_outlined,
-                key: ValueKey(added),
-                size: 18,
+                    : Icons.info_outline_rounded,
+                size: 20,
+                color: Colors.white,
               ),
-            ),
+      ),
     ),
   );
+}
 
-  Widget _listingAction(Medicine m, bool canAdd) => IconButton(
-    key: ValueKey('home-add-${m.id}'),
-    tooltip: canAdd
-        ? DariStrings.t('افزودن به سبد', 'Add to cart')
-        : DariStrings.t('مشاهده محصول', 'View product'),
-    style: IconButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      padding: const EdgeInsets.all(8),
-      backgroundColor: Colors.transparent,
-      foregroundColor: V2.action,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+// Shared typography and image proportions follow the Home card.
+TextStyle get _homeTitleStyle =>
+    V2.text(13.25, weight: FontWeight.w700, color: V2.ink, height: 1.2);
+TextStyle get _homeMetadataStyle => V2.text(11.5, color: V2.muted, height: 1.2);
+TextStyle get _homeAmountStyle =>
+    V2.text(17.5, weight: FontWeight.w800, color: V2.ink, height: 1.25);
+TextStyle get _homeCurrencyStyle =>
+    V2.text(11.5, weight: FontWeight.w700, color: V2.ink, height: 1.25);
+TextStyle get _homePriceLabelStyle =>
+    _homeMetadataStyle.copyWith(fontWeight: FontWeight.w600);
+double _homeImageHeight(double width) => math.min((width - 12) * .78, 126);
+
+class _HomePrescriptionIndicator extends StatelessWidget {
+  const _HomePrescriptionIndicator({super.key});
+  String get description =>
+      DariStrings.t('نیاز به نسخه', 'Prescription required');
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: description,
+    excludeFromSemantics: true,
+    child: Semantics(
+      label: description,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 17,
+        height: 17,
+        child: const Icon(
+          Icons.description_outlined,
+          color: V2.action,
+          size: 16,
+        ),
+      ),
     ),
-    onPressed: busy
-        ? null
-        : canAdd
-        ? add
-        : () => context.push('/medicines/${m.id}'),
-    icon: Container(
-      width: 30,
-      height: 30,
+  );
+}
+
+class _CardActionSurface extends StatefulWidget {
+  const _CardActionSurface({
+    required this.child,
+    required this.busy,
+    required this.unavailable,
+    required this.compact,
+    required this.accent,
+    super.key,
+  });
+  final Widget child;
+  final bool busy, unavailable, compact;
+  final ProductCardActionAccent accent;
+  @override
+  State<_CardActionSurface> createState() => _CardActionSurfaceState();
+}
+
+class _CardActionSurfaceState extends State<_CardActionSurface> {
+  bool pressed = false;
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => setState(() => pressed = true),
+    onPointerUp: (_) => setState(() => pressed = false),
+    onPointerCancel: (_) => setState(() => pressed = false),
+    child: Container(
+      width: widget.compact ? 32 : 40,
+      height: widget.compact ? 32 : 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: canAdd ? const Color(0xFFE1F2F2) : V2.surface,
-        borderRadius: BorderRadius.circular(8),
+        color: widget.busy
+            ? const Color(0xFF4773BB)
+            : widget.unavailable
+            ? const Color(0xFF7C879B)
+            : (pressed ? const Color(0xFF073EA5) : V2.action),
+        borderRadius: BorderRadius.circular(20),
       ),
-      child: busy
-          ? const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : AnimatedSwitcher(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              child: Icon(
-                added
-                    ? Icons.check_rounded
-                    : canAdd
-                    ? Icons.add_shopping_cart_outlined
-                    : Icons.arrow_forward,
-                key: ValueKey(added),
-                size: 18,
-              ),
-            ),
+      child: widget.child,
     ),
   );
 }
 
-bool _priceNeedsRow(BuildContext context, Medicine m, bool live, double inner) {
-  if (m.variants.length > 1) return true;
-  if (!live || m.price == null) return false;
-  final painter = TextPainter(
-    text: TextSpan(
-      text: formatV2Afn(m.price!, Localizations.localeOf(context).languageCode),
-      style: DefaultTextStyle.of(
-        context,
-      ).style.merge(V2.text(15, weight: FontWeight.w700, height: 1.3)),
-    ),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-  )..layout();
-  final needsRow = painter.width > inner - 48;
-  painter.dispose();
-  return needsRow;
+PriceQuote? _verifiedCardOffer(Medicine exact, bool live) {
+  final quote = exact.pricing;
+  return live &&
+          quote?.isCurrentOffer == true &&
+          quote!.skuId == exact.id &&
+          exact.currentPrice == quote.sellingPrice
+      ? quote
+      : null;
 }
 
-// Measure real localized copy with the OS scaler; long prices/offline labels
-// must grow the card rather than clipping or reducing the user's font size.
-double v2ProductHeight(
+TextStyle _previousPriceStyle(bool home) => V2
+    .text(home ? 11 : 11.5, color: V2.body, height: 1.2)
+    .copyWith(
+      decoration: TextDecoration.lineThrough,
+      decorationColor: V2.body,
+      decorationThickness: 1.6,
+    );
+
+class _DiscountPill extends StatelessWidget {
+  const _DiscountPill({
+    required this.text,
+    required this.home,
+    this.horizontalPadding = 4,
+    super.key,
+  });
+  final String text;
+  final bool home;
+  final double horizontalPadding;
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context);
+    final fontSize = home ? 10.5 : 11.5;
+    final height = scale.scale(fontSize) * 1.5 + 2;
+    return Container(
+      height: height,
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      decoration: BoxDecoration(
+        color: const Color(0xFFCC3038),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        text,
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+        style: V2.text(
+          fontSize,
+          weight: FontWeight.w700,
+          color: Colors.white,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+/// Put a genuine offer beside its selling price where normal-sized copy fits.
+/// Larger text or unusually long amounts retain the complete values on two
+/// levels instead of compressing text or clipping the price.
+class _HomeCompactPriceGroup extends StatelessWidget {
+  const _HomeCompactPriceGroup({
+    required this.medicineId,
+    required this.price,
+    required this.quote,
+  });
+  final String medicineId, price;
+  final PriceQuote? quote;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final offer = quote;
+      final selling = _homePriceText(price);
+      if (offer == null) return selling;
+      final language = Localizations.localeOf(context).languageCode;
+      final spacing = _homeOfferSpacing(
+        context,
+        offer,
+        price,
+        language,
+        constraints.maxWidth,
+      );
+      final previous = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            label: formatV2Afn(offer.regularPrice!, language),
+            excludeSemantics: true,
+            child: Text(
+              formatV2Afn(offer.regularPrice!, language).split('\u00a0').first,
+              key: ValueKey('card-previous-price-$medicineId'),
+              maxLines: 1,
+              softWrap: false,
+              textDirection: TextDirection.ltr,
+              style: _previousPriceStyle(true),
+            ),
+          ),
+          SizedBox(width: spacing.oldToDiscount),
+          _DiscountPill(
+            key: ValueKey('card-discount-$medicineId'),
+            text: formatV2Percent(offer.discountPercent, language),
+            home: true,
+            horizontalPadding: spacing.pillPadding,
+          ),
+        ],
+      );
+      if (_homeOfferFitsInline(
+        context,
+        offer,
+        price,
+        language,
+        constraints.maxWidth,
+      )) {
+        return Row(
+          key: ValueKey('card-inline-offer-$medicineId'),
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            previous,
+            SizedBox(width: spacing.priceGap),
+            selling,
+          ],
+        );
+      }
+      return Column(
+        key: ValueKey('card-stacked-offer-$medicineId'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The rail normally widens for long prices. This remains defensive
+          // for a card embedded directly into another constrained surface.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: previous,
+          ),
+          const SizedBox(height: 3),
+          selling,
+        ],
+      );
+    },
+  );
+}
+
+({double oldToDiscount, double pillPadding, double priceGap}) _homeOfferSpacing(
   BuildContext context,
+  PriceQuote quote,
+  String price,
+  String language,
   double width,
-  List<Medicine> items, {
-  bool live = true,
-  bool compact = false,
+) {
+  if (_offerLineWidth(context, quote, language) +
+          4 +
+          _homePriceWidth(context, price) <=
+      width) {
+    return (oldToDiscount: 3, pillPadding: 4, priceGap: 4);
+  }
+  // A three-digit selling amount can need a little less offer-only padding at
+  // three-across widths. Preserve both monetary font sizes and the full pill.
+  return (oldToDiscount: 1, pillPadding: 3, priceGap: 2);
+}
+
+bool _homeOfferFitsInline(
+  BuildContext context,
+  PriceQuote quote,
+  String price,
+  String language,
+  double width,
+) {
+  if (!price.contains('\u00a0')) return false;
+  final spacing = _homeOfferSpacing(context, quote, price, language, width);
+  return _offerLineWidth(
+            context,
+            quote,
+            language,
+            oldToDiscount: spacing.oldToDiscount,
+            pillPadding: spacing.pillPadding,
+          ) +
+          spacing.priceGap +
+          _homePriceWidth(context, price) <=
+      width;
+}
+
+double _offerLineWidth(
+  BuildContext context,
+  PriceQuote quote,
+  String language, {
+  double oldToDiscount = 3,
+  double pillPadding = 4,
 }) {
-  final scaler = MediaQuery.textScalerOf(context);
-  final large = scaler.scale(14) > 18;
-  final inner = width - 20;
-  double measure(String text, TextStyle style, double available, {int? lines}) {
+  double measure(String text, TextStyle style) {
     final painter = TextPainter(
       text: TextSpan(
         text: text,
         style: DefaultTextStyle.of(context).style.merge(style),
       ),
-      textDirection: Directionality.of(context),
-      textScaler: scaler,
-      maxLines: lines,
-    )..layout(maxWidth: available);
-    final result = painter.height;
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
     painter.dispose();
-    return result;
+    return width;
   }
 
-  double height = 0;
-  for (final m in items) {
-    final name = measure(
-      m.displayName,
-      V2.text(14, weight: FontWeight.w600, height: 1.4),
-      inner,
-      lines: 2,
-    );
-    if (compact) {
-      // Text metrics can round below the Material button's laid-out height at
-      // large system font scales. Keep a small sizing allowance for the rail.
-      height = math.max(height, 24 + inner / 1.5 + 5 + name + 6 + 48);
-      continue;
-    }
-    final metadata = measure(familyMetadata(m), V2.text(12), inner, lines: 1);
-    final ownPriceRow = large || _priceNeedsRow(context, m, live, inner);
-    final price = measure(
-      m.variants.length > 1
-          ? DariStrings.t('انتخاب گزینه', 'Choose variant')
-          : live && m.price != null
-          ? formatV2Afn(m.price!, Localizations.localeOf(context).languageCode)
-          : DariStrings.t('قیمت زنده ناموجود', 'Price unavailable'),
-      V2.text(
-        large ? 16 : 15,
-        weight: FontWeight.w700,
-        height: large ? 1.5 : 1.3,
-      ),
-      ownPriceRow ? inner : inner - 48,
-    );
-    final stock = measure(
-      !live
-          ? DariStrings.t('برای موجودی وصل شوید', 'Connect for availability')
-          : m.variants.any((v) => v.inStock)
-          ? DariStrings.t('موجود در انبار', 'In stock')
-          : DariStrings.unavailable,
-      V2.text(12),
-      inner - 48,
-    );
-    height = math.max(
-      height,
-      // Allow native font ascent/line rounding and Material touch-target
-      // expansion beyond paragraph metrics (observed on Android at 320dp).
-      28 +
-          inner / 1.5 +
-          (m.variants.any((v) => v.prescriptionRequired)
-              ? 12 +
-                    measure(
-                      '▤ ${DariStrings.t('نیاز به نسخه', 'Prescription required')}',
-                      V2.text(11, height: 1.3),
-                      inner - 12,
-                    )
-              : 0) +
-          5 +
-          name +
-          2 +
-          metadata +
-          2 +
-          (ownPriceRow
-              ? price + math.max(stock, 48)
-              : math.max(price + 2 + stock, 48)),
-    );
-  }
-  return height;
+  return measure(
+        formatV2Afn(quote.regularPrice!, language).split('\u00a0').first,
+        _previousPriceStyle(true),
+      ) +
+      oldToDiscount +
+      2 * pillPadding +
+      measure(
+        formatV2Percent(quote.discountPercent, language),
+        V2.text(10.5, weight: FontWeight.w700, height: 1),
+      );
 }
 
-class V2ProductRail extends ConsumerWidget {
+bool _stackCardAction(BuildContext context, String price, double inner) =>
+    !price.contains('\u00a0') || _homePriceWidth(context, price) + 46 > inner;
+
+String _homeAvailability(Medicine medicine, bool live) => !live
+    ? DariStrings.t('برای موجودی وصل شوید', 'Connect for availability')
+    : medicine.availableQuantity > 0
+    ? DariStrings.t('موجود در انبار', 'In stock')
+    : DariStrings.unavailable;
+
+TextSpan _homeMoneySpan(String text) {
+  final split = text.lastIndexOf('\u00a0');
+  return TextSpan(
+    style: _homeAmountStyle,
+    children: [
+      TextSpan(text: text.substring(0, split)),
+      TextSpan(text: text.substring(split), style: _homeCurrencyStyle),
+    ],
+  );
+}
+
+double _homePriceWidth(BuildContext context, String text) {
+  if (!text.contains('\u00a0')) return 0;
+  final painter = TextPainter(
+    text: TextSpan(
+      style: DefaultTextStyle.of(context).style,
+      children: [_homeMoneySpan(text)],
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+Widget _homePriceText(String text) => Semantics(
+  label: text,
+  excludeSemantics: true,
+  child: text.contains('\u00a0')
+      ? FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text.rich(
+            _homeMoneySpan(text),
+            maxLines: 1,
+            softWrap: false,
+            textAlign: TextAlign.start,
+          ),
+        )
+      : Text(text, style: _homePriceLabelStyle),
+);
+
+// Presentation whitespace permits wrapping at existing punctuation without
+// editing the catalogue name.
+String _cardTitle(Medicine m) =>
+    m.displayName.replaceAllMapped(RegExp(r',(?=\S)'), (_) => ', ');
+
+String _cardPrice(Medicine m, bool live, bool home, String language) {
+  final priced = homeCatalogueBaseVariant(m);
+  return live && priced.currentPrice != null
+      ? formatV2Afn(priced.currentPrice!, language)
+      : DariStrings.t('قیمت زنده ناموجود', 'Price unavailable');
+}
+
+/// Three equal columns with natural row height for wrapped names, prices and
+/// accessibility text. Paginated screens build only the visible rows.
+class V2MedicineGrid extends StatelessWidget {
+  const V2MedicineGrid({
+    required this.items,
+    this.live = true,
+    this.sliver = false,
+    this.presentation = ProductCardPresentation.catalogue,
+    this.actionAccent = ProductCardActionAccent.brandTeal,
+    this.onOpen,
+    this.onAction,
+    super.key,
+  });
+  final List<Medicine> items;
+  final bool live, sliver;
+  final ProductCardPresentation presentation;
+  final ProductCardActionAccent actionAccent;
+  final ValueChanged<Medicine>? onOpen, onAction;
+  static const columns = 3;
+  static const gap = 8.0;
+  static double cardWidth(double width) =>
+      (width - gap * (columns - 1)) / columns;
+
+  @override
+  Widget build(BuildContext context) {
+    final unique = groupMedicineFamilies(items);
+    if (presentation == ProductCardPresentation.categoryRow) {
+      Widget buildRow(BuildContext context, int i) => Padding(
+        padding: EdgeInsets.only(bottom: i + 1 < unique.length ? gap : 0),
+        child: V2ProductCard(
+          key: ValueKey(unique[i].id),
+          medicine: unique[i],
+          live: live,
+          presentation: presentation,
+          actionAccent: actionAccent,
+          onOpen: onOpen,
+          onAction: onAction,
+        ),
+      );
+      if (sliver) {
+        return SliverList.builder(
+          itemCount: unique.length,
+          itemBuilder: buildRow,
+        );
+      }
+      return ListView.builder(itemCount: unique.length, itemBuilder: buildRow);
+    }
+    final rows = (unique.length + columns - 1) ~/ columns;
+    Widget row(BuildContext context, int index) => Padding(
+      padding: EdgeInsets.only(bottom: index + 1 < rows ? gap : 0),
+      child: Table(
+        defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
+        columnWidths: const {
+          1: FixedColumnWidth(gap),
+          3: FixedColumnWidth(gap),
+        },
+        children: [
+          TableRow(
+            children: [
+              for (var column = 0; column < columns; column++) ...[
+                if (column > 0) const SizedBox.shrink(),
+                if (index * columns + column < unique.length)
+                  V2ProductCard(
+                    key: ValueKey(unique[index * columns + column].id),
+                    medicine: unique[index * columns + column],
+                    live: live,
+                    presentation: presentation,
+                    actionAccent: actionAccent,
+                    onOpen: onOpen,
+                    onAction: onAction,
+                  )
+                else
+                  const SizedBox.shrink(),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+    if (sliver) return SliverList.builder(itemCount: rows, itemBuilder: row);
+    return LayoutBuilder(
+      builder: (_, constraints) => ListView.builder(
+        itemBuilder: row,
+        itemCount: rows,
+        padding: EdgeInsets.zero,
+        primary: false,
+        shrinkWrap: !constraints.hasBoundedHeight,
+        physics: constraints.hasBoundedHeight
+            ? null
+            : const NeverScrollableScrollPhysics(),
+      ),
+    );
+  }
+}
+
+/// Section gutter for Home's shared three-column grid.
+class V2ProductRail extends StatelessWidget {
   const V2ProductRail({
     required this.items,
     this.live = true,
-    this.compact = true,
-    this.referenceCompact = false,
+    this.presentation = ProductCardPresentation.catalogue,
+    this.actionAccent = ProductCardActionAccent.brandTeal,
     super.key,
   });
   final List<Medicine> items;
   final bool live;
-  final bool compact;
-  final bool referenceCompact;
+  final ProductCardPresentation presentation;
+  final ProductCardActionAccent actionAccent;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
-    builder: (context, c) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final width = referenceCompact
-          ? (scale > 1.2 ? (c.maxWidth - 42) / 2 : (c.maxWidth - 48) / 3)
-          : scale > 1.2
-          ? (c.maxWidth - 40) / 1.35
-          : (c.maxWidth - 42) / 2;
-      return SizedBox(
-        height: referenceCompact
-            ? (scale > 1.2 ? 218 : 156)
-            : v2ProductHeight(
-                context,
-                width,
-                items,
-                live: live && !ref.watch(offlineProvider),
-                compact: compact,
-              ),
-        child: Padding(
-          // Clip the viewport at the three complete cards, keeping their
-          // existing widths and gaps. List padding alone still paints a fourth
-          // card into the trailing gutter.
-          padding: referenceCompact
-              ? EdgeInsetsDirectional.only(
-                  start: 16,
-                  end: scale > 1.2 ? 16 : 12,
-                )
-              : EdgeInsets.zero,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: referenceCompact ? EdgeInsets.zero : V2.gutter,
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (_, i) => SizedBox(
-              width: width,
-              child: V2ProductCard(
-                medicine: items[i],
-                live: live,
-                compact: compact,
-                referenceCompact: referenceCompact,
-              ),
-            ),
-          ),
-        ),
-      );
-    },
+  Widget build(BuildContext context) => Padding(
+    padding: V2.gutter,
+    child: V2MedicineGrid(
+      items: items,
+      live: live,
+      presentation: presentation,
+      actionAccent: actionAccent,
+    ),
   );
 }

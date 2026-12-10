@@ -93,6 +93,9 @@ else:
         )
     }
 
+# Django swaps the active database name for its test database during test runs.
+CONFIGURED_CATALOGUE_DATABASE = DATABASES["default"]["NAME"]
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

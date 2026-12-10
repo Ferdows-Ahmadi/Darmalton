@@ -6,12 +6,6 @@ import '../../core/strings.dart';
 import '../../core/widgets.dart' show MedicineImage;
 import 'tokens.dart';
 import 'motion.dart';
-import 'bidi.dart';
-
-/// Uses only server family membership; no name matching or dosage inference.
-String familyMetadata(Medicine m) => m.variants.length > 1
-    ? '${DariStrings.t('${m.variants.length.toString().split('').map((d) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(d)]).join()} گزینه', '${m.variants.length} variants')} · ${isolateMetadata(m.manufacturer)}'
-    : productMetadata(m.strength, m.packSize);
 
 class V2ProductImage extends StatelessWidget {
   const V2ProductImage({required this.medicine, super.key});
@@ -59,30 +53,21 @@ class V2PrescriptionBadge extends StatelessWidget {
 }
 
 class V2FavoriteButton extends ConsumerWidget {
-  const V2FavoriteButton({
-    required this.medicine,
-    this.compact = false,
-    super.key,
-  });
-  final bool compact;
+  const V2FavoriteButton({required this.medicine, super.key});
   final Medicine medicine;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(favoritesProvider);
-    final ids = medicine.variants.map((m) => m.id).toSet()..add(medicine.id);
-    final active = saved.value?.any(ids.contains) ?? false;
+    final (ready, active) = ref.watch(favoritesProvider.select((saved) => (saved.hasValue, saved.value?.contains(medicine.id) ?? false)));
     return IconButton(
       key: ValueKey('favorite-${medicine.id}'),
       tooltip: DariStrings.t(
         active ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها',
         active ? 'Remove from favorites' : 'Add to favorites',
       ),
-      onPressed: saved.hasValue
+      onPressed: ready
           ? () async {
               try {
-                await ref
-                    .read(favoritesProvider.notifier)
-                    .toggleFamily(medicine);
+                await ref.read(favoritesProvider.notifier).toggleSku(medicine);
               } catch (_) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -99,46 +84,28 @@ class V2FavoriteButton extends ConsumerWidget {
               }
             }
           : null,
-      icon: compact
-          ? AnimatedSwitcher(
-              duration: V2Motion.of(context, V2Motion.quick),
-              child: Container(
-                key: ValueKey(active),
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .84),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  active
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  color: active ? V2.favorite : V2.muted,
-                  size: 20,
-                ),
-              ),
-            )
-          : AnimatedSwitcher(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 180),
-              child: Icon(
-                active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                key: ValueKey(active),
-                color: active ? V2.action : V2.muted,
-                size: 21,
-              ),
-            ),
-      style: compact
-          ? IconButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              padding: EdgeInsets.zero,
-            )
-          : IconButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: .9),
-            ),
+      icon: AnimatedSwitcher(
+        duration: V2Motion.of(context, V2Motion.quick),
+        child: Container(
+          key: ValueKey(active),
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .84),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: active ? V2.favorite : V2.muted,
+            size: 20,
+          ),
+        ),
+      ),
+      style: IconButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        padding: EdgeInsets.zero,
+      ),
     );
   }
 }

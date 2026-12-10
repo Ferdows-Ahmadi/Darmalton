@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/api_client.dart';
+import '../../core/form_validation.dart';
+import '../../core/strings.dart';
 import '../../core/app_settings.dart' show localCacheProvider;
 import '../../core/design_system.dart' show DarmaltonColors;
 import '../../core/models.dart';
@@ -110,14 +112,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
       errors = {};
       submitError = null;
     });
-    if (!form.currentState!.validate()) {
-      await scroll.animateTo(
-        0,
-        duration: V2Motion.of(context, V2Motion.quick),
-        curve: Curves.easeOut,
-      );
-      return;
-    }
+    if (!validateAndReveal(form.currentState!)) return;
     setState(() => saving = true);
     final data = <String, dynamic>{
       for (final entry in controllers.entries)
@@ -169,19 +164,17 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
         final copy = AddressCopy.of(context);
         errors = {
           for (final entry in error.fields.entries)
-            entry.key: copy.language != 'en'
-                ? copy.invalidField
-                : (entry.value is List
-                      ? (entry.value as List).join(' ')
-                      : '${entry.value}'),
+            entry.key: copy.fieldIssue(entry.key, entry.value),
         };
         submitError =
             errors.isEmpty ||
                 errors.keys.any((key) => !controllers.containsKey(key))
-            ? (copy.language == 'en' ? error.message : copy.saveFailure)
+            ? (error.statusCode == 429
+                  ? DariStrings.rateLimit(copy.language)
+                  : copy.saveFailure)
             : null;
       });
-      form.currentState!.validate();
+      validateAndReveal(form.currentState!);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -287,8 +280,10 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
     return PopScope(
       canPop: !saving,
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: const AddressHeader(),
+        backgroundColor: V2.surface,
+        appBar: AddressHeader(
+          title: widget.address == null ? copy.newTitle : copy.editTitle,
+        ),
         bottomNavigationBar: Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -361,13 +356,8 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    widget.address == null ? copy.newTitle : copy.editTitle,
-                    style: V2.text(26, color: V2.ink, weight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
                     copy.editorSubtitle,
-                    style: V2.text(14, color: V2.muted),
+                    style: V2.text(13, color: V2.muted),
                   ),
                   const SizedBox(height: 20),
                   _field('label', Icons.label_outline_rounded, limit: 50),

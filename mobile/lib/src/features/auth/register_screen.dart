@@ -1,20 +1,21 @@
-import 'package:flutter/material.dart' hide Text;
+import '../../core/customer_demo.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/auth_gate.dart';
-import '../../core/design_system.dart';
-import '../../core/localized_text.dart';
-import '../../core/providers.dart';
-import '../../core/strings.dart';
+import '../../core/api_client.dart';
+import '../../core/form_validation.dart';
+import '../../core/google_identity_service.dart';
 import '../../core/phone_number.dart';
+import '../../core/providers.dart';
 import '../../core/widgets.dart';
+import 'auth_components.dart';
+import 'auth_copy.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({this.returnTo, super.key});
-
   final String? returnTo;
-
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
 }
@@ -26,11 +27,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _password = TextEditingController();
+  Object? _submissionError;
+  final _edited = <String>{};
   bool _obscure = true;
-
-  void _finishAuthentication() {
-    context.go(safeReturnLocation(widget.returnTo));
-  }
+  bool _submittingGoogle = false;
 
   @override
   void dispose() {
@@ -41,8 +41,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (ref.read(authProvider).isLoading) return;
+    if (!validateAndReveal(_formKey.currentState!)) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _submittingGoogle = false;
+      _submissionError = null;
+      _edited.clear();
+    });
     await ref.read(authProvider.notifier).register({
+      'preferred_language': Localizations.localeOf(context).languageCode,
       'first_name': _first.text.trim(),
       'last_name': _last.text.trim(),
       'email': _email.text.trim(),
@@ -51,188 +61,254 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           : normalizeAfghanPhone(_phone.text),
       'password': _password.text,
     });
-    if (mounted && ref.read(authProvider).value != null) {
-      _finishAuthentication();
+    if (!mounted) return;
+    final state = ref.read(authProvider);
+    if (!state.isLoading && !state.hasError && state.value != null) {
+      completeAuthentication(context, widget.returnTo);
+    } else if (state.hasError) {
+      setState(() => _submissionError = state.error);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) validateAndReveal(_formKey.currentState!);
+      });
     }
   }
 
   Future<void> _submitGoogle() async {
+    if (ref.read(authProvider).isLoading) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _submittingGoogle = true;
+      _submissionError = null;
+      _edited.clear();
+    });
     await ref.read(authProvider.notifier).loginWithGoogle();
-    if (mounted && ref.read(authProvider).value != null) {
-      _finishAuthentication();
+    if (!mounted) return;
+    final state = ref.read(authProvider);
+    if (!state.isLoading && !state.hasError && state.value != null) {
+      completeAuthentication(context, widget.returnTo);
+    } else if (state.hasError) {
+      setState(() => _submissionError = state.error);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final copy = AuthCopy.of(context);
     final state = ref.watch(authProvider);
-    final googleConfigured = ref.watch(googleIdentityProvider).isConfigured;
-    return Scaffold(
-      appBar: AppBar(title: const Text('ایجاد حساب')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    final busy = state.isLoading;
+    final error = _submissionError;
+    final hasFieldErrors =
+        error is ApiException &&
+        error.fields.keys.any(
+          const {
+            'email',
+            'password',
+            'phone',
+            'first_name',
+            'last_name',
+          }.contains,
+        );
+    return AuthFrame(
+      busy: busy,
+      child: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthHeading(title: copy.createTitle, body: copy.createBody),
+              if (!customerDemo)
+                GoogleAuthButton(
+                  label: copy.google,
+                  enabled: !busy,
+                  loading: busy && _submittingGoogle,
+                  onPressed: _submitGoogle,
+                ),
+              if (!customerDemo) const AuthSeparator(),
+              Text(
+                copy.nameOptional,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 6),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Center(child: DarmaltonWordmark(height: 52)),
-                  const SizedBox(height: 18),
-                  Text(
-                    'حساب کاربری خود را بسازید',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'برای ثبت سفارش، آدرس و شماره تماس معتبر وارد کنید.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: DarmaltonColors.muted),
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _first,
-                          decoration: InputDecoration(
-                            labelText: DariStrings.translate('نام'),
-                            prefixIcon: const Icon(
-                              Icons.person_outline_rounded,
-                            ),
-                          ),
-                          validator: _required,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _last,
-                          decoration: InputDecoration(
-                            labelText: DariStrings.translate('نام خانوادگی'),
-                          ),
-                          validator: _required,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _email,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      labelText: DariStrings.translate('ایمیل'),
-                      prefixIcon: const Icon(Icons.email_outlined),
-                    ),
-                    validator: (value) => value != null && value.contains('@')
-                        ? null
-                        : DariStrings.translate('یک ایمیل معتبر وارد کنید.'),
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _phone,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      labelText: DariStrings.translate('شماره تماس (اختیاری)'),
-                      prefixIcon: const Icon(Icons.phone_outlined),
-                    ),
-                    validator: (value) =>
-                        validateAfghanPhone(value, optional: true),
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _password,
-                    textDirection: TextDirection.ltr,
-                    obscureText: _obscure,
-                    decoration: InputDecoration(
-                      labelText: DariStrings.translate('رمز عبور'),
-                      prefixIcon: const Icon(Icons.lock_outline_rounded),
-                      suffixIcon: IconButton(
-                        tooltip: DariStrings.translate(
-                          _obscure ? 'نمایش رمز' : 'پنهان کردن رمز',
-                        ),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: Icon(
-                          _obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
+                  Expanded(
+                    child: TextFormField(
+                      key: const Key('auth-first-name'),
+                      controller: _first,
+                      forceErrorText: _edited.contains('first_name')
+                          ? null
+                          : copy.fieldError(error, 'first_name'),
+                      onChanged: (_) {
+                        if (error != null) {
+                          setState(() => _edited.add('first_name'));
+                        }
+                      },
+                      enabled: !busy,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.givenName],
+                      decoration: authFieldDecoration(
+                        copy.firstName,
+                        Icons.person_outline_rounded,
                       ),
                     ),
-                    validator: (value) => (value?.length ?? 0) >= 8
-                        ? null
-                        : DariStrings.translate('رمز عبور حداقل ۸ نویسه باشد.'),
                   ),
-                  if (state.hasError)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        '${state.error}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: DarmaltonColors.danger),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      key: const Key('auth-last-name'),
+                      controller: _last,
+                      forceErrorText: _edited.contains('last_name')
+                          ? null
+                          : copy.fieldError(error, 'last_name'),
+                      onChanged: (_) {
+                        if (error != null) {
+                          setState(() => _edited.add('last_name'));
+                        }
+                      },
+                      enabled: !busy,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.familyName],
+                      decoration: authFieldDecoration(
+                        copy.lastName,
+                        Icons.person_outline_rounded,
                       ),
                     ),
-                  const SizedBox(height: 20),
-                  GradientButton(
-                    label: state.isLoading
-                        ? 'در حال ایجاد حساب...'
-                        : 'ایجاد حساب',
-                    icon: Icons.person_add_alt_1_rounded,
-                    onPressed: state.isLoading ? null : _submit,
-                    loading: state.isLoading,
-                  ),
-                  if (googleConfigured) ...[
-                    const SizedBox(height: 18),
-                    const Row(
-                      children: [
-                        Expanded(child: Divider()),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('یا'),
-                        ),
-                        Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    GoogleAuthButton(
-                      label: 'ایجاد حساب با گوگل',
-                      enabled: true,
-                      loading: state.isLoading,
-                      onPressed: _submitGoogle,
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: state.isLoading
-                        ? null
-                        : () => context.go(
-                            authenticationLocation(
-                              'login',
-                              safeReturnLocation(widget.returnTo),
-                            ),
-                          ),
-                    child: const Text('قبلاً حساب دارید؟ ورود'),
-                  ),
-                  TextButton(
-                    onPressed: state.isLoading
-                        ? null
-                        : () => context.go('/catalogue'),
-                    child: const Text('ادامه بدون ایجاد حساب'),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('auth-email'),
+                controller: _email,
+                forceErrorText: _edited.contains('email')
+                    ? null
+                    : copy.fieldError(error, 'email'),
+                onChanged: (_) {
+                  if (error != null) setState(() => _edited.add('email'));
+                },
+                enabled: !busy,
+                textDirection: TextDirection.ltr,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: authFieldDecoration(
+                  copy.email,
+                  Icons.mail_outline_rounded,
+                ),
+                validator: (value) =>
+                    RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(value?.trim() ?? '')
+                    ? null
+                    : copy.emailInvalid,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('auth-phone'),
+                controller: _phone,
+                forceErrorText: _edited.contains('phone')
+                    ? null
+                    : copy.fieldError(error, 'phone'),
+                onChanged: (_) {
+                  if (error != null) setState(() => _edited.add('phone'));
+                },
+                enabled: !busy,
+                textDirection: TextDirection.ltr,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.telephoneNumber],
+                decoration: authFieldDecoration(
+                  copy.phone,
+                  Icons.phone_outlined,
+                ),
+                validator: (value) {
+                  try {
+                    normalizeAfghanPhone(value ?? '', allowBlank: true);
+                    return null;
+                  } on FormatException {
+                    return copy.phoneInvalid;
+                  }
+                },
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                key: const Key('auth-password'),
+                controller: _password,
+                forceErrorText: _edited.contains('password')
+                    ? null
+                    : copy.fieldError(error, 'password'),
+                onChanged: (_) {
+                  if (error != null) setState(() => _edited.add('password'));
+                },
+                enabled: !busy,
+                textDirection: TextDirection.ltr,
+                obscureText: _obscure,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: const [AutofillHints.newPassword],
+                onFieldSubmitted: (_) => _submit(),
+                decoration: authFieldDecoration(
+                  copy.password,
+                  Icons.lock_outline_rounded,
+                  suffixIcon: IconButton(
+                    key: const Key('auth-password-visibility'),
+                    tooltip: _obscure ? copy.showPassword : copy.hidePassword,
+                    onPressed: busy
+                        ? null
+                        : () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 21,
+                    ),
+                  ),
+                ),
+                validator: (value) =>
+                    (value?.length ?? 0) >= 8 ? null : copy.passwordLength,
+              ),
+              if (error != null && !hasFieldErrors)
+                AuthFeedback(
+                  message: copy.error(error),
+                  isError:
+                      !(error is GoogleIdentityException && error.isCancelled),
+                ),
+              const SizedBox(height: 24),
+              AuthSubmitButton(
+                label: busy && !_submittingGoogle
+                    ? copy.creating
+                    : copy.createAccount,
+                loading: busy && !_submittingGoogle,
+                onPressed: busy ? null : _submit,
+              ),
+              const SizedBox(height: 8),
+              AuthModeSwitch(
+                prompt: copy.existingCustomer,
+                label: copy.signIn,
+                onPressed: busy
+                    ? null
+                    : () {
+                        context.pushReplacement(
+                          authenticationLocation(
+                            'login',
+                            safeReturnLocation(widget.returnTo),
+                          ),
+                        );
+                      },
+              ),
+              TextButton(
+                key: const Key('auth-guest'),
+                onPressed: busy ? null : () => continueAsGuest(context),
+                child: Text(copy.guest, style: const TextStyle(fontSize: 13)),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-
-  static String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? 'این بخش الزامی است.' : null;
 }

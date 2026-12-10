@@ -12,6 +12,7 @@ from django.db import connection, transaction
 from django.utils.text import slugify
 from openpyxl import load_workbook
 
+from .customer_identity import corrected_pack, matched_identity
 from .models import Category, DosageForm, InventoryBatch, Manufacturer, Medicine, MedicineImage
 
 
@@ -162,6 +163,16 @@ def import_workbook(path, *, branch, dry_run=False, manifest_path=None, asset_ro
             source_inventory=row,
         )
         # Parse cost to validate without copying it to public fields.
+        identity = matched_identity(
+            sku,
+            defaults["brand_name"],
+            defaults["generic_name"],
+            row["Manufacturer"],
+            row["Dosage Form"],
+        )
+        if identity:
+            defaults.update(identity)
+            defaults["pack_size"] = corrected_pack(sku, defaults["pack_size"])
         price(row["Purchase/Cost Price (AFN)"])
         obj, created = Medicine.objects.update_or_create(sku=sku, defaults=defaults)
         report["created" if created else "updated"] += 1

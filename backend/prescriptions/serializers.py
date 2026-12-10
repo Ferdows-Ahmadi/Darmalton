@@ -3,6 +3,8 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from catalog.models import Medicine
+from commerce.packs import customer_pack
+from commerce.serializers import CartSerializer
 from common.phones import normalize_afghan_phone
 
 from .models import (
@@ -11,8 +13,19 @@ from .models import (
     PrescriptionAuthorizedMedicine,
     PrescriptionHistory,
 )
-from .services import submit_prescription
+from .pashto import inbox_copy
+from .services import customer_authorization_status, submit_prescription
 from .validators import validate_prescription_document
+
+
+class ApprovedCartSelectionSerializer(serializers.Serializer):
+    medicine_id = serializers.UUIDField()
+
+
+class ApprovedCartResultSerializer(serializers.Serializer):
+    cart = CartSerializer()
+    added_count = serializers.IntegerField()
+    already_present_count = serializers.IntegerField()
 
 
 class PrescriptionHistoryCustomerSerializer(serializers.ModelSerializer):
@@ -31,6 +44,23 @@ class PrescriptionHistoryCustomerSerializer(serializers.ModelSerializer):
 class AuthorizedMedicineSerializer(serializers.ModelSerializer):
     medicine_id = serializers.UUIDField(source="medicine.id", read_only=True)
     medicine_name = serializers.CharField(source="medicine.brand_name", read_only=True)
+    pack = serializers.SerializerMethodField()
+    remaining_quantity = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.JSONField())
+    def get_pack(self, obj):
+        return customer_pack(obj.medicine)
+
+    def get_remaining_quantity(self, obj) -> int:
+        rx = obj.prescription
+        if customer_authorization_status(rx) != "APPROVED":
+            return 0
+        reserved = sum(
+            item.quantity
+            for item in rx.cart_items.all()
+            if item.cart.status == "ACTIVE" and item.medicine_id == obj.medicine_id
+        )
+        return max(0, obj.max_quantity - reserved)
 
     class Meta:
         model = PrescriptionAuthorizedMedicine
@@ -38,6 +68,8 @@ class AuthorizedMedicineSerializer(serializers.ModelSerializer):
             "id",
             "medicine_id",
             "medicine_name",
+            "pack",
+            "remaining_quantity",
             "max_quantity",
             "instructions",
         )
@@ -51,6 +83,10 @@ class PrescriptionCustomerSerializer(serializers.ModelSerializer):
     can_cancel = serializers.SerializerMethodField()
     can_respond = serializers.SerializerMethodField()
     can_add_to_cart = serializers.SerializerMethodField()
+    authorization_status = serializers.SerializerMethodField()
+
+    def get_authorization_status(self, obj) -> str:
+        return customer_authorization_status(obj)
 
     class Meta:
         model = Prescription
@@ -75,6 +111,7 @@ class PrescriptionCustomerSerializer(serializers.ModelSerializer):
             "can_cancel",
             "can_respond",
             "can_add_to_cart",
+            "authorization_status",
             "authorized_medicines",
             "history",
         )
@@ -215,6 +252,15 @@ class ClarificationResponseSerializer(serializers.Serializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
+    title_ps = serializers.SerializerMethodField()
+    message_ps = serializers.SerializerMethodField()
+
+    def get_title_ps(self, obj) -> str:
+        return inbox_copy(obj)[0]
+
+    def get_message_ps(self, obj) -> str:
+        return inbox_copy(obj)[1]
+
     prescription_id = serializers.UUIDField(
         source="prescription.id", allow_null=True, read_only=True
     )
@@ -229,6 +275,8 @@ class NotificationSerializer(serializers.ModelSerializer):
             "message",
             "title_en",
             "message_en",
+            "title_ps",
+            "message_ps",
             "event_status",
             "prescription_id",
             "order_id",

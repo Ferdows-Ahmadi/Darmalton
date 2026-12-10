@@ -75,6 +75,6 @@ class TrackingCopy {
       'داروخانه نتوانست سفارش را تأیید کند.',
       'The pharmacy could not confirm this order.',
     ),
-    _ => t('وضعیت دریافت‌شده از سرور', 'Status received from the server'),
+    _ => t('آخرین وضعیت سفارش', 'Latest order status'),
   };
 }

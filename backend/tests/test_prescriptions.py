@@ -1,5 +1,7 @@
+from copy import copy
 from datetime import timedelta
 from io import BytesIO
+from uuid import uuid4
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -319,6 +321,94 @@ def test_customer_adds_approved_bundle_to_cart_idempotently(
     assert repeated.data["added_count"] == 0
     assert repeated.data["already_present_count"] == 1
     assert CartItem.objects.filter(prescription_id=prescription_id, medicine=medicine).count() == 1
+    line = CartItem.objects.get(medicine=medicine)
+    url = f"/api/v1/cart/items/{line.pk}/"
+    assert authenticated_client.patch(url, {"quantity": 2}, format="json").status_code == 200
+    exceeded = authenticated_client.patch(url, {"quantity": 3}, format="json")
+    assert exceeded.status_code == 400
+    assert "Only 2 units" in str(exceeded.data["error"]["fields"]["quantity"])
+    line.refresh_from_db()
+    assert line.quantity == 2 and str(line.prescription_id) == prescription_id
+
+
+@pytest.mark.django_db
+def test_approved_cart_selection_only_adds_exact_pack_and_retry_preserves_quantity(
+    authenticated_client, medicine
+):
+    medicine.family_code = "test-family"
+    medicine.prescription_required = True
+    medicine.save()
+    sibling = copy(medicine)
+    sibling.pk = uuid4()
+    sibling.sku = "TEST-OTHER-RX-PACK"
+    sibling.strength = "250 mg"
+    sibling.save(force_insert=True)
+    rx = Prescription.objects.get(pk=submit(authenticated_client).data["id"])
+    rx.status = Prescription.Status.APPROVED
+    rx.expires_at = timezone.now() + timedelta(days=2)
+    rx.save()
+    for pack in (medicine, sibling):
+        rx.authorized_medicines.create(medicine=pack, max_quantity=2)
+    url = f"/api/v1/prescriptions/{rx.pk}/add-selected-to-cart/"
+    assert authenticated_client.post(url, {}, format="json").status_code == 400
+    for invalid in [None, "", "invalid", str(uuid4())]:
+        assert (
+            authenticated_client.post(url, {"medicine_id": invalid}, format="json").status_code
+            == 400
+        )
+    assert authenticated_client.post(url, {"unexpected": "field"}, format="json").status_code == 400
+    assert (
+        authenticated_client.post(url, {"medicine_id": ""}, format="multipart").status_code == 400
+    )
+    # The selected sibling has no eligible inventory, while the other pack is stocked.
+    assert (
+        authenticated_client.post(url, {"medicine_id": str(sibling.pk)}, format="json").status_code
+        == 400
+    )
+    assert not CartItem.objects.exists()
+
+    payload = {"medicine_id": str(medicine.pk)}
+    added = authenticated_client.post(
+        url, payload, format="json", HTTP_X_DARMALTON_CHANNEL="mobile"
+    )
+    assert added.status_code == 200 and added.data["added_count"] == 1
+    item = CartItem.objects.get()
+    assert item.medicine == medicine and item.prescription == rx
+    assert item.pricing_baseline["channel"] == "mobile"
+    item.quantity = 2
+    item.save(update_fields=["quantity"])
+    retry = authenticated_client.post(url, payload, format="json")
+    assert retry.status_code == 200 and retry.data["already_present_count"] == 1
+    item.refresh_from_db()
+    assert item.quantity == 2 and CartItem.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_quantity_edit_keeps_exact_pack_and_handles_legacy_non_rx_link(
+    authenticated_client, medicine
+):
+    rx = submit(authenticated_client).data["id"]
+    added = authenticated_client.post(
+        "/api/v1/cart/items/", {"medicine_id": str(medicine.pk), "quantity": 1}, format="json"
+    )
+    assert added.status_code == 201
+    line = CartItem.objects.get(pk=added.data["id"])
+    url = f"/api/v1/cart/items/{line.pk}/"
+    CartItem.objects.filter(pk=line.pk).update(prescription_id=rx)
+    assert authenticated_client.patch(url, {"quantity": 2}, format="json").status_code == 200
+    line.refresh_from_db()
+    assert line.quantity == 2 and line.prescription_id is None
+    medicine.pk = None
+    medicine.sku = "TEST-OTHER-PACK"
+    medicine.strength = "250 mg"
+    medicine.save()
+    change = authenticated_client.patch(url, {"medicine_id": str(medicine.pk)}, format="json")
+    assert change.status_code == 400
+    assert "medicine_id" in change.data["error"]["fields"]
+    explicit = authenticated_client.patch(url, {"prescription_id": rx}, format="json")
+    assert explicit.status_code == 400
+    line.refresh_from_db()
+    assert line.medicine_id != medicine.id and line.prescription_id is None
 
 
 @pytest.mark.django_db

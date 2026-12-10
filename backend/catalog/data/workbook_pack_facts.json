@@ -1,0 +1,438 @@
+{
+  "workbook_sha256": "e28537e8445e4294e86e687c0670852b193d2d3281be04694ae2ad055f16cc18",
+  "sheet": "Medicines",
+  "records": {
+    "MED-0011": {
+      "workbook_selling_price": "130",
+      "source_strength": "500 mg",
+      "source_pack": "10 tablets",
+      "source_category": "",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "130"
+    },
+    "MED-0061": {
+      "workbook_selling_price": "130",
+      "source_strength": "100mg",
+      "source_pack": "1 bottle",
+      "source_category": "",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "130"
+    },
+    "MED-0008": {
+      "workbook_selling_price": "80",
+      "source_strength": "375mg",
+      "source_pack": "6 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "80"
+    },
+    "MED-0009": {
+      "workbook_selling_price": "100",
+      "source_strength": "625 mg",
+      "source_pack": "6 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "100"
+    },
+    "MED-0010": {
+      "workbook_selling_price": "80",
+      "source_strength": "250 mg ",
+      "source_pack": "10 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "80"
+    },
+    "MED-0012": {
+      "workbook_selling_price": "180",
+      "source_strength": "750 mg",
+      "source_pack": "10 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "180"
+    },
+    "MED-0015": {
+      "workbook_selling_price": "140",
+      "source_strength": "500mg",
+      "source_pack": "6 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0016": {
+      "workbook_selling_price": "140",
+      "source_strength": "250mg",
+      "source_pack": "6 capsules",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0017": {
+      "workbook_selling_price": "80",
+      "source_strength": "200mg",
+      "source_pack": "1 suspension",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "80"
+    },
+    "MED-0022": {
+      "workbook_selling_price": "140",
+      "source_strength": "457mg/5ml",
+      "source_pack": "1 suspension",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0023": {
+      "workbook_selling_price": "100",
+      "source_strength": "312.5mg/5ml",
+      "source_pack": "1suspension",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "100"
+    },
+    "MED-0024": {
+      "workbook_selling_price": "80",
+      "source_strength": "156.25mg/5ml",
+      "source_pack": "1 suspension",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "80"
+    },
+    "MED-0025": {
+      "workbook_selling_price": "140",
+      "source_strength": "1  g",
+      "source_pack": "6 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0026": {
+      "workbook_selling_price": "100",
+      "source_strength": "625mg",
+      "source_pack": "6 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "100"
+    },
+    "MED-0027": {
+      "workbook_selling_price": "70",
+      "source_strength": "375mg",
+      "source_pack": "6 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "70"
+    },
+    "MED-0028": {
+      "workbook_selling_price": "60",
+      "source_strength": "62.5mg/ml drop",
+      "source_pack": "1 drops",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "60"
+    },
+    "MED-0039": {
+      "workbook_selling_price": "220",
+      "source_strength": "500mg",
+      "source_pack": "10 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "220"
+    },
+    "MED-0040": {
+      "workbook_selling_price": "170",
+      "source_strength": "250mg",
+      "source_pack": "10 tablets",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "170"
+    },
+    "MED-0041": {
+      "workbook_selling_price": "140",
+      "source_strength": "125mg / 5ml ",
+      "source_pack": "1 bottle",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0042": {
+      "workbook_selling_price": "170",
+      "source_strength": "125mg / 5ml ",
+      "source_pack": "1 bottle",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "170"
+    },
+    "MED-0043": {
+      "workbook_selling_price": "220",
+      "source_strength": "250mg/5ml",
+      "source_pack": "1 bottle",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "220"
+    },
+    "MED-0052": {
+      "workbook_selling_price": "170",
+      "source_strength": "1 g",
+      "source_pack": "1 vial",
+      "source_category": "Antibiotic ",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "170"
+    },
+    "MED-0014": {
+      "workbook_selling_price": "170",
+      "source_strength": "400mg",
+      "source_pack": "4 tablets",
+      "source_category": "Antibacterial",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "170"
+    },
+    "MED-0018": {
+      "workbook_selling_price": "180",
+      "source_strength": "750mg",
+      "source_pack": "10 tablets",
+      "source_category": "Antibacterial",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "180"
+    },
+    "MED-0019": {
+      "workbook_selling_price": "150",
+      "source_strength": "500mg",
+      "source_pack": "11 tablets",
+      "source_category": "Antibacterial",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "150"
+    },
+    "MED-0020": {
+      "workbook_selling_price": "100",
+      "source_strength": "250mg",
+      "source_pack": "12 tablets",
+      "source_category": "Antibacterial",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "100"
+    },
+    "MED-0044": {
+      "workbook_selling_price": "130",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "netritional and mineral suppelment tonics",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "130"
+    },
+    "MED-0029": {
+      "workbook_selling_price": "20",
+      "source_strength": "400mg ",
+      "source_pack": "10 tablets",
+      "source_category": "anaerobic bacteria",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "20"
+    },
+    "MED-0030": {
+      "workbook_selling_price": "10",
+      "source_strength": "200mg",
+      "source_pack": "10 tablets",
+      "source_category": "anaerobic bacteria",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "10"
+    },
+    "MED-0031": {
+      "workbook_selling_price": null,
+      "source_strength": "",
+      "source_pack": "100ml bottle / 500mg (0.5% w/v)",
+      "source_category": "anaerobic bacteria",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "120"
+    },
+    "MED-0032": {
+      "workbook_selling_price": null,
+      "source_strength": "",
+      "source_pack": "",
+      "source_category": "anaerobic bacteria",
+      "source_rx_observation": null,
+      "prior_review_selling_price": "140"
+    },
+    "MED-0058": {
+      "workbook_selling_price": "60",
+      "source_strength": "5mg",
+      "source_pack": "20 tablets",
+      "source_category": "calcium channel blockers (CCBs)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "60"
+    },
+    "MED-0059": {
+      "workbook_selling_price": "100",
+      "source_strength": "10mg",
+      "source_pack": "20 tablets",
+      "source_category": "calcium channel blockers (CCBs)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "100"
+    },
+    "MED-0045": {
+      "workbook_selling_price": "150",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "brain improve",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "150"
+    },
+    "MED-0060": {
+      "workbook_selling_price": "220",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "brain improve",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "220"
+    },
+    "MED-0002": {
+      "workbook_selling_price": "140",
+      "source_strength": "",
+      "source_pack": "30 tablets",
+      "source_category": "Dietary Supplement ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0003": {
+      "workbook_selling_price": "150",
+      "source_strength": "",
+      "source_pack": "30 tablets",
+      "source_category": "Dietary Supplement ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "150"
+    },
+    "MED-0004": {
+      "workbook_selling_price": "480",
+      "source_strength": "",
+      "source_pack": "30 tablets",
+      "source_category": "nutrition and dietary supplements",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "480"
+    },
+    "MED-0005": {
+      "workbook_selling_price": "300",
+      "source_strength": "",
+      "source_pack": "30 tablets",
+      "source_category": "nutrition and dietary supplements",
+      "source_rx_observation": "Yes",
+      "prior_review_selling_price": "300"
+    },
+    "MED-0049": {
+      "workbook_selling_price": "100",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "appiteite",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "100"
+    },
+    "MED-0021": {
+      "workbook_selling_price": "170",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "Kidney stones",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "170"
+    },
+    "MED-0013": {
+      "workbook_selling_price": "130",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "Iron  Supplement ",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "130"
+    },
+    "MED-0046": {
+      "workbook_selling_price": "140",
+      "source_strength": "",
+      "source_pack": "1 pack 30 tablet",
+      "source_category": "Iron supplements",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0047": {
+      "workbook_selling_price": "140",
+      "source_strength": "",
+      "source_pack": "1 pack 30 tablet",
+      "source_category": "Iron supplements",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0048": {
+      "workbook_selling_price": "120",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "Iron supplements",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "120"
+    },
+    "MED-0001": {
+      "workbook_selling_price": "120",
+      "source_strength": "500 mg",
+      "source_pack": "20 tablets",
+      "source_category": "Pain Relief",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "120"
+    },
+    "MED-0033": {
+      "workbook_selling_price": "170",
+      "source_strength": "",
+      "source_pack": "1 bottle",
+      "source_category": "herbal and nutracatical dietary suppelments",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "170"
+    },
+    "MED-0034": {
+      "workbook_selling_price": "150",
+      "source_strength": "",
+      "source_pack": "1 pack 10 sachet",
+      "source_category": "herbal and nutracatical dietary suppelments",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "150"
+    },
+    "MED-0035": {
+      "workbook_selling_price": "180",
+      "source_strength": "40mg",
+      "source_pack": "14 tablets",
+      "source_category": "Proton pump inhabitor (PPI)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "180"
+    },
+    "MED-0036": {
+      "workbook_selling_price": "120",
+      "source_strength": "20mg",
+      "source_pack": "14 tablets",
+      "source_category": "Proton pump inhabitor (PPI)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "120"
+    },
+    "MED-0037": {
+      "workbook_selling_price": "170",
+      "source_strength": "40mg",
+      "source_pack": "1 vial",
+      "source_category": "Proton pump inhabitor (PPI)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "170"
+    },
+    "MED-0038": {
+      "workbook_selling_price": "140",
+      "source_strength": "",
+      "source_pack": "1 vial",
+      "source_category": "Proton pump inhabitor (PPI)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "140"
+    },
+    "MED-0056": {
+      "workbook_selling_price": "100",
+      "source_strength": "40 mg",
+      "source_pack": "10 powders",
+      "source_category": "Proton pump inhabitor (PPI)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "100"
+    },
+    "MED-0057": {
+      "workbook_selling_price": "80",
+      "source_strength": "20mg",
+      "source_pack": "10 powders",
+      "source_category": "Proton pump inhabitor (PPI)",
+      "source_rx_observation": "No",
+      "prior_review_selling_price": "80"
+    }
+  }
+}

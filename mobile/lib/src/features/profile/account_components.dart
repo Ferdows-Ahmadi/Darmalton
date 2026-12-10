@@ -1,3 +1,4 @@
+import '../../presentation/v2/care_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +7,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/phone_number.dart';
 import '../../presentation/v2/tokens.dart';
-import '../../presentation/v2/top_bar.dart' show V2Wordmark;
+import '../../presentation/v2/workflow_header.dart';
 import '../cart/cart_components.dart' show CartColors;
 import 'account_copy.dart';
 import 'account_data.dart';
@@ -30,60 +31,30 @@ class AccountHeader extends ConsumerWidget implements PreferredSizeWidget {
             !count.hasError
         ? count.value
         : null;
-    return AppBar(
-      automaticallyImplyLeading: false,
-      titleSpacing: 0,
-      toolbarHeight: 56,
-      title: SizedBox(
-        height: 56,
-        child: Stack(
-          children: [
-            const Center(child: V2Wordmark()),
-            Positioned(
-              left: 8,
-              top: 4,
-              child: IconButton(
-                key: const Key('account-back'),
-                tooltip: copy.back,
-                onPressed: enabled ? back : null,
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  textDirection: TextDirection.ltr,
-                  size: 23,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 8,
-              top: 4,
-              child: IconButton(
-                key: const Key('account-bell'),
-                tooltip: copy.notifications,
-                onPressed: !enabled
-                    ? null
-                    : () async {
-                        await context.push('/notifications');
-                        if (context.mounted) {
-                          ref.invalidate(accountUnreadCountProvider);
-                        }
-                      },
-                icon: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Badge(
-                    isLabelVisible: unread != null && unread > 0,
-                    label: Text(copy.count(unread ?? 0)),
-                    child: const Icon(
-                      Icons.notifications_none_outlined,
-                      size: 24,
-                      textDirection: TextDirection.ltr,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+    return WorkflowHeader(
+      auth.value == null ? copy.guestTitle : copy.title,
+      onBack: back,
+      backEnabled: enabled,
+      backKey: const Key('account-back'),
+      actions: [
+        IconButton(
+          key: const Key('account-bell'),
+          tooltip: copy.notifications,
+          onPressed: !enabled
+              ? null
+              : () async {
+                  await context.push('/notifications');
+                  if (context.mounted) {
+                    ref.invalidate(accountUnreadCountProvider);
+                  }
+                },
+          icon: Badge(
+            isLabelVisible: unread != null && unread > 0,
+            label: Text(copy.count(unread ?? 0)),
+            child: const Icon(Icons.notifications_none_outlined, size: 22),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -99,7 +70,11 @@ class AccountAvatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: const BoxDecoration(
-        color: CartColors.aqua,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xffdbe8ff), Color(0xff98bfff)],
+        ),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -109,7 +84,7 @@ class AccountAvatar extends StatelessWidget {
               initials,
               textDirection: TextDirection.ltr,
               style: V2.text(
-                size > 70 ? 25 : 18,
+                size > 70 ? 25 : 20,
                 color: V2.action,
                 weight: FontWeight.w700,
               ),
@@ -129,14 +104,14 @@ class AccountSummary extends StatelessWidget {
         ? TextAlign.left
         : TextAlign.right;
     return Material(
-      color: V2.surface,
-      borderRadius: BorderRadius.circular(12),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: const Key('account-edit'),
         onTap: open,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
           child: Row(
             children: [
               AccountAvatar(user: user),
@@ -178,9 +153,7 @@ class AccountSummary extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               Icon(
-                Directionality.of(context) == TextDirection.ltr
-                    ? Icons.chevron_right_rounded
-                    : Icons.chevron_left_rounded,
+                Icons.edit_outlined,
                 color: V2.action,
                 size: 22,
                 textDirection: TextDirection.ltr,
@@ -213,14 +186,10 @@ class AccountRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: const BoxDecoration(
-              color: CartColors.aqua,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: V2.action, size: 21),
+          SizedBox(
+            width: 24,
+            height: 30,
+            child: Icon(icon, color: V2.ink, size: 21),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -229,9 +198,11 @@ class AccountRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: V2.text(12.5, color: V2.ink, weight: FontWeight.w700),
+                  style: V2.text(14, color: V2.ink, weight: FontWeight.w500),
                 ),
-                Text(subtitle, style: V2.text(10.5, color: V2.muted)),
+                if (icon == Icons.language_rounded ||
+                    icon == Icons.payments_outlined)
+                  Text(subtitle, style: V2.text(11, color: V2.muted)),
               ],
             ),
           ),
@@ -281,7 +252,7 @@ class AccountGroup extends StatelessWidget {
 }
 
 class AccountGuest extends StatelessWidget {
-  const AccountGuest({this.destination = '/profile', super.key});
+  const AccountGuest({this.destination = '/catalogue', super.key});
   final String destination;
   @override
   Widget build(BuildContext context) {
@@ -318,6 +289,98 @@ class AccountGuest extends StatelessWidget {
               child: Text(copy.signIn),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class AccountShortcuts extends ConsumerWidget {
+  const AccountShortcuts({required this.userId, required this.open, super.key});
+  final String userId;
+  final void Function(String) open;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = AccountCopy.of(context);
+    final orders = ref
+        .watch(accountCountProvider((userId, '/orders/')))
+        .asData
+        ?.value;
+    final rx = ref
+        .watch(accountCountProvider((userId, '/prescriptions/')))
+        .asData
+        ?.value;
+    final fav = ref.watch(favoritesProvider).asData?.value.length;
+    final data = [
+      ('orders', Icons.inventory_2_outlined, c.orders, orders, '/orders'),
+      (
+        'prescriptions',
+        Icons.description_outlined,
+        c.prescriptions,
+        rx,
+        '/prescription',
+      ),
+      (
+        'favorites',
+        Icons.favorite_border_rounded,
+        c.favorites,
+        fav,
+        '/favorites',
+      ),
+    ];
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < data.length; i++) ...[
+            if (i > 0) const SizedBox(width: 7),
+            Expanded(
+              child: DecoratedBox(
+                decoration: careSurface(),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    key: Key('account-${data[i].$1}'),
+                    onTap: () => open(data[i].$5),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                        horizontal: 3,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(data[i].$2, color: V2.action, size: 22),
+                          const SizedBox(height: 4),
+                          Text(
+                            data[i].$3,
+                            textAlign: TextAlign.center,
+                            style: V2.text(
+                              12,
+                              color: V2.ink,
+                              weight: FontWeight.w600,
+                              height: 1.2,
+                            ),
+                          ),
+                          if (data[i].$4 != null)
+                            Text(
+                              c.count(data[i].$4!),
+                              style: V2.text(
+                                14,
+                                color: V2.ink,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

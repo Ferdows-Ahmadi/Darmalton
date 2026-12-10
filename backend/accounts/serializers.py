@@ -1,5 +1,6 @@
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -216,23 +217,44 @@ def token_payload(user):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8)
 
     class Meta:
         model = User
-        fields = ("email", "phone", "password", "first_name", "last_name")
+        fields = ("email", "phone", "password", "first_name", "last_name", "preferred_language")
 
     def validate_password(self, value):
         validate_password(value)
         return value
+
+    def validate_email(self, value):
+        normalized = value.lower().strip()
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return normalized
 
     def validate_phone(self, value):
         return normalize_afghan_phone(value, allow_blank=True) or None
 
     def create(self, validated_data):
         password = validated_data.pop("password")
-        user = User.objects.create_user(password=password, **validated_data)
-        CustomerProfile.objects.create(user=user)
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(password=password, **validated_data)
+                CustomerProfile.objects.create(user=user)
+        except IntegrityError as exc:
+            # The uniqueness check can race another registration. Keep the
+            # existing validation contract rather than exposing a server error.
+            field = "email"
+            if (
+                validated_data.get("phone")
+                and User.objects.filter(phone=validated_data["phone"]).exists()
+            ):
+                field = "phone"
+            raise serializers.ValidationError(
+                {field: f"A user with this {field} already exists."}
+            ) from exc
         return user
 
 
@@ -253,4 +275,11 @@ class LoginSerializer(serializers.Serializer):
 
 
 class GoogleLoginSerializer(serializers.Serializer):
-    id_token = serializers.CharField(write_only=True, trim_whitespace=True)
+    id_token = serializers.CharField(write_only=True, trim_whitespace=True, max_length=16384)
+    challenge_id = serializers.UUIDField(write_only=True, required=False)
+
+
+class GoogleSignInChallengeSerializer(serializers.Serializer):
+    id = serializers.UUIDField(read_only=True)
+    nonce = serializers.CharField(read_only=True)
+    expires_at = serializers.DateTimeField(read_only=True)

@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/design_system.dart';
+import '../../core/customer_navigation.dart' show openCustomerLocation;
 import '../../core/models.dart';
 import '../../core/strings.dart';
 
@@ -30,6 +30,13 @@ String? bannerAppLocation(String value) {
   }.contains(path)) {
     return uri.toString();
   }
+  if ({
+    '/collections/everyday-care',
+    '/collections/daily-supplements',
+    '/collections/iron-supplements',
+  }.contains(path)) {
+    return uri.toString();
+  }
   if (RegExp(r'^/medicines/[^/]+$').hasMatch(path)) return uri.toString();
   return null;
 }
@@ -44,9 +51,7 @@ class PromotionCarousel extends StatefulWidget {
 }
 
 class _PromotionCarouselState extends State<PromotionCarousel> {
-  static const _interval = Duration(seconds: 6);
   late final PageController _controller;
-  Timer? _timer;
   int _page = 0;
 
   List<PromotionalBanner> get _banners => widget.banners.take(10).toList();
@@ -55,33 +60,16 @@ class _PromotionCarouselState extends State<PromotionCarousel> {
   void initState() {
     super.initState();
     _controller = PageController();
-    _scheduleAutoplay();
   }
 
   @override
   void didUpdateWidget(covariant PromotionCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_page >= _banners.length) _page = 0;
-    _scheduleAutoplay();
-  }
-
-  void _scheduleAutoplay() {
-    _timer?.cancel();
-    if (_banners.length < 2) return;
-    _timer = Timer.periodic(_interval, (_) {
-      if (!mounted || !_controller.hasClients) return;
-      final next = (_page + 1) % _banners.length;
-      _controller.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeInOut,
-      );
-    });
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -94,41 +82,37 @@ class _PromotionCarouselState extends State<PromotionCarousel> {
       children: [
         AspectRatio(
           aspectRatio: 16 / 9,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification is ScrollStartNotification &&
-                  notification.dragDetails != null) {
-                _scheduleAutoplay();
-              }
-              return false;
-            },
-            child: PageView.builder(
-              key: const Key('cms-promotion-carousel'),
-              controller: _controller,
-              itemCount: _banners.length,
-              physics: _banners.length == 1
-                  ? const NeverScrollableScrollPhysics()
-                  : const PageScrollPhysics(),
-              onPageChanged: (value) => setState(() => _page = value),
-              itemBuilder: (_, index) => _BannerImage(
-                banner: _banners[index],
-                index: index,
-                count: _banners.length,
-              ),
+          child: PageView.builder(
+            key: const Key('cms-promotion-carousel'),
+            controller: _controller,
+            itemCount: _banners.length,
+            physics: _banners.length == 1
+                ? const NeverScrollableScrollPhysics()
+                : const PageScrollPhysics(),
+            onPageChanged: (value) => setState(() => _page = value),
+            itemBuilder: (_, index) => _BannerImage(
+              banner: _banners[index],
+              index: index,
+              count: _banners.length,
             ),
           ),
         ),
         if (_banners.length > 1) ...[
           const SizedBox(height: 8),
           Semantics(
-            label: 'Banner ${_page + 1} of ${_banners.length}',
+            label: DariStrings.t(
+              'بنر ${_page + 1} از ${_banners.length}',
+              'Banner ${_page + 1} of ${_banners.length}',
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 _banners.length,
                 (index) => AnimatedContainer(
                   key: Key('banner-dot-$index'),
-                  duration: const Duration(milliseconds: 180),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
                   width: index == _page ? 18 : 7,
                   height: 7,
                   margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -281,13 +265,19 @@ class _BannerImageState extends State<_BannerImage> {
     );
     return Semantics(
       button: destination != null,
-      label: '${banner.semanticLabel}. ${widget.index + 1} of ${widget.count}',
+      label: DariStrings.t(
+        '${banner.semanticLabel}. ${widget.index + 1} از ${widget.count}',
+        '${banner.semanticLabel}. ${widget.index + 1} of ${widget.count}',
+      ),
       child: Material(
         clipBehavior: Clip.antiAlias,
         borderRadius: BorderRadius.circular(DarmaltonRadius.large),
         child: destination == null
             ? image
-            : InkWell(onTap: () => context.push(destination), child: image),
+            : InkWell(
+                onTap: () => openCustomerLocation(context, destination),
+                child: image,
+              ),
       ),
     );
   }

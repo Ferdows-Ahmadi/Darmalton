@@ -4,6 +4,7 @@ import '../../core/app_settings.dart';
 import '../../core/local_cache.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
+import '../../core/pricing_session.dart';
 
 class ProductDetailData {
   const ProductDetailData(this.family, {required this.live});
@@ -20,31 +21,21 @@ class ProductDetailRepository {
     try {
       final response = await api.get<Map<String, dynamic>>(
         '/medicines/$id/',
+        query: {'include_variants': true},
         skipAuthorization: true,
       );
       final exact = Medicine.fromJson(response.data!);
-      var family = exact;
-      if (exact.familyCode.isNotEmpty) {
-        // Backend groups ALL matching members before paginating families.
-        // No name matching, arbitrary page of SKUs or inferred relationships.
-        final response = await api.get<Map<String, dynamic>>(
-          '/medicines/',
-          skipAuthorization: true,
-          query: {'family_code': exact.familyCode, 'family_listing': true},
-        );
-        final rows = (response.data!['results'] as List).map(
-          (v) => Medicine.fromJson(Map<String, dynamic>.from(v as Map)),
-        );
-        family =
-            rows
-                .where(
-                  (m) =>
-                      m.familyCode == exact.familyCode &&
-                      m.variants.any((v) => v.id == id),
-                )
-                .firstOrNull ??
-            exact;
+      if (exact.id != id ||
+          (response.data!.containsKey('family_variants') &&
+              (!exact.familyVariants.any((m) => m.id == id) ||
+                  exact.familyVariants.any(
+                    (m) => m.familyCode != exact.familyCode,
+                  )))) {
+        throw const FormatException('Invalid medicine family');
       }
+      final family = exact.familyVariants.isNotEmpty || exact.familyCode.isEmpty
+          ? exact
+          : await _family(exact);
       await cache.writeMedicines([family], search: 'detail:$id');
       return ProductDetailData(family, live: true);
     } on ApiException catch (error) {
@@ -54,6 +45,56 @@ class ProductDetailRepository {
       if (cached.isEmpty) rethrow;
       return ProductDetailData(cached.first, live: false);
     }
+  }
+
+  Future<Medicine> _family(Medicine opened) async {
+    final rows = <String, Map<String, dynamic>>{};
+    var page = 1;
+    int? expected;
+    while (true) {
+      final response = await api.get<Map<String, dynamic>>(
+        '/medicines/',
+        skipAuthorization: true,
+        query: {
+          'family_code': opened.familyCode,
+          'page_size': 60,
+          'page': page,
+        },
+      );
+      final data = response.data!;
+      expected ??= data['count'] as int;
+      if (data['count'] != expected) {
+        throw const FormatException(
+          'Medicine family changed during pagination',
+        );
+      }
+      for (final row
+          in (data['results'] as List).cast<Map<String, dynamic>>()) {
+        if (row['family_code'] == opened.familyCode) {
+          rows[row['id'] as String] = row;
+        }
+      }
+      final next = data['next'] as String?;
+      if (next == null) break;
+      final nextPage = int.tryParse(
+        Uri.parse(next).queryParameters['page'] ?? '',
+      );
+      if (nextPage == null || nextPage <= page) {
+        throw const FormatException('Invalid medicine family page');
+      }
+      page = nextPage;
+    }
+    final selected = rows[opened.id];
+    if (selected == null) {
+      throw const ApiException('Medicine unavailable', statusCode: 404);
+    }
+    if (rows.length != expected) {
+      throw const FormatException('Incomplete medicine family');
+    }
+    return Medicine.fromJson({
+      ...selected,
+      'family_variants': rows.values.toList(),
+    });
   }
 }
 
@@ -66,6 +107,7 @@ final productDetailRepositoryProvider = Provider(
 
 final productDetailProvider = FutureProvider.autoDispose
     .family<ProductDetailData, String>((ref, id) async {
+      ref.watch(pricingRevisionProvider);
       try {
         final data = await ref.read(productDetailRepositoryProvider).load(id);
         if (ref.mounted) {
@@ -85,20 +127,17 @@ final productDetailProvider = FutureProvider.autoDispose
     }, retry: (_, _) => null);
 
 final productRelatedProvider = FutureProvider.autoDispose
-    .family<List<Medicine>, String>((ref, category) async {
-      if (category.isEmpty) return [];
-      final response = await ref
-          .read(apiClientProvider)
-          .get<Map<String, dynamic>>(
-            '/medicines/',
-            skipAuthorization: true,
-            query: {
-              'category': category,
-              'family_listing': true,
-              'page_size': 8,
-            },
-          );
-      return (response.data!['results'] as List)
-          .map((v) => Medicine.fromJson(Map<String, dynamic>.from(v as Map)))
-          .toList();
+    .family<List<Medicine>, Medicine>((ref, selected) async {
+      final approved = selected.retail?.relatedSkus ?? const [];
+      if (selected.dispensingStatus != 'non_prescription' || approved.isEmpty) return [];
+      final api = ref.watch(apiClientProvider);
+      final matches = await Future.wait(approved.take(6).map((sku) async {
+        final response = await api.get<Map<String, dynamic>>('/medicines/',
+            skipAuthorization: true, query: {'search': sku, 'page_size': 10});
+        return (response.data?['results'] as List? ?? const [])
+          .map((raw) => Medicine.fromJson(Map<String,dynamic>.from(raw as Map)))
+          .where((m) => m.sku == sku && m.familyKey != selected.familyKey &&
+              !m.prescriptionRequired && m.dispensingStatus == 'non_prescription');
+      }));
+      return groupMedicineFamilies(matches.expand((rows) => rows));
     }, retry: (_, _) => null);

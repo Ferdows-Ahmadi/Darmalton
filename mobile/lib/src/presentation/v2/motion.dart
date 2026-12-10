@@ -4,7 +4,7 @@ import 'tokens.dart';
 abstract final class V2Motion {
   static const quick = Duration(milliseconds: 160);
   static const surface = Duration(milliseconds: 240);
-  static const slide = Duration(milliseconds: 300);
+  static const slide = Duration(milliseconds: 230);
 
   static Duration of(BuildContext context, Duration duration) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
@@ -51,7 +51,7 @@ class _V2ShimmerState extends State<V2Shimmer>
         gradient: LinearGradient(
           begin: Alignment(-2 + 3 * controller.value, 0),
           end: Alignment(-1 + 3 * controller.value, 0),
-          colors: const [V2.surface, Color(0xFFE6EFEF), V2.surface],
+          colors: const [V2.surface, Color(0xFFE1EAFA), V2.surface],
         ),
       ),
     ),

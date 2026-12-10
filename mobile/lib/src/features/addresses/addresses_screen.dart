@@ -91,7 +91,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
           : CustomerDestination.account,
       child: Scaffold(
         appBar: const AddressHeader(),
-        backgroundColor: Colors.white,
+        backgroundColor: V2.surface,
         body: SafeArea(
           top: false,
           child: RefreshIndicator(
@@ -109,17 +109,8 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          copy.title,
-                          style: V2.text(
-                            28,
-                            color: V2.ink,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
                           copy.subtitle,
-                          style: V2.text(15, color: V2.muted),
+                          style: V2.text(13, color: V2.muted),
                         ),
                       ],
                     ),
