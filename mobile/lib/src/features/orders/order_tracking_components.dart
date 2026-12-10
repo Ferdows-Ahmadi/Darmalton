@@ -33,11 +33,10 @@ class TrackingHeader extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = TrackingCopy.of(context);
     return WorkflowHeader(
-      number ?? title ?? c.t('سفارش‌های من', 'My orders'),
+      title ?? (number != null ? c.title : c.t('سفارش‌های من', 'My orders')),
       backKey: const Key('tracking-back'),
       onBack: back,
       actions: [
-        if (number != null) TrackingCopyButton(number: number!),
         if (number != null)
           IconButton(
             key: const Key('tracking-refresh'),
@@ -50,12 +49,6 @@ class TrackingHeader extends ConsumerWidget implements PreferredSizeWidget {
             tooltip: listRefreshLabel ?? c.refresh,
             onPressed: onListRefresh,
             icon: const Icon(Icons.refresh_rounded, size: 20),
-          ),
-        if (number == null)
-          IconButton(
-            tooltip: c.notifications,
-            onPressed: () => context.push('/notifications'),
-            icon: const Icon(Icons.notifications_none_outlined),
           ),
       ],
     );
@@ -134,7 +127,8 @@ class _TrackingCopyButtonState extends State<TrackingCopyButton> {
     };
 
 class TrackingStatusBanner extends StatelessWidget {
-  const TrackingStatusBanner({required this.status, super.key});
+  const TrackingStatusBanner({required this.status, this.number, super.key});
+  final String? number;
   final String status;
   @override
   Widget build(BuildContext context) {
@@ -161,6 +155,20 @@ class TrackingStatusBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (number != null)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            number!,
+                            textDirection: TextDirection.ltr,
+                            textAlign: TextAlign.start,
+                            style: V2.text(13, weight: FontWeight.w700),
+                          ),
+                        ),
+                        TrackingCopyButton(number: number!),
+                      ],
+                    ),
                   Text(
                     copy.label(status),
                     style: V2.text(
@@ -204,42 +212,8 @@ class TrackingTimeline extends StatelessWidget {
               style: V2.text(13, color: V2.ink, weight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final scale = MediaQuery.textScalerOf(context).scale(1);
-                final perRow = constraints.maxWidth / steps.length < 46 * scale
-                    ? 3
-                    : steps.length;
-                return Column(
-                  children: [
-                    for (var start = 0; start < steps.length; start += perRow)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 5),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (
-                              var i = start;
-                              i < start + perRow && i < steps.length;
-                              i++
-                            )
-                              Expanded(
-                                child: _StageMarker(
-                                  step: steps[i],
-                                  copy: copy,
-                                  first: i == start,
-                                  last:
-                                      i == steps.length - 1 ||
-                                      i == start + perRow - 1,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
+            for (final step in steps)
+              _StageMarker(step: step, copy: copy, last: step == steps.last),
           ],
         ),
       ),
@@ -251,95 +225,66 @@ class _StageMarker extends StatelessWidget {
   const _StageMarker({
     required this.step,
     required this.copy,
-    required this.first,
     required this.last,
   });
   final TrackingStep step;
   final TrackingCopy copy;
-  final bool first, last;
+  final bool last;
   @override
   Widget build(BuildContext context) {
-    final role = trackingRole(step.state);
     final active = step.completed || step.current;
+    final timing = step.timestamp == null
+        ? (step.current
+              ? copy.current
+              : step.completed
+              ? ''
+              : copy.upcoming)
+        : trackingDate(step.timestamp!, copy.language);
     final label = copy.label(step.state);
-    final timing = step.timestamp != null
-        ? trackingDate(step.timestamp!, copy.language)
-        : step.current
-        ? copy.current
-        : step.completed
-        ? ''
-        : copy.upcoming;
-    final hint = timing.isEmpty ? label : '$label · $timing';
-    return Tooltip(
-      message: hint,
-      child: Semantics(
-        label: hint,
-        excludeSemantics: true,
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 2,
-                    color: first
-                        ? Colors.transparent
-                        : active
-                        ? V2.success
-                        : V2.line,
-                  ),
-                ),
-                AnimatedContainer(
-                  duration: V2Motion.of(
-                    context,
-                    const Duration(milliseconds: 180),
-                  ),
-                  width: 25,
-                  height: 25,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: step.completed
-                        ? V2.success
-                        : step.current
-                        ? (step.state == 'CANCELLED' || step.state == 'REJECTED'
-                              ? CartColors.destructive
-                              : V2.action)
-                        : V2.surface,
-                  ),
-                  child: Icon(
-                    step.completed ? Icons.check_rounded : role.icon,
-                    size: 15,
-                    color: active ? Colors.white : V2.muted,
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    height: 2,
-                    color: last
-                        ? Colors.transparent
-                        : step.completed
-                        ? V2.success
-                        : V2.line,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 1),
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: V2.text(
-                  10,
-                  color: active ? V2.ink : V2.body,
-                  height: 1.18,
-                  weight: active ? FontWeight.w700 : FontWeight.w400,
+    return Semantics(
+      label: timing.isEmpty ? label : '$label · $timing',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              CircleAvatar(
+                radius: 13,
+                backgroundColor: active ? V2.action : V2.ice,
+                child: Icon(
+                  step.completed ? Icons.check : trackingRole(step.state).icon,
+                  color: active ? Colors.white : V2.muted,
+                  size: 15,
                 ),
               ),
+              if (!last)
+                Container(
+                  height: 21,
+                  width: 2,
+                  color: step.completed ? V2.action : V2.line,
+                ),
+            ],
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: V2.text(
+                    13,
+                    weight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: active ? V2.ink : V2.muted,
+                  ),
+                ),
+                if (timing.isNotEmpty)
+                  Text(timing, style: V2.text(11, color: V2.muted)),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -488,7 +433,7 @@ class TrackingFooter extends StatelessWidget {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           key: const Key('tracking-support'),
-          onPressed: () => context.push('/settings/contact'),
+          onPressed: () => context.push('/settings/help'),
           style: OutlinedButton.styleFrom(
             backgroundColor: V2.surface,
             minimumSize: const Size(0, 46),
@@ -505,28 +450,74 @@ class TrackingFooter extends StatelessWidget {
   }
 }
 
-/// The order snapshot is the only delivery authority. This illustration has no
-/// geographic meaning and does not imply live tracking or an ETA.
+/// No GPS, courier or delivery estimate is inferred from an order status.
 class DeliveryStageArt extends StatelessWidget {
-  const DeliveryStageArt({super.key});
+  const DeliveryStageArt({this.destination = '', super.key});
+  final String destination;
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      height: (MediaQuery.sizeOf(context).width * .39).clamp(118.0, 177.0),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(17),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xffe1ecff), Color(0xfff3f6ff), Color(0xffd7e6ff)],
-        ),
+  Widget build(BuildContext context) {
+    final c = TrackingCopy.of(context);
+    return ConfirmationPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.route_outlined, color: V2.action, size: 18),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  c.t('مسیر ارسال', 'Delivery route'),
+                  style: V2.text(14, weight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: V2.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.local_pharmacy_outlined,
+                      color: V2.action,
+                      size: 17,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(child: Text(c.t('دواخانه', 'Pharmacy'))),
+                    const Expanded(child: Divider(indent: 10, endIndent: 10)),
+                    const Icon(Icons.home_outlined, color: V2.action, size: 17),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        destination.isEmpty
+                            ? c.t('آدرس تحویل', 'Delivery address')
+                            : destination,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  c.t(
+                    'موقعیت زندۀ پیک در دسترس نیست.',
+                    'Live courier location is unavailable.',
+                  ),
+                  style: V2.text(11, color: V2.muted),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      child: Image.asset(
-        'assets/redesign/fidelity-truck.webp',
-        fit: BoxFit.contain,
-        cacheWidth: 492,
-      ),
-    ),
-  );
+    );
+  }
 }

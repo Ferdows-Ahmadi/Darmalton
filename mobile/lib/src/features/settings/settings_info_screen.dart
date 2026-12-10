@@ -1,3 +1,4 @@
+import '../support/support_center.dart';
 import '../../presentation/v2/care_layout.dart';
 import '../../presentation/v2/workflow_header.dart';
 import '../../presentation/v2/tokens.dart';
@@ -17,6 +18,9 @@ class SettingsInfoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kind == SettingsInfoKind.help || kind == SettingsInfoKind.contact) {
+      return SupportCenter(initialThread: GoRouterState.of(context).uri.queryParameters['conversation']);
+    }
     final content = _content(kind);
     return Scaffold(
       appBar: WorkflowHeader(content.title, fallback: '/profile'),
@@ -25,7 +29,7 @@ class SettingsInfoScreen extends StatelessWidget {
         children: [
           Container(
             height: 96,
-            decoration: careSurface(color: const Color(0xffe4eeff)),
+            decoration: careSurface(color: V2.tint),
             alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Icon(content.icon, color: V2.action, size: 37),

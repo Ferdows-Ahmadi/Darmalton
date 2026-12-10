@@ -29,9 +29,14 @@ DirectoryGroup categoryGroup(String slug) {
 }
 
 extension DirectoryGroupDesign on DirectoryGroup {
-  String get art => this == DirectoryGroup.medicines
-      ? 'assets/redesign/fidelity-capsule.webp'
-      : 'assets/redesign/category-${this == DirectoryGroup.medicines ? 'medicine' : name}.webp';
+  String get art =>
+      'assets/stitch/${switch (this) {
+        DirectoryGroup.medicines || DirectoryGroup.heart => 'cat-medicines',
+        DirectoryGroup.vitamins => 'cat-vitamins',
+        DirectoryGroup.care => 'cat-skin',
+        DirectoryGroup.devices => 'cat-equipment',
+        DirectoryGroup.baby => 'cat-baby',
+      }}.webp';
   String get label => switch (this) {
     DirectoryGroup.medicines => DariStrings.t('دواها', 'Medicines'),
     DirectoryGroup.vitamins => DariStrings.t('ویتامین‌ها', 'Vitamins'),
@@ -97,12 +102,11 @@ class DirectoryArt extends StatelessWidget {
     ),
     child: Image.asset(
       switch (slug) {
-        'rx-department' => 'assets/redesign/fidelity-rx.webp',
-        'otc-department' => 'assets/redesign/category-medicine.webp',
-        'pain-relief' => 'assets/redesign/category-pain.webp',
-        'kidney-stones' => 'assets/redesign/category-kidney.webp',
-        'proton-pump-inhabitor-ppi' =>
-          'assets/redesign/category-digestive.webp',
+        'rx-department' => 'assets/stitch/prescription.webp',
+        'otc-department' => 'assets/stitch/cat-medicines.webp',
+        'pain-relief' => 'assets/stitch/cat-medicines.webp',
+        'kidney-stones' => 'assets/stitch/cat-medicines.webp',
+        'proton-pump-inhabitor-ppi' => 'assets/stitch/cat-medicines.webp',
         _ => group.art,
       },
       fit: BoxFit.contain,

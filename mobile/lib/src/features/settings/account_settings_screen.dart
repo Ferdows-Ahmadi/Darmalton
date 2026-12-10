@@ -24,11 +24,16 @@ class _SecuritySettingsScreenState
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _confirm = TextEditingController();
+  final _newEmail = TextEditingController(),
+      _emailPassword = TextEditingController();
+  bool _mailBusy = false;
   bool _saving = false;
   final _errors = <String, String>{};
 
   @override
   void dispose() {
+    _newEmail.dispose();
+    _emailPassword.dispose();
     _current.dispose();
     _next.dispose();
     _confirm.dispose();
@@ -37,6 +42,7 @@ class _SecuritySettingsScreenState
 
   Future<void> _changePassword() async {
     if (!validateAndReveal(_formKey.currentState!)) return;
+    final owner = ref.read(authProvider).value?.id;
     setState(() => _saving = true);
     try {
       await ref
@@ -45,14 +51,19 @@ class _SecuritySettingsScreenState
             currentPassword: _current.text,
             newPassword: _next.text,
           );
+      if (!mounted || ref.read(authProvider).value?.id != owner) return;
       _current.clear();
       _next.clear();
       _confirm.clear();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('رمز عبور با موفقیت تغییر کرد.')),
-        );
-      }
+      final router = GoRouter.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final message = DariStrings.t(
+        'رمز عبور تغییر کرد. دوباره وارد حساب خود شوید.',
+        'Password changed. Please sign in again.',
+      );
+      await ref.read(authProvider.notifier).sessionExpired();
+      router.go('/login');
+      messenger.showSnackBar(SnackBar(content: Text(message)));
     } catch (error) {
       if (!mounted) return;
       final copy = AuthCopy.of(context);
@@ -86,6 +97,59 @@ class _SecuritySettingsScreenState
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _changeEmail() async {
+    if (_mailBusy) return;
+    final c = AuthCopy.of(context);
+    if (!RegExp(
+          r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+        ).hasMatch(_newEmail.text.trim()) ||
+        _emailPassword.text.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(c.invalidFields)));
+      return;
+    }
+    setState(() => _mailBusy = true);
+    try {
+      await ref
+          .read(apiClientProvider)
+          .post<void>(
+            '/auth/me/change-email/',
+            data: {
+              'email': _newEmail.text.trim(),
+              'current_password': _emailPassword.text,
+            },
+          );
+      _emailPassword.clear();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              c.t(
+                'برای تأیید، لینک را در ایمیل جدید خود باز کنید.',
+                'Open the confirmation link in your new inbox.',
+              ),
+            ),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              c.fieldError(e, 'current_password') ??
+                  c.fieldError(e, 'email') ??
+                  c.error(e),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _mailBusy = false);
+    }
+  }
+
   Future<void> _deactivate() async {
     final user = ref.read(authProvider).value;
     if (user == null) return;
@@ -94,16 +158,16 @@ class _SecuritySettingsScreenState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('غیرفعال‌کردن حساب'),
+        title: Text(
+          DariStrings.t('درخواست حذف حساب', 'Request account deletion'),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               DariStrings.t(
-                'ورود به حساب متوقف می‌شود و سفارش‌های تاریخی برای الزامات '
-                    'داروخانه محفوظ می‌ماند. برای فعال‌سازی دوباره با پشتیبانی تماس بگیرید.',
-                'Sign-in will be disabled, while historical orders remain available '
-                    'for pharmacy obligations. Contact support to reactivate your account.',
+                'پس از ثبت درخواست حذف، ورود به حساب متوقف می‌شود. تیم درملتون درخواست را بررسی می‌کند. سوابق سفارش محفوظ می‌ماند.',
+                'Your account will be disabled while the pharmacy reviews your deletion request. Historical order records are retained.',
               ),
             ),
             const SizedBox(height: 14),
@@ -139,7 +203,7 @@ class _SecuritySettingsScreenState
               backgroundColor: DarmaltonColors.danger,
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('غیرفعال‌کردن'),
+            child: Text(DariStrings.t('ثبت درخواست', 'Submit request')),
           ),
         ],
       ),
@@ -173,6 +237,83 @@ class _SecuritySettingsScreenState
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Card(
+            child: ListTile(
+              leading: Icon(
+                ref.watch(authProvider).value?.emailVerified == true
+                    ? Icons.verified_user
+                    : Icons.mail_outline,
+              ),
+              title: Text(
+                (ref.watch(authProvider).value?.emailVerified ?? false)
+                    ? DariStrings.t('ایمیل تأیید شده', 'Verified email')
+                    : DariStrings.t('ایمیل حساب', 'Account email'),
+              ),
+              subtitle: Text(
+                ref.watch(authProvider).value?.email ?? '',
+                textDirection: TextDirection.ltr,
+              ),
+            ),
+          ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    DariStrings.t('تغییر نشانی ایمیل', 'Change email address'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _newEmail,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(
+                      labelText: DariStrings.t('ایمیل جدید', 'New email'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _emailPassword,
+                    obscureText: true,
+                    autofillHints: const [AutofillHints.password],
+                    textDirection: TextDirection.ltr,
+                    decoration: InputDecoration(
+                      labelText: DariStrings.t(
+                        'رمز عبور فعلی',
+                        'Current password',
+                      ),
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: _mailBusy ? null : _changeEmail,
+                    child: Text(
+                      DariStrings.t(
+                        'ارسال لینک تأیید',
+                        'Send confirmation link',
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.push(
+                      '/account/email/forgot',
+                      extra: ref.read(authProvider).value?.email,
+                    ),
+                    child: Text(
+                      DariStrings.t(
+                        'تنظیم یا بازیابی رمز عبور',
+                        'Set or recover password',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           const _AccountHeader(
             icon: Icons.lock_outline_rounded,
             title: 'تغییر رمز عبور',
@@ -241,7 +382,9 @@ class _SecuritySettingsScreenState
             ),
             onPressed: _deactivate,
             icon: const Icon(Icons.person_off_outlined),
-            label: const Text('غیرفعال‌کردن حساب'),
+            label: Text(
+              DariStrings.t('درخواست حذف حساب', 'Request account deletion'),
+            ),
           ),
         ],
       ),

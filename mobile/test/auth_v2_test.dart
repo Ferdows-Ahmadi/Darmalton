@@ -1,3 +1,5 @@
+import 'package:darmalton_pharmacy/src/features/auth/email_action_screen.dart';
+import 'package:darmalton_pharmacy/src/features/auth/onboarding_screen.dart';
 import 'dart:async';
 
 import 'package:darmalton_pharmacy/src/core/api_client.dart';
@@ -109,6 +111,15 @@ class UiHarness {
       routes: [
         GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
         GoRoute(
+          path: '/onboarding',
+          builder: (_, _) => const OnboardingScreen(),
+        ),
+        GoRoute(
+          path: '/account/email/:stage',
+          builder: (_, s) =>
+              EmailActionScreen(stage: s.pathParameters['stage']!),
+        ),
+        GoRoute(
           path: '/login',
           builder: (_, s) =>
               LoginScreen(returnTo: s.uri.queryParameters['returnTo']),
@@ -174,7 +185,11 @@ Future<void> pump(WidgetTester tester, UiHarness harness) async {
 void main() {
   test('Dari account copy uses the original Darmalton wordmark spelling', () {
     const fa = AuthCopy('fa');
-    for (final body in [fa.createBody, fa.newCustomer, fa.recoveryUnavailable]) {
+    for (final body in [
+      fa.createBody,
+      fa.newCustomer,
+      fa.recoveryUnavailable,
+    ]) {
       expect(body, contains('درملتون'));
     }
   });
@@ -254,8 +269,8 @@ void main() {
     (tester) async {
       final h = UiHarness(welcome: true);
       await pump(tester, h);
-      expect(find.byKey(const Key('auth-pharmacy-background')), findsOneWidget);
-      expect(find.byType(TemporaryWelcomeArtwork), findsNothing);
+      expect(find.byKey(const Key('welcome-photo')), findsOneWidget);
+      expect(find.byKey(const Key('google-auth-button')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('welcome-guest')));
       await tester.tap(find.byKey(const Key('welcome-guest')));
       await tester.pumpAndSettle();
@@ -281,16 +296,18 @@ void main() {
       await tester.ensureVisible(mode);
       await tester.tap(mode);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('auth-guest')));
-      await tester.tap(find.byKey(const Key('auth-guest')));
+      await tester.tap(find.byKey(const Key('auth-back')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('auth-back')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('welcome-guest')));
+      await tester.tap(find.byKey(const Key('welcome-guest')));
       await tester.pumpAndSettle();
       expect(find.text('PUBLIC HOME'), findsOneWidget);
       expect(h.auth.submissions, 0);
       expect(h.auth.googleCalls, 0);
     });
-    testWidgets('$language fixed Back and Google-first email-only sign-in', (
-      tester,
-    ) async {
+    testWidgets('$language fixed Back and email-first sign-in', (tester) async {
       final h = UiHarness(language: language);
       await pump(tester, h);
       final back = find.byKey(const Key('auth-back'));
@@ -301,13 +318,13 @@ void main() {
       final icon = tester.widget<Icon>(
         find.descendant(of: back, matching: find.byType(Icon)).first,
       );
-      expect(icon.icon, Icons.arrow_back_rounded);
+      expect(icon.icon, Icons.arrow_back_ios_new_rounded);
       expect(icon.icon!.matchTextDirection, isTrue);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.byType(BottomNavigationBar), findsNothing);
       expect(
         tester.getTopLeft(find.byKey(const Key('google-auth-button'))).dy,
-        lessThan(tester.getTopLeft(find.byKey(const Key('auth-email'))).dy),
+        greaterThan(tester.getTopLeft(find.byKey(const Key('auth-email'))).dy),
       );
       expect(
         find.text(language == 'en' ? 'Email address' : 'آدرس ایمیل'),
@@ -352,6 +369,9 @@ void main() {
           find.byKey(const Key('auth-password')),
           'ValidPass123!',
         );
+        await tester.ensureVisible(find.byKey(const Key('auth-terms')));
+        await tester.tap(find.byKey(const Key('auth-terms')));
+        await tester.pump();
         final submit = find.byKey(const Key('auth-submit'));
         await tester.ensureVisible(submit);
         await tester.tap(submit);
@@ -400,15 +420,16 @@ void main() {
         find.byKey(const Key('auth-password')),
         'ValidPass123!',
       );
+      await tester.ensureVisible(find.byKey(const Key('auth-terms')));
+      await tester.tap(find.byKey(const Key('auth-terms')));
+      await tester.pump();
       await tester.ensureVisible(find.byKey(const Key('auth-submit')));
       await tester.tap(find.byKey(const Key('auth-submit')));
       await tester.pumpAndSettle();
       expect(h.auth.registration, {
         'preferred_language': 'en',
         'first_name': '',
-        'last_name': '',
         'email': 'customer@example.test',
-        'phone': null,
         'password': 'ValidPass123!',
       });
     },
@@ -479,20 +500,14 @@ void main() {
   );
 
   testWidgets(
-    'recovery explains actual unavailable support and does not claim reset success',
+    'recovery opens the email request form without claiming success',
     (tester) async {
       final h = UiHarness();
       await pump(tester, h);
       await tester.tap(find.byKey(const Key('auth-recovery')));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Password recovery is not available yet.'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('reset email'), findsNothing);
-      await tester.tap(find.text('Help & support'));
-      await tester.pumpAndSettle();
-      expect(find.text('REAL HELP ROUTE'), findsOneWidget);
+      expect(find.byType(EmailActionScreen), findsOneWidget);
+      expect(find.text('Send link'), findsOneWidget);
       h.router.pop();
       await tester.pumpAndSettle();
       expect(find.byType(LoginScreen), findsOneWidget);
@@ -504,10 +519,15 @@ void main() {
     (tester) async {
       final h = UiHarness();
       await pump(tester, h);
+      h.router.go('/onboarding');
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('auth-language-fa')));
       await tester.tap(find.byKey(const Key('auth-language-fa')));
       await tester.pumpAndSettle();
       expect(h.settings.persisted!.languageCode, 'fa');
+      expect(find.text('بعدی'), findsOneWidget);
+      h.router.go('/login');
+      await tester.pumpAndSettle();
       expect(find.text('آدرس ایمیل'), findsOneWidget);
       expect(
         Directionality.of(tester.element(find.byKey(const Key('auth-email')))),

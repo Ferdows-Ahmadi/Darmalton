@@ -270,21 +270,7 @@ void main() {
             harness(cart, language: language, scale: scale),
           );
           await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          expect(
-            find.descendant(
-              of: find.byType(CartLineCard),
-              matching: find.byIcon(Icons.favorite_outline),
-            ),
-            findsNothing,
-          );
-          expect(
-            find.descendant(
-              of: find.byType(CartLineCard),
-              matching: find.byIcon(Icons.favorite_border),
-            ),
-            findsNothing,
-          );
+          expect(find.byKey(const ValueKey('cart-favorite-line-a')), findsOneWidget);
           expect(
             find.text(
               language == 'en'

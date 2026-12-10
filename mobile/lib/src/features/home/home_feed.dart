@@ -20,8 +20,8 @@ class HomeRepository {
     final response = await api.get<Map<String, dynamic>>(
       '/medicines/',
       query: {
-        'curated': true,
-        'retail_image': true,
+        // Include real stock even when a pharmacy has not licensed a pack photo.
+        'page_size': 18,
         'page': number,
         'family_listing': true,
         'include_variants': false,

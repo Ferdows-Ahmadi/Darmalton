@@ -7,9 +7,9 @@ import '../../core/auth_gate.dart';
 import '../../core/api_client.dart';
 import '../../core/form_validation.dart';
 import '../../core/google_identity_service.dart';
-import '../../core/phone_number.dart';
 import '../../core/providers.dart';
 import '../../core/widgets.dart';
+import '../../presentation/v2/tokens.dart';
 import 'auth_components.dart';
 import 'auth_copy.dart';
 
@@ -23,9 +23,9 @@ class RegisterScreen extends ConsumerStatefulWidget {
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _first = TextEditingController();
-  final _last = TextEditingController();
+  bool _accepted = false;
   final _email = TextEditingController();
-  final _phone = TextEditingController();
+
   final _password = TextEditingController();
   Object? _submissionError;
   final _edited = <String>{};
@@ -34,14 +34,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   void dispose() {
-    for (final controller in [_first, _last, _email, _phone, _password]) {
+    for (final controller in [_first, _email, _password]) {
       controller.dispose();
     }
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (ref.read(authProvider).isLoading) return;
+    if (ref.read(authProvider).isLoading || !_accepted) return;
     if (!validateAndReveal(_formKey.currentState!)) {
       return;
     }
@@ -54,17 +54,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     await ref.read(authProvider.notifier).register({
       'preferred_language': Localizations.localeOf(context).languageCode,
       'first_name': _first.text.trim(),
-      'last_name': _last.text.trim(),
+
       'email': _email.text.trim(),
-      'phone': _phone.text.trim().isEmpty
-          ? null
-          : normalizeAfghanPhone(_phone.text),
+
       'password': _password.text,
     });
     if (!mounted) return;
     final state = ref.read(authProvider);
     if (!state.isLoading && !state.hasError && state.value != null) {
       completeAuthentication(context, widget.returnTo);
+    } else if (state.error case ApiException(
+      code: 'email_verification_required',
+    )) {
+      context.pushReplacement(
+        '/account/email/pending',
+        extra: _email.text.trim(),
+      );
     } else if (state.hasError) {
       setState(() => _submissionError = state.error);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -110,6 +115,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         );
     return AuthFrame(
       busy: busy,
+      alignFormToTop: true,
+      footer: AuthModeSwitch(
+        prompt: copy.existingCustomer,
+        label: copy.signIn,
+        onPressed: busy
+            ? null
+            : () {
+                context.pushReplacement(
+                  authenticationLocation(
+                    'login',
+                    safeReturnLocation(widget.returnTo),
+                  ),
+                );
+              },
+      ),
       child: AutofillGroup(
         child: Form(
           key: _formKey,
@@ -117,159 +137,195 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AuthHeading(title: copy.createTitle, body: copy.createBody),
-              if (!customerDemo)
-                GoogleAuthButton(
-                  label: copy.google,
+              AuthLabeledField(
+                label: copy.t('نام کامل', 'Full name'),
+                field: TextFormField(
+                  key: const Key('auth-first-name'),
+                  controller: _first,
                   enabled: !busy,
-                  loading: busy && _submittingGoogle,
-                  onPressed: _submitGoogle,
+                  autofillHints: const [AutofillHints.name],
+                  textInputAction: TextInputAction.next,
+                  decoration: authFieldDecoration(
+                    copy.t('نام کامل', 'Full name'),
+                    Icons.person_outline,
+                    hint: '',
+                  ),
                 ),
-              if (!customerDemo) const AuthSeparator(),
-              Text(
-                copy.nameOptional,
-                style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 6),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('auth-first-name'),
-                      controller: _first,
-                      forceErrorText: _edited.contains('first_name')
+              const SizedBox(height: 14),
+              AuthLabeledField(
+                label: copy.email,
+                field: TextFormField(
+                  key: const Key('auth-email'),
+                  controller: _email,
+                  forceErrorText: _edited.contains('email')
+                      ? null
+                      : copy.fieldError(error, 'email'),
+                  onChanged: (_) {
+                    if (error != null) setState(() => _edited.add('email'));
+                  },
+                  enabled: !busy,
+                  textDirection: TextDirection.ltr,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: authFieldDecoration(
+                    copy.email,
+                    Icons.mail_outline_rounded,
+                    hint: 'name@example.af',
+                  ),
+                  validator: (value) =>
+                      RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(value?.trim() ?? '')
+                      ? null
+                      : copy.emailInvalid,
+                ),
+              ),
+              const SizedBox(height: 14),
+              AuthLabeledField(
+                label: copy.password,
+                field: TextFormField(
+                  key: const Key('auth-password'),
+                  controller: _password,
+                  forceErrorText: _edited.contains('password')
+                      ? null
+                      : copy.fieldError(error, 'password'),
+                  onChanged: (_) {
+                    if (error != null) setState(() => _edited.add('password'));
+                  },
+                  enabled: !busy,
+                  textDirection: TextDirection.ltr,
+                  obscureText: _obscure,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: const [AutofillHints.newPassword],
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: authFieldDecoration(
+                    copy.password,
+                    Icons.lock_outline_rounded,
+                    hint: '••••••••',
+                    suffixIcon: IconButton(
+                      key: const Key('auth-password-visibility'),
+                      tooltip: _obscure ? copy.showPassword : copy.hidePassword,
+                      onPressed: busy
                           ? null
-                          : copy.fieldError(error, 'first_name'),
-                      onChanged: (_) {
-                        if (error != null) {
-                          setState(() => _edited.add('first_name'));
-                        }
-                      },
-                      enabled: !busy,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.givenName],
-                      decoration: authFieldDecoration(
-                        copy.firstName,
-                        Icons.person_outline_rounded,
+                          : () => setState(() => _obscure = !_obscure),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 21,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('auth-last-name'),
-                      controller: _last,
-                      forceErrorText: _edited.contains('last_name')
+                  validator: (value) =>
+                      (value?.length ?? 0) >= 8 ? null : copy.passwordLength,
+                ),
+              ),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _password,
+                builder: (context, value, _) {
+                  final text = value.text;
+                  final level = text.isEmpty
+                      ? 0
+                      : text.length < 8
+                      ? 1
+                      : text.length >= 12 &&
+                            (RegExp(r'[0-9]').hasMatch(text) ||
+                                text.contains(' '))
+                      ? 3
+                      : 2;
+                  final label = switch (level) {
+                    0 => copy.t('قدرت رمز عبور', 'Password strength'),
+                    1 => copy.t('ضعیف', 'Weak'),
+                    2 => copy.t('متوسط', 'Fair'),
+                    _ => copy.t('قوی', 'Strong'),
+                  };
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < 3; i++)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 4),
+                              child: Container(
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: i >= level
+                                      ? V2.line
+                                      : (level == 3 ? V2.success : V2.action),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            label,
+                            style: V2.text(11, color: V2.muted),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              Row(
+                children: [
+                  Semantics(
+                    label: copy.t(
+                      'پذیرش شرایط استفاده و حریم خصوصی',
+                      'Accept terms and privacy policy',
+                    ),
+                    child: Checkbox(
+                      key: const Key('auth-terms'),
+                      value: _accepted,
+                      onChanged: busy
                           ? null
-                          : copy.fieldError(error, 'last_name'),
-                      onChanged: (_) {
-                        if (error != null) {
-                          setState(() => _edited.add('last_name'));
-                        }
-                      },
-                      enabled: !busy,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.familyName],
-                      decoration: authFieldDecoration(
-                        copy.lastName,
-                        Icons.person_outline_rounded,
-                      ),
+                          : (v) => setState(() => _accepted = v ?? false),
+                    ),
+                  ),
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          copy.t('با ', 'I accept the '),
+                          style: V2.text(12, color: V2.muted),
+                        ),
+                        for (final entry in [
+                          ('terms', copy.t('شرایط استفاده', 'terms')),
+                          ('privacy', copy.t('حریم خصوصی', 'privacy policy')),
+                        ]) ...[
+                          if (entry.$1 == 'privacy')
+                            Text(
+                              copy.t(' و ', ' and '),
+                              style: V2.text(12, color: V2.muted),
+                            ),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(36, 40),
+                            ),
+                            onPressed: () =>
+                                context.push('/settings/${entry.$1}'),
+                            child: Text(
+                              entry.$2,
+                              style: V2.text(12, color: V2.action),
+                            ),
+                          ),
+                        ],
+                        Text(
+                          copy.t(' موافقم.', '.'),
+                          style: V2.text(12, color: V2.muted),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                key: const Key('auth-email'),
-                controller: _email,
-                forceErrorText: _edited.contains('email')
-                    ? null
-                    : copy.fieldError(error, 'email'),
-                onChanged: (_) {
-                  if (error != null) setState(() => _edited.add('email'));
-                },
-                enabled: !busy,
-                textDirection: TextDirection.ltr,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: authFieldDecoration(
-                  copy.email,
-                  Icons.mail_outline_rounded,
-                ),
-                validator: (value) =>
-                    RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(value?.trim() ?? '')
-                    ? null
-                    : copy.emailInvalid,
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                key: const Key('auth-phone'),
-                controller: _phone,
-                forceErrorText: _edited.contains('phone')
-                    ? null
-                    : copy.fieldError(error, 'phone'),
-                onChanged: (_) {
-                  if (error != null) setState(() => _edited.add('phone'));
-                },
-                enabled: !busy,
-                textDirection: TextDirection.ltr,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                decoration: authFieldDecoration(
-                  copy.phone,
-                  Icons.phone_outlined,
-                ),
-                validator: (value) {
-                  try {
-                    normalizeAfghanPhone(value ?? '', allowBlank: true);
-                    return null;
-                  } on FormatException {
-                    return copy.phoneInvalid;
-                  }
-                },
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                key: const Key('auth-password'),
-                controller: _password,
-                forceErrorText: _edited.contains('password')
-                    ? null
-                    : copy.fieldError(error, 'password'),
-                onChanged: (_) {
-                  if (error != null) setState(() => _edited.add('password'));
-                },
-                enabled: !busy,
-                textDirection: TextDirection.ltr,
-                obscureText: _obscure,
-                autocorrect: false,
-                enableSuggestions: false,
-                autofillHints: const [AutofillHints.newPassword],
-                onFieldSubmitted: (_) => _submit(),
-                decoration: authFieldDecoration(
-                  copy.password,
-                  Icons.lock_outline_rounded,
-                  suffixIcon: IconButton(
-                    key: const Key('auth-password-visibility'),
-                    tooltip: _obscure ? copy.showPassword : copy.hidePassword,
-                    onPressed: busy
-                        ? null
-                        : () => setState(() => _obscure = !_obscure),
-                    icon: Icon(
-                      _obscure
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      size: 21,
-                    ),
-                  ),
-                ),
-                validator: (value) =>
-                    (value?.length ?? 0) >= 8 ? null : copy.passwordLength,
               ),
               if (error != null && !hasFieldErrors)
                 AuthFeedback(
@@ -277,34 +333,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   isError:
                       !(error is GoogleIdentityException && error.isCancelled),
                 ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
               AuthSubmitButton(
                 label: busy && !_submittingGoogle
                     ? copy.creating
                     : copy.createAccount,
                 loading: busy && !_submittingGoogle,
-                onPressed: busy ? null : _submit,
+                onPressed: busy || !_accepted ? null : _submit,
               ),
               const SizedBox(height: 8),
-              AuthModeSwitch(
-                prompt: copy.existingCustomer,
-                label: copy.signIn,
-                onPressed: busy
-                    ? null
-                    : () {
-                        context.pushReplacement(
-                          authenticationLocation(
-                            'login',
-                            safeReturnLocation(widget.returnTo),
-                          ),
-                        );
-                      },
-              ),
-              TextButton(
-                key: const Key('auth-guest'),
-                onPressed: busy ? null : () => continueAsGuest(context),
-                child: Text(copy.guest, style: const TextStyle(fontSize: 13)),
-              ),
+              if (!customerDemo) const AuthSeparator(),
+              if (!customerDemo)
+                GoogleAuthButton(
+                  label: copy.google,
+                  enabled: !busy,
+                  loading: busy && _submittingGoogle,
+                  onPressed: _submitGoogle,
+                ),
             ],
           ),
         ),

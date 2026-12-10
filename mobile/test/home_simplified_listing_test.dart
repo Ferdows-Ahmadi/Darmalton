@@ -55,10 +55,7 @@ void main() {
       await tester.pumpWidget(listing(offer(), language: language));
       await tester.pumpAndSettle();
       expect(find.text('MED-0003'), findsNothing);
-      expect(
-        find.text(language == 'en' ? 'Offers' : 'تخفیف‌ها'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('listing-search')), findsOneWidget);
       expect(find.byKey(const Key('offers-development-label')), findsNothing);
 
       final field = find.byType(TextField).first;

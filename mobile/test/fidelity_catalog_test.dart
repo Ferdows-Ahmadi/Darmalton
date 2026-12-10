@@ -99,7 +99,7 @@ void main() {
     });
   }
   testWidgets(
-    'directory exposes only available prescription departments and preserves taxonomy search',
+    'directory keeps the server taxonomy available in product filters',
     (tester) async {
       DariStrings.configure('en');
       addTearDown(() => DariStrings.configure('fa'));
@@ -130,20 +130,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('directory-rx-department')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('directory-otc-department')),
-        findsNothing,
-      );
-      await tester.enterText(
-        find.byKey(const Key('categories-search')),
-        'Antibiotics',
-      );
+      await tester.tap(find.byKey(const Key('listing-filter')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('category-antibiotic')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('category-')));
+      await tester.pumpAndSettle();
+      expect(find.text('Antibiotics'), findsWidgets);
+      expect(find.text('Dietary supplements'), findsWidgets);
+      expect(tester.takeException(), isNull);
     },
   );
 }

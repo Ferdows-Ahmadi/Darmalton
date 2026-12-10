@@ -78,8 +78,8 @@ class CheckoutCopy {
   String get placing => t('در حال ثبت…', 'Placing order…');
   String get confirm => t('تأیید و ثبت', 'Confirm and place');
   String get confirmBody => t(
-    'آیا این آدرس و پرداخت هنگام تحویل را تأیید می‌کنید؟ قیمت، موجودی و نسخهٔ لازم هنگام ثبت سفارش بررسی می‌شود.',
-    'Confirm this delivery address and cash payment on delivery? We’ll check prices, availability and any required prescription before placing your order.',
+    'آدرس تحویل و روش پرداخت انتخاب‌شده را تأیید می‌کنید؟ قیمت، موجودی و نسخهٔ لازم هنگام ثبت سفارش بررسی می‌شود.',
+    'Confirm the selected delivery address and payment method? We’ll check prices, availability and any required prescription before placing your order.',
   );
   String get cancel => t('لغو', 'Cancel');
   String get retry => t('تلاش دوباره', 'Retry');

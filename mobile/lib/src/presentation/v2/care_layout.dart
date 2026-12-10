@@ -6,13 +6,7 @@ BoxDecoration careSurface({Color color = Colors.white, double radius = 16}) =>
     BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x101c3870),
-          blurRadius: 12,
-          offset: Offset(0, 3),
-        ),
-      ],
+      border: Border.all(color: V2.line),
     );
 
 class CareHeading extends StatelessWidget {

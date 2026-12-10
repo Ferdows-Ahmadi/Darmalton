@@ -35,16 +35,16 @@ class CatalogSearchHeader extends StatelessWidget
     final query = controller;
     return AppBar(
       automaticallyImplyLeading: false,
-      centerTitle: false,
+      centerTitle: true,
       toolbarHeight: 52,
       titleSpacing: 0,
-      backgroundColor: const Color(0xfff3f6fc),
+      backgroundColor: V2.surface,
       surfaceTintColor: Colors.transparent,
       leadingWidth: 46,
       leading: IconButton(
         key: const Key('listing-back'),
         tooltip: DariStrings.t('بازگشت', 'Back'),
-        icon: const Icon(Icons.arrow_back_rounded, size: 22),
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
         onPressed: () {
           final router = GoRouter.maybeOf(context);
           if (router != null) {
@@ -80,14 +80,14 @@ class CatalogSearchHeader extends StatelessWidget
                   style: V2.text(15, weight: FontWeight.w500, color: V2.ink),
                   decoration: InputDecoration(
                     isCollapsed: true,
-                    filled: false,
+                    filled: true,
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    hintText: editing ? searchHint : title,
+                    hintText: editing ? (searchHint ?? title) : title,
                     hintStyle: V2.text(
-                      editing ? 14 : 20,
+                      13,
                       weight: editing ? FontWeight.w400 : FontWeight.w700,
                       color: editing ? V2.muted : V2.ink,
                     ),

@@ -9,6 +9,7 @@ import '../../core/form_validation.dart';
 import '../../core/google_identity_service.dart';
 import '../../core/providers.dart';
 import '../../core/widgets.dart';
+import '../../presentation/v2/tokens.dart';
 import 'auth_components.dart';
 import 'auth_copy.dart';
 
@@ -53,6 +54,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final state = ref.read(authProvider);
     if (!state.isLoading && !state.hasError && state.value != null) {
       completeAuthentication(context, widget.returnTo);
+    } else if (state.error case ApiException(
+      code: 'email_verification_required',
+    )) {
+      context.push('/account/email/pending', extra: _email.text.trim());
     } else if (state.hasError) {
       setState(() => _submissionError = state.error);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -79,28 +84,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Future<void> _explainRecovery() async {
-    final copy = AuthCopy.of(context);
-    final support = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(copy.forgotPassword),
-        content: Text(copy.recoveryUnavailable),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(copy.close),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(copy.support),
-          ),
-        ],
-      ),
-    );
-    if (mounted && support == true) context.push('/settings/help');
-  }
-
   @override
   Widget build(BuildContext context) {
     final copy = AuthCopy.of(context);
@@ -112,99 +95,122 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         error.fields.keys.any(const {'email', 'password'}.contains);
     return AuthFrame(
       busy: busy,
+      footer: AuthModeSwitch(
+        prompt: copy.newCustomer,
+        label: copy.createAccount,
+        onPressed: busy
+            ? null
+            : () => context.push(
+                authenticationLocation(
+                  'register',
+                  safeReturnLocation(widget.returnTo),
+                ),
+              ),
+      ),
       child: AutofillGroup(
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AuthHeading(title: copy.signIn, body: copy.signInBody),
-              if (!customerDemo)
-                GoogleAuthButton(
-                  label: copy.google,
+              AuthHeading(
+                title: copy.t('ورود به حساب', 'Sign in to your account'),
+                body: copy.signInBody,
+              ),
+              AuthLabeledField(
+                label: copy.email,
+                field: TextFormField(
+                  key: const Key('auth-email'),
+                  controller: _email,
+                  forceErrorText: _edited.contains('email')
+                      ? null
+                      : copy.fieldError(error, 'email'),
+                  onChanged: (_) {
+                    if (error != null) setState(() => _edited.add('email'));
+                  },
                   enabled: !busy,
-                  loading: busy && _submittingGoogle,
-                  onPressed: _submitGoogle,
+                  textDirection: TextDirection.ltr,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [
+                    AutofillHints.username,
+                    AutofillHints.email,
+                  ],
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: authFieldDecoration(
+                    copy.email,
+                    Icons.mail_outline_rounded,
+                    hint: 'name@example.af',
+                  ),
+                  validator: (value) =>
+                      RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(value?.trim() ?? '')
+                      ? null
+                      : copy.emailInvalid,
                 ),
-              if (!customerDemo) const AuthSeparator(),
-              TextFormField(
-                key: const Key('auth-email'),
-                controller: _email,
-                forceErrorText: _edited.contains('email')
-                    ? null
-                    : copy.fieldError(error, 'email'),
-                onChanged: (_) {
-                  if (error != null) setState(() => _edited.add('email'));
-                },
-                enabled: !busy,
-                textDirection: TextDirection.ltr,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [
-                  AutofillHints.username,
-                  AutofillHints.email,
-                ],
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: authFieldDecoration(
-                  copy.email,
-                  Icons.mail_outline_rounded,
-                ),
-                validator: (value) =>
-                    RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(value?.trim() ?? '')
-                    ? null
-                    : copy.emailInvalid,
               ),
               const SizedBox(height: 14),
-              TextFormField(
-                key: const Key('auth-password'),
-                controller: _password,
-                forceErrorText: _edited.contains('password')
-                    ? null
-                    : copy.fieldError(error, 'password'),
-                onChanged: (_) {
-                  if (error != null) setState(() => _edited.add('password'));
-                },
-                enabled: !busy,
-                textDirection: TextDirection.ltr,
-                obscureText: _obscure,
-                autocorrect: false,
-                enableSuggestions: false,
-                autofillHints: const [AutofillHints.password],
-                onFieldSubmitted: (_) => _submit(),
-                decoration: authFieldDecoration(
-                  copy.password,
-                  Icons.lock_outline_rounded,
-                  suffixIcon: IconButton(
-                    key: const Key('auth-password-visibility'),
-                    tooltip: _obscure ? copy.showPassword : copy.hidePassword,
-                    onPressed: busy
-                        ? null
-                        : () => setState(() => _obscure = !_obscure),
-                    icon: Icon(
-                      _obscure
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      size: 21,
+              AuthLabeledField(
+                label: copy.password,
+                trailing: TextButton(
+                  key: const Key('auth-recovery'),
+                  onPressed: busy
+                      ? null
+                      : () => context.push(
+                          '/account/email/forgot',
+                          extra: _email.text.trim(),
+                        ),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(40, 32),
+                    padding: EdgeInsets.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    copy.forgotPassword,
+                    textAlign: TextAlign.end,
+                    style: V2.text(
+                      12,
+                      color: V2.action,
+                      weight: FontWeight.w600,
                     ),
                   ),
                 ),
-                validator: (value) =>
-                    value == null || value.isEmpty ? copy.required : null,
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  key: const Key('auth-recovery'),
-                  onPressed: busy ? null : _explainRecovery,
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  child: Text(
-                    copy.forgotPassword,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      decoration: TextDecoration.underline,
+                field: TextFormField(
+                  key: const Key('auth-password'),
+                  controller: _password,
+                  forceErrorText: _edited.contains('password')
+                      ? null
+                      : copy.fieldError(error, 'password'),
+                  onChanged: (_) {
+                    if (error != null) setState(() => _edited.add('password'));
+                  },
+                  enabled: !busy,
+                  textDirection: TextDirection.ltr,
+                  obscureText: _obscure,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: const [AutofillHints.password],
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: authFieldDecoration(
+                    copy.password,
+                    Icons.lock_outline_rounded,
+                    hint: '••••••••',
+                    suffixIcon: IconButton(
+                      key: const Key('auth-password-visibility'),
+                      tooltip: _obscure ? copy.showPassword : copy.hidePassword,
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => _obscure = !_obscure),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 21,
+                      ),
                     ),
                   ),
+                  validator: (value) =>
+                      value == null || value.isEmpty ? copy.required : null,
                 ),
               ),
               if (error != null && !hasFieldErrors)
@@ -222,23 +228,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: busy ? null : _submit,
               ),
               const SizedBox(height: 8),
-              AuthModeSwitch(
-                prompt: copy.newCustomer,
-                label: copy.createAccount,
-                onPressed: busy
-                    ? null
-                    : () => context.push(
-                        authenticationLocation(
-                          'register',
-                          safeReturnLocation(widget.returnTo),
-                        ),
-                      ),
-              ),
-              TextButton(
-                key: const Key('auth-guest'),
-                onPressed: busy ? null : () => continueAsGuest(context),
-                child: Text(copy.guest, style: const TextStyle(fontSize: 13)),
-              ),
+              if (!customerDemo) const AuthSeparator(),
+              if (!customerDemo)
+                GoogleAuthButton(
+                  label: copy.google,
+                  enabled: !busy,
+                  loading: busy && _submittingGoogle,
+                  onPressed: _submitGoogle,
+                ),
             ],
           ),
         ),

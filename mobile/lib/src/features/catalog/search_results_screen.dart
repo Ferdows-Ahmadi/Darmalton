@@ -1,7 +1,9 @@
 import 'category_directory_design.dart';
+import '../home/stitch_discovery.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
+import '../../core/customer_navigation.dart' show openCustomerLocation;
 import '../../core/pricing_session.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
@@ -18,6 +20,7 @@ import 'listing_filters.dart';
 
 class SearchResultsScreen extends ConsumerStatefulWidget {
   const SearchResultsScreen({
+    this.directory = false,
     this.initialCategory = '',
     this.initialShopperCategory = '',
     this.initialQuery = '',
@@ -29,6 +32,7 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
     this.collectionDescription = '',
     super.key,
   });
+  final bool directory;
   final String initialShopperCategory;
   final String initialCategory, initialQuery, initialManufacturer;
   final bool? initialPrescriptionRequired;
@@ -299,28 +303,64 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       hasUsableContent: _listing.items.isNotEmpty,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
-        appBar: CatalogSearchHeader(
-          title: heading,
-          fallback: '/categories',
-          fieldKey: const Key('listing-search'),
-          controller: curated ? null : _search,
-          focusNode: curated ? null : _focus,
-          searchHint: t('جستجوی نام دوا یا برند', 'Search medicines or brands'),
-          onChanged: _typed,
-          onSubmitted: _submit,
-          actions: [
-            if (!curated)
-              IconButton(
-                key: const Key('listing-filter'),
-                tooltip: t('فیلتر', 'Filter'),
-                onPressed: _filters,
-                icon: const Icon(Icons.tune_rounded, size: 21),
+        appBar: widget.directory
+            ? AppBar(
+                title: Text(t('دسته‌بندی محصولات', 'Product catalog')),
+                actions: [
+                  IconButton(
+                    tooltip: t('فیلتر', 'Filter'),
+                    onPressed: _filters,
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                ],
+                leading: BackButton(
+                  onPressed: () => openCustomerLocation(context, '/catalogue'),
+                ),
+              )
+            : CatalogSearchHeader(
+                title: heading,
+                fallback: '/categories',
+                fieldKey: const Key('listing-search'),
+                controller: curated ? null : _search,
+                focusNode: curated ? null : _focus,
+                searchHint: t(
+                  'جستجوی نام دوا یا برند',
+                  'Search medicines or brands',
+                ),
+                onChanged: _typed,
+                onSubmitted: _submit,
+                actions: const [],
               ),
-            const CatalogCartAction(),
-          ],
-        ),
         body: Column(
           children: [
+            if (widget.directory) ...[
+              DepartmentPhotos(
+                selected: q.shopperCategory,
+                onSelected: (slug) => _apply(
+                  copyListingQuery(q, shopperCategory: slug, category: ''),
+                ),
+              ),
+              Padding(
+                padding: V2.gutter,
+                child: TextField(
+                  key: const Key('listing-search'),
+                  controller: _search,
+                  focusNode: _focus,
+                  onChanged: _typed,
+                  onSubmitted: _submit,
+                  textInputAction: TextInputAction.search,
+                  style: V2.text(13),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    isDense: true,
+                    hintText: t(
+                      'جستجوی دوا، ویتامین یا برند…',
+                      'Search medicines, vitamins or brands…',
+                    ),
+                  ),
+                ),
+              ),
+            ],
             if (individualCategory)
               SizedBox(
                 height: 40,
@@ -461,6 +501,16 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                                       ),
                                     ),
                                   ),
+                                  if (!curated)
+                                    IconButton(
+                                      key: const Key('listing-filter'),
+                                      tooltip: t('فیلتر', 'Filter'),
+                                      onPressed: _filters,
+                                      icon: const Icon(
+                                        Icons.tune_rounded,
+                                        size: 19,
+                                      ),
+                                    ),
                                   Flexible(
                                     child: TextButton(
                                       key: const Key('listing-sort'),
@@ -557,18 +607,13 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                           sliver: SliverGrid(
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: individualCategory
-                                      ? 1
-                                      : V2MedicineGrid.columns,
+                                  crossAxisCount: V2MedicineGrid.columns,
                                   crossAxisSpacing: V2MedicineGrid.gap,
                                   mainAxisSpacing: V2MedicineGrid.gap,
-                                  mainAxisExtent: individualCategory
-                                      ? 104
-                                      : cardWidth / 1.5 + 136,
+                                  mainAxisExtent: cardWidth + 86,
                                 ),
                             delegate: SliverChildBuilderDelegate(
-                              (_, _) =>
-                                  _ProductSkeleton(wide: individualCategory),
+                              (_, _) => _ProductSkeleton(wide: false),
                               childCount: 6,
                             ),
                           ),
@@ -641,9 +686,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                           padding: V2.gutter,
                           sliver: V2MedicineGrid(
                             items: _listing.items,
-                            presentation: individualCategory
-                                ? ProductCardPresentation.categoryRow
-                                : ProductCardPresentation.catalogue,
+                            presentation: ProductCardPresentation.catalogue,
                             live: live,
                             sliver: true,
                           ),

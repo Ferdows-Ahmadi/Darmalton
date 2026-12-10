@@ -226,7 +226,7 @@ class DarmaltonWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.asset(
-    'assets/branding/darmalton-wordmark.png',
+    'assets/stitch/wordmark.webp',
     height: height,
     fit: BoxFit.contain,
     filterQuality: FilterQuality.high,
@@ -640,7 +640,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
     vsync: this,
     duration: const Duration(milliseconds: 950),
   );
-  static const _restColor = Color(0xFFF1F4F6);
+  static const _restColor = Color(0xFFF2EFE9);
 
   @override
   void didChangeDependencies() {

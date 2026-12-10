@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../core/design_system.dart' show DarmaltonColors;
 import '../../core/models.dart';
 import '../../core/providers.dart';
-import '../../core/strings.dart';
 import '../../presentation/v2/motion.dart';
 import '../../presentation/v2/tokens.dart';
-import '../../presentation/v2/money.dart';
-import '../notifications/notification_data.dart';
+import '../../presentation/v2/workflow_header.dart';
+import 'address_selector.dart' show deleteSavedAddress;
 import 'address_copy.dart';
 
 class AddressHeader extends ConsumerWidget implements PreferredSizeWidget {
@@ -18,41 +16,10 @@ class AddressHeader extends ConsumerWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(52);
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authProvider.select((s) => s.value?.id));
-    final unread = user == null ? 0 : ref.watch(unreadCountProvider).value ?? 0;
-    return AppBar(
-      toolbarHeight: 52,
-      centerTitle: false,
-      titleSpacing: 0,
-      leading: IconButton(
-        key: const Key('address-back'),
-        tooltip: AddressCopy.of(context).back,
-        onPressed: () {
-          if (Navigator.canPop(context)) {
-            Navigator.pop(context);
-          } else {
-            GoRouter.maybeOf(context)?.go('/profile');
-          }
-        },
-        icon: const Icon(Icons.arrow_back_rounded, size: 23),
-      ),
-      title: Text(title ?? AddressCopy.of(context).title),
-      actions: [
-        IconButton(
-          tooltip: DariStrings.t('اعلان‌ها', 'Notifications'),
-          onPressed: () => context.push('/notifications'),
-          icon: Badge(
-            isLabelVisible: unread > 0,
-            label: Text(
-              formatV2Count(
-                unread,
-                Localizations.localeOf(context).languageCode,
-              ),
-            ),
-            child: const Icon(Icons.notifications_none_outlined),
-          ),
-        ),
-      ],
+    return WorkflowHeader(
+      title ?? AddressCopy.of(context).title,
+      backKey: const Key('address-back'),
+      fallback: '/profile',
     );
   }
 }
@@ -104,7 +71,9 @@ class SavedAddressCard extends ConsumerWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? V2.action : V2.line),
+            border: Border.all(
+              color: selected || address.isDefault ? V2.action : V2.line,
+            ),
           ),
           child: Material(
             color: Colors.transparent,
@@ -119,8 +88,8 @@ class SavedAddressCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      width: 52,
-                      height: 52,
+                      width: 38,
+                      height: 38,
                       decoration: const BoxDecoration(
                         color: DarmaltonColors.mint,
                         shape: BoxShape.circle,
@@ -128,10 +97,10 @@ class SavedAddressCard extends ConsumerWidget {
                       child: Icon(
                         addressIcon(address.label),
                         color: V2.action,
-                        size: 27,
+                        size: 19,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,6 +148,24 @@ class SavedAddressCard extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: V2.text(14, color: V2.muted),
                           ),
+                          if (address.deliveryInstructions.trim().isNotEmpty)
+                            Container(
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: V2.ice,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                address.deliveryInstructions,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: V2.text(11, color: V2.muted),
+                              ),
+                            ),
                           if (locality.isNotEmpty)
                             Text(
                               locality,
@@ -186,11 +173,78 @@ class SavedAddressCard extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: V2.text(14, color: V2.muted),
                             ),
+                          if (!address.isDefault && !selecting && onTap != null)
+                            TextButton(
+                              key: ValueKey(
+                                'address-make-default-${address.id}',
+                              ),
+                              onPressed: working != null
+                                  ? null
+                                  : () async {
+                                      busy.value = address.id;
+                                      try {
+                                        await ref
+                                            .read(apiClientProvider)
+                                            .patch<Map<String, dynamic>>(
+                                              '/addresses/${address.id}/',
+                                              data: {'is_default': true},
+                                            );
+                                        if (context.mounted) {
+                                          ref.invalidate(addressesProvider);
+                                        }
+                                      } catch (_) {
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(copy.saveFailure),
+                                            ),
+                                          );
+                                        }
+                                      } finally {
+                                        if (context.mounted) busy.value = null;
+                                      }
+                                    },
+                              child: Text(
+                                copy.setDefault,
+                                style: V2.text(11, color: V2.action),
+                              ),
+                            ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 6),
-                    if (working == address.id)
+                    if (!selecting && onTap != null)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 17),
+                            tooltip: copy.editTitle,
+                            onPressed: working == null ? onTap : null,
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 17),
+                            tooltip: copy.delete,
+                            onPressed: working != null
+                                ? null
+                                : () async {
+                                    busy.value = address.id;
+                                    try {
+                                      await deleteSavedAddress(
+                                        context,
+                                        ref,
+                                        address,
+                                      );
+                                    } finally {
+                                      if (context.mounted) busy.value = null;
+                                    }
+                                  },
+                          ),
+                        ],
+                      )
+                    else if (working == address.id)
                       const SizedBox(
                         width: 18,
                         height: 18,

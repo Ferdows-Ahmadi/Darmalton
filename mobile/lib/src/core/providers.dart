@@ -152,6 +152,9 @@ class AuthController extends AsyncNotifier<User?> {
       '/auth/register/',
       data: data,
     );
+    if (response.data?['verification_required'] == true) {
+      throw const ApiException('Verification required', code: 'email_verification_required');
+    }
     return response.data!;
   });
 
@@ -276,7 +279,7 @@ class AuthController extends AsyncNotifier<User?> {
     required String confirmation,
   }) async {
     await _api.post(
-      '/auth/me/deactivate/',
+      '/auth/me/request-deletion/',
       data: {
         'current_password': currentPassword,
         'confirmation': confirmation.trim(),
@@ -300,6 +303,7 @@ class AuthController extends AsyncNotifier<User?> {
     if (_endingSession) return;
     _endingSession = true;
     ++_authenticationGeneration;
+    await _api.revokeRefreshToken();
     _authenticating = false;
     final userId = state.value?.id ?? _sessionOwner;
     await ref.read(pushSessionProvider).clear(_api);

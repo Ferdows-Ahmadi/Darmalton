@@ -134,7 +134,13 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('Rx'), findsNothing);
+          expect(
+            find.descendant(
+              of: find.byKey(const ValueKey('home-rx-badge-a')),
+              matching: find.text(DariStrings.t('نسخه‌ای', 'Rx')),
+            ),
+            findsOneWidget,
+          );
           expect(find.byKey(const ValueKey('home-rx-badge-a')), findsOneWidget);
           expect(find.byIcon(Icons.add_shopping_cart_outlined), findsNothing);
           expect(

@@ -79,57 +79,34 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (items != null && items.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: V2.surface,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
                             for (final value in HistoryFilter.values)
-                              Expanded(
-                                child: Semantics(
-                                  selected: value == filter,
-                                  button: true,
-                                  child: InkWell(
-                                    key: ValueKey(
-                                      'history-filter-${value.name}',
-                                    ),
-                                    borderRadius: BorderRadius.circular(7),
-                                    onTap: () => setState(() => filter = value),
-                                    child: AnimatedContainer(
-                                      duration: V2Motion.of(
-                                        context,
-                                        const Duration(milliseconds: 200),
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 8,
-                                        horizontal: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: value == filter
-                                            ? CartColors.aqua
-                                            : V2.surface,
-                                        borderRadius: BorderRadius.circular(7),
-                                      ),
-                                      child: Text(
-                                        '${copy.filter(value)}${value == HistoryFilter.active ? ' (${copy.count(historyFilter(items, value).length)})' : ''}',
-                                        maxLines: 2,
-                                        textAlign: TextAlign.center,
-                                        style: V2.text(
-                                          10.5,
-                                          color: value == filter
-                                              ? V2.action
-                                              : V2.muted,
-                                          weight: value == filter
-                                              ? FontWeight.w700
-                                              : FontWeight.w400,
-                                        ),
-                                      ),
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 6,
+                                ),
+                                child: ChoiceChip(
+                                  key: ValueKey('history-filter-${value.name}'),
+                                  showCheckmark: false,
+                                  label: Text(
+                                    '${copy.filter(value)}${value == HistoryFilter.all ? ' (${copy.count(items.length)})' : ''}',
+                                    style: V2.text(
+                                      11,
+                                      color: value == filter
+                                          ? Colors.white
+                                          : V2.ink,
+                                      weight: FontWeight.w600,
                                     ),
                                   ),
+                                  selected: value == filter,
+                                  selectedColor: V2.action,
+                                  backgroundColor: Colors.white,
+                                  side: const BorderSide(color: V2.line),
+                                  onSelected: (_) =>
+                                      setState(() => filter = value),
                                 ),
                               ),
                           ],

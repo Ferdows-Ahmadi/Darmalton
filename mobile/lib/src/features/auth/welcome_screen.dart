@@ -1,173 +1,179 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import '../../core/auth_gate.dart';
 import '../../core/providers.dart';
-import '../../core/widgets.dart';
+import '../../core/widgets.dart' show GoogleAuthButton;
 import '../../presentation/v2/tokens.dart';
 import 'auth_components.dart';
 import 'auth_copy.dart';
 
-/// Optional standalone entry. Contextual sign-in bypasses this screen.
 class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({this.returnTo, this.artwork, super.key});
   final String? returnTo;
   final Widget? artwork;
 
-  Future<void> _continue(
-    BuildContext context,
-    WidgetRef ref,
-    bool signIn,
-  ) async {
-    await ref.read(guestAccountPromptProvider.notifier).markSeen();
-    if (!context.mounted) return;
-    if (signIn) {
-      context.push(
-        authenticationLocation('login', safeReturnLocation(returnTo)),
-      );
-    } else {
-      context.go('/catalogue');
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final copy = AuthCopy.of(context);
+    final c = AuthCopy.of(context);
+    final busy = ref.watch(authProvider).isLoading;
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: AuthBackdrop(
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: 460,
-                    minHeight: (constraints.maxHeight - 32).clamp(
-                      0,
-                      double.infinity,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+      backgroundColor: const Color(0xfffaf7f2),
+      body: LayoutBuilder(
+        builder: (context, b) {
+          final h = b.maxHeight;
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                SizedBox(
+                  height: h * .57,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      Column(
-                        children: [
-                          const SizedBox(height: 30),
-                          const DarmaltonWordmark(height: 56),
-                          const SizedBox(height: 10),
-                          const Text(
-                            'Darmalton',
-                            textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: V2.action,
-                            ),
+                      artwork ??
+                          Image.asset(
+                            'assets/stitch/welcome.webp',
+                            fit: BoxFit.cover,
+                            alignment: const Alignment(0, .25),
+                            key: const Key('welcome-photo'),
+                            excludeFromSemantics: true,
                           ),
-                          const SizedBox(height: 48),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 300),
-                            child: Text(
-                              copy.entryTitle,
-                              textAlign: TextAlign.center,
-                              style: V2.text(
-                                30,
-                                weight: FontWeight.w700,
-                                color: V2.ink,
-                                height: 1.35,
+                      const Align(
+                        alignment: Alignment.bottomCenter,
+                        child: SizedBox(
+                          height: 48,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [Color(0x00faf7f2), Color(0xfffaf7f2)],
                               ),
                             ),
+                            child: SizedBox.expand(),
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            copy.entryBody,
-                            textAlign: TextAlign.center,
-                            style: V2.text(14, color: V2.muted, height: 1.65),
-                          ),
-                        ],
-                      ),
-                      if (artwork != null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 22),
-                          child: artwork!,
                         ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          AuthSubmitButton(
-                            label: copy.entryAction,
-                            onPressed: () => _continue(context, ref, true),
-                          ),
-                          const SizedBox(height: 12),
-                          OutlinedButton(
-                            key: const Key('welcome-guest'),
-                            onPressed: () => _continue(context, ref, false),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
-                              side: const BorderSide(color: V2.line),
-                              backgroundColor: const Color(0xFFF7FAFF),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
+                      ),
+                      SafeArea(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 28),
+                            child: Image.asset(
+                              'assets/stitch/wordmark.webp',
+                              height: 32,
+                              semanticLabel: 'Darmalton',
                             ),
-                            child: Text(copy.guest),
                           ),
-                          const SizedBox(height: 20),
-                          const AuthLanguageChoices(),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 6, 24, 14),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            c.t(
+                              'مراقبت صحی، ساده و مطمئن',
+                              'Pharmacy care, made effortless',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: V2.text(
+                              23,
+                              weight: FontWeight.bold,
+                              color: V2.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            c.t(
+                              'برای پیگیری سفارش‌ها و نسخه‌های خود با ایمیل یا حساب گوگل وارد شوید.',
+                              'Sign in with email or Google to manage your orders and prescriptions.',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: V2.text(13, color: V2.muted, height: 1.6),
+                          ),
+                          const SizedBox(height: 18),
+                          AuthSubmitButton(
+                            label: c.t('ورود با ایمیل', 'Sign in with email'),
+                            onPressed: busy
+                                ? null
+                                : () => context.push(
+                                    authenticationLocation(
+                                      'login',
+                                      safeReturnLocation(returnTo),
+                                    ),
+                                  ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () => context.push(
+                                    authenticationLocation(
+                                      'register',
+                                      safeReturnLocation(returnTo),
+                                    ),
+                                  ),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              backgroundColor: Colors.white,
+                            ),
+                            child: Text(c.createAccount),
+                          ),
+                          const SizedBox(height: 8),
+                          GoogleAuthButton(
+                            label: c.google,
+                            enabled: !busy,
+                            loading: busy,
+                            onPressed: () async {
+                              await ref
+                                  .read(authProvider.notifier)
+                                  .loginWithGoogle();
+                              if (!context.mounted) return;
+                              final state = ref.read(authProvider);
+                              if (state.value != null) {
+                                completeAuthentication(context, returnTo);
+                              } else if (state.hasError) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(c.error(state.error))),
+                                );
+                              }
+                            },
+                          ),
+                          TextButton(
+                            key: const Key('welcome-guest'),
+                            onPressed: busy
+                                ? null
+                                : () async {
+                                    await ref
+                                        .read(
+                                          guestAccountPromptProvider.notifier,
+                                        )
+                                        .markSeen();
+                                    if (context.mounted) {
+                                      context.go('/catalogue');
+                                    }
+                                  },
+                            child: Text(c.guest),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
-}
-
-/// Restrained brand background is intentionally replaceable, with no new art.
-class TemporaryWelcomeArtwork extends StatelessWidget {
-  const TemporaryWelcomeArtwork({super.key});
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Container(
-      key: const Key('welcome-provisional-artwork'),
-      width: 210,
-      height: 210,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const RadialGradient(
-          colors: [Color(0xFFDCE8FF), Color(0xFFF3F6FF)],
-        ),
-        border: Border.all(color: const Color(0xFFE4EAFA)),
-      ),
-      child: Center(
-        child: Container(
-          width: 148,
-          height: 148,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            border: Border.all(color: V2.line.withValues(alpha: .65)),
-            boxShadow: [
-              BoxShadow(
-                color: V2.action.withValues(alpha: .07),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(24),
-          child: const DarmaltonWordmark(height: 38),
-        ),
-      ),
-    ),
-  );
 }

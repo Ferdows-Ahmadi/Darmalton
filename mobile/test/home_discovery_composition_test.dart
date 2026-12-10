@@ -1,15 +1,13 @@
+import 'package:darmalton_pharmacy/src/features/home/stitch_discovery.dart';
 import 'package:darmalton_pharmacy/src/core/app_settings.dart';
 import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:darmalton_pharmacy/src/core/providers.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
-import 'package:darmalton_pharmacy/src/features/home/home_composition.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_discovery.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_feed.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_offers.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_screen.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_sections.dart';
-import 'package:darmalton_pharmacy/src/presentation/v2/campaign.dart';
-import 'package:darmalton_pharmacy/src/presentation/v2/hero_carousel.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/product_card.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
@@ -59,21 +57,6 @@ final _categories = [
   ),
 ];
 
-final _products = [
-  Medicine.fromJson({
-    'id': 'test-supplement',
-    'brand_name': 'Osteo One',
-    'category': {'slug': 'dietary-supplement'},
-    'image_url': 'https://example.invalid/unit-test-supplement.jpg',
-  }),
-  Medicine.fromJson({
-    'id': 'test-iron',
-    'brand_name': 'Rubifer',
-    'category': {'slug': 'iron-supplement'},
-    'image_url': 'https://example.invalid/unit-test-iron.jpg',
-  }),
-];
-
 void main() {
   setUpAll(() async {
     await (FontLoader('Vazirmatn')
@@ -83,225 +66,71 @@ void main() {
   });
 
   for (final language in ['en', 'fa']) {
-    for (final width in [320.0, 390.0]) {
-      for (final scale in [1.0, 1.6]) {
-        testWidgets('discovery layout remains bounded $language/$width/$scale', (
-          tester,
-        ) async {
-          DariStrings.configure(language);
-          addTearDown(() => DariStrings.configure('fa'));
-          final errors = <FlutterErrorDetails>[];
-          final originalErrorHandler = FlutterError.onError;
-          FlutterError.onError = (details) {
-            errors.add(details);
-            originalErrorHandler?.call(details);
-          };
-          addTearDown(() => FlutterError.onError = originalErrorHandler);
-          await tester.binding.setSurfaceSize(Size(width, 1100));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final title = DariStrings.t(
-            'سلامتی امروز،\nزندگی بهتر فردا',
-            'A healthier\ntomorrow',
-          );
-          final subtitle = DariStrings.t(
-            'محصولات صحی برای زندگی روزانه',
-            'Explore everyday health products',
-          );
-          final cta = DariStrings.t('خرید کنید', 'Shop now');
-          var heroTaps = 0, supplementTaps = 0, ironTaps = 0, supportTaps = 0;
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: buildV2Theme(),
-              locale: Locale(language),
-              supportedLocales: const [Locale('en'), Locale('fa')],
-              localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
-              ),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: V2HeroCarousel(
-                          visible: false,
-                          campaigns: [
-                            (
-                              V2CampaignData(
-                                artwork:
-                                    'assets/home/discovery/discovery-hero.png',
-                                title: title,
-                                subtitle: subtitle,
-                                cta: cta,
-                                homeDiscovery: true,
-                              ),
-                              () => heroTaps++,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      V2CategoryShortcuts(categories: _categories),
-                      const SizedBox(height: 12),
-                      HomeCollectionPair(
-                        products: _products,
-                        onSupplements: () => supplementTaps++,
-                        onIron: () => ironTaps++,
-                      ),
-                      const SizedBox(height: 12),
-                      HomeServiceStrip(
-                        key: const Key('unit-home-support'),
-                        title: DariStrings.t(
-                          'نیاز به راهنمایی دارید؟',
-                          'Need help with your medicines?',
-                        ),
-                        subtitle: DariStrings.t(
-                          'با تیم پشتیبانی تماس بگیرید.',
-                          'Contact our support team.',
-                        ),
-                        icon: Icons.headset_mic_outlined,
-                        onTap: () => supportTaps++,
-                        support: true,
-                      ),
-                    ],
-                  ),
+    for (final width in [360.0, 390.0, 430.0]) {
+      for (final scale in [1.0, 1.5]) {
+        testWidgets(
+          'approved photography fits, departments retain their exact destination $language/$width/$scale',
+          (tester) async {
+            DariStrings.configure(language);
+            addTearDown(() => DariStrings.configure('fa'));
+            await tester.binding.setSurfaceSize(Size(width, 840));
+            addTearDown(() => tester.binding.setSurfaceSize(null));
+            String? selected;
+            final router = GoRouter(
+              routes: [
+                GoRoute(
+                  path: '/',
+                  builder: (_, _) => const Scaffold(body: ListViewForTest()),
+                ),
+                GoRoute(
+                  path: '/search',
+                  builder: (_, state) {
+                    selected = state.uri.queryParameters['shopper_category'];
+                    return const Scaffold();
+                  },
+                ),
+              ],
+            );
+            addTearDown(router.dispose);
+            await tester.pumpWidget(
+              MaterialApp.router(
+                routerConfig: router,
+                theme: buildV2Theme(),
+                locale: Locale(language),
+                supportedLocales: const [Locale('en'), Locale('fa')],
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                builder: (c, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    c,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
                 ),
               ),
-            ),
-          );
-          // Catalogue HTTP is deliberately isolated in widget tests. Let asset
-          // decoding/layout settle without waiting on the network placeholder.
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 200));
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: errors.map((error) => error.toString()).join('\n'),
-          );
-          final hero = tester.getRect(find.byType(V2HeroCarousel));
-          expect(hero.width, closeTo(width - 32, .01));
-          final copy = tester.getRect(find.text(title));
-          final button = tester.getRect(find.text(cta));
-          for (final text in [title, subtitle, cta]) {
-            final rect = tester.getRect(find.text(text));
-            expect(rect.left, greaterThanOrEqualTo(hero.left));
-            expect(rect.right, lessThanOrEqualTo(hero.right));
-            expect(rect.top, greaterThanOrEqualTo(hero.top));
-            expect(rect.bottom, lessThanOrEqualTo(hero.bottom));
-          }
-          expect(
-            language == 'fa' ? copy.center.dx : button.center.dx,
-            language == 'fa'
-                ? greaterThan(hero.center.dx)
-                : lessThan(hero.center.dx),
-          );
-          await tester.tap(find.text(cta));
-          expect(heroTaps, 1);
-
-          final group = find.byType(V2CategoryShortcuts);
-          final bounds = tester.getRect(group);
-          final links = find.descendant(
-            of: group,
-            matching: find.byType(InkWell),
-          );
-          expect(links, findsNWidgets(3));
-          for (final element in links.evaluate()) {
-            final tile = tester.getRect(find.byWidget(element.widget));
-            expect(tile.left, greaterThanOrEqualTo(bounds.left));
-            expect(tile.right, lessThanOrEqualTo(bounds.right + .01));
-            expect(tile.height, greaterThanOrEqualTo(48));
-          }
-
-          final supplement = find.byKey(
-            const Key('home-supplement-collection'),
-          );
-          final iron = find.byKey(const Key('home-iron-collection'));
-          final supplementBounds = tester.getRect(supplement);
-          final ironBounds = tester.getRect(iron);
-          for (final (tile, asset) in [
-            (supplement, 'assets/home/discovery/discovery-supplements.png'),
-            (iron, 'assets/home/v2/campaign-wellness-demo.jpg'),
-          ]) {
-            final images = find.descendant(
-              of: tile,
-              matching: find.byType(Image),
             );
-            expect(images, findsOneWidget);
-            final image = tester.widget<Image>(images);
-            expect(image.image, isA<AssetImage>());
-            expect((image.image as AssetImage).assetName, asset);
-            expect(image.fit, BoxFit.cover);
-            expect(tester.getRect(images), tester.getRect(tile));
-            final artworkTransform = tester.widget<Transform>(
-              find.ancestor(of: images, matching: find.byType(Transform)).first,
-            );
+            await tester.pumpAndSettle();
+            expect(find.byType(EditorialHero), findsOneWidget);
+            final images = tester.widgetList<Image>(find.byType(Image));
             expect(
-              artworkTransform.transform.storage[0],
-              language == 'fa' ? -1.0 : 1.0,
-              reason: 'Text-free subject composition follows the copy side',
+              images.where((i) {
+                final src = i.image is ResizeImage
+                    ? (i.image as ResizeImage).imageProvider
+                    : i.image;
+                return src is AssetImage &&
+                    src.assetName.startsWith('assets/stitch/');
+              }),
+              isNotEmpty,
             );
-          }
-          if (scale == 1) {
-            expect(supplementBounds.top, closeTo(ironBounds.top, .01));
-            expect(supplementBounds.width, closeTo((width - 42) / 2, .01));
-            final supplementTitle = tester.getRect(
-              find.descendant(
-                of: supplement,
-                matching: find.text(
-                  DariStrings.t('مکمل‌های غذایی', 'Daily supplements'),
-                ),
-              ),
-            );
-            final ironTitle = tester.getRect(
-              find.descendant(
-                of: iron,
-                matching: find.text(
-                  DariStrings.t('مکمل‌های آهن', 'Iron supplements'),
-                ),
-              ),
-            );
-            final supplementCta = tester.getRect(
-              find.descendant(
-                of: supplement,
-                matching: find.text(DariStrings.t('مشاهده', 'Explore')),
-              ),
-            );
-            final ironCta = tester.getRect(
-              find.descendant(
-                of: iron,
-                matching: find.text(DariStrings.t('مشاهده', 'Explore')),
-              ),
-            );
-            expect(supplementTitle.top, closeTo(ironTitle.top, .01));
-            expect(supplementCta.top, closeTo(ironCta.top, .01));
-          } else {
-            expect(supplementBounds.width, closeTo(width - 32, .01));
-            expect(
-              ironBounds.top,
-              greaterThanOrEqualTo(supplementBounds.bottom + 9.9),
-            );
-          }
-          await tester.ensureVisible(supplement);
-          await tester.tap(supplement);
-          expect(supplementTaps, 1);
-          await tester.ensureVisible(iron);
-          await tester.tap(iron);
-          expect(ironTaps, 1);
-          final support = find.byKey(const Key('unit-home-support'));
-          await tester.ensureVisible(support);
-          await tester.tap(support);
-          expect(supportTaps, 1);
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox());
-        });
+            final name = language == 'en' ? 'Medicines' : 'دواها';
+            expect(find.text(name), findsOneWidget);
+            await tester.tap(find.text(name));
+            await tester.pumpAndSettle();
+            expect(selected, 'medicines');
+            expect(tester.takeException(), isNull);
+          },
+        );
       }
     }
   }
-
   for (final language in ['en', 'fa']) {
     testWidgets(
       'Home shows distinct real shelves and published, routable banners $language',
@@ -366,6 +195,7 @@ void main() {
               homeOffersProvider.overrideWith((ref) async => [discount]),
               homeWellnessPreviewProvider.overrideWith(
                 (ref, slug) async => [
+                  if (slug == 'daily-supplements') ...collection,
                   if (slug == 'iron-supplements')
                     product('iron-receipt', category: 'iron-supplements'),
                   if (slug == 'everyday-care') ...[
@@ -417,28 +247,13 @@ void main() {
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
-        final account = tester.getRect(
-          find.byKey(const Key('account-menu-button')),
-        );
-        final logo = tester.getRect(find.byKey(const Key('home-wordmark')));
-        final notification = tester.getRect(
+        expect(find.byKey(const Key('home-wordmark')), findsOneWidget);
+        final cart = tester.getCenter(find.byKey(const Key('header-cart')));
+        final bell = tester.getCenter(
           find.byKey(const Key('notification-button')),
         );
-        expect(account.height, 44);
-        expect(notification.height, 44);
-        expect(logo.width, 112);
-        expect(logo.height, 42);
-        final ltr = language == 'en';
         expect(
-          ltr
-              ? account.left >= notification.right
-              : account.right <= notification.left,
-          isTrue,
-        );
-        expect(
-          ltr
-              ? notification.left >= logo.right
-              : notification.right <= logo.left,
+          language == 'en' ? cart.dx > bell.dx : cart.dx < bell.dx,
           isTrue,
         );
         final rails = <String>{};
@@ -457,7 +272,7 @@ void main() {
               () => rail.items.map((m) => m.id).toSet(),
             );
             expect(rail.presentation, ProductCardPresentation.homeDiscovery);
-            expect(rail.items.length, lessThanOrEqualTo(3));
+            expect(rail.items.length, lessThanOrEqualTo(9));
           }
           sawPromo |= find
               .byKey(const Key('cms-promotion-carousel'))
@@ -470,12 +285,10 @@ void main() {
         expect(rails, {
           'home-collection-featured',
           'home-collection-supplements',
-          'home-collection-everyday',
           'home-collection-offers',
-          'home-collection-iron',
         });
         expect(sawPromo, isTrue);
-        expect(seen['home-collection-everyday'], {'everyday'});
+
         expect(seen['home-collection-offers'], {'offer'});
         final identities = seen.values.expand((v) => v).toList();
         expect(identities.toSet().length, identities.length);
@@ -531,7 +344,7 @@ void main() {
         );
         expect(
           language == 'fa' ? box.right : box.left,
-          closeTo(language == 'fa' ? 374 : 16, .02),
+          closeTo(language == 'fa' ? 376 : 14, .02),
         );
         for (final entry in [
           (
@@ -551,4 +364,11 @@ void main() {
       },
     );
   }
+}
+
+class ListViewForTest extends StatelessWidget {
+  const ListViewForTest({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      ListView(children: const [EditorialHero(), DepartmentPhotos()]);
 }

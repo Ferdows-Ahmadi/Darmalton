@@ -21,7 +21,7 @@ class _FavoriteApi extends fixture.Api {
     bool skipAuthorization = false,
   }) async {
     paths.add(path);
-    if(path=='/auth/me/') throw const ApiException('Guest',statusCode:401);
+    if (path == '/auth/me/') throw const ApiException('Guest', statusCode: 401);
     final ids = (query!['ids'] as String).split(',');
     requested.addAll(ids);
     batches.add(ids.length);
@@ -43,7 +43,7 @@ class _LegacyCache extends saved.FavoriteCache {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
-    'two saved strengths share one card and removing it retains its sibling',
+    'two saved strengths retain separate cards and removing one retains its sibling',
     () async {
       final cache = _LegacyCache()..ids = {'b', 'a'};
       final scope = ProviderContainer(
@@ -53,9 +53,9 @@ void main() {
         ],
       );
       addTearDown(scope.dispose);
-      final first = (await scope.read(
-        favoriteProductsProvider.future,
-      )).items.single;
+      final packs = (await scope.read(favoriteProductsProvider.future)).items;
+      expect(packs.map((m) => m.id).toSet(), {'a', 'b'});
+      final first = packs.singleWhere((m) => m.id == 'a');
       expect(first.id, 'a');
       expect(first.currentPrice, '60.00');
       await scope.read(favoritesProvider.notifier).toggleSku(first);
@@ -92,7 +92,7 @@ void main() {
         );
         addTearDown(scope.dispose);
         final result = await scope.read(favoriteProductsProvider.future);
-        expect(api.paths.where((p)=>p!='/auth/me/'), ['/medicines/']);
+        expect(api.paths.where((p) => p != '/auth/me/'), ['/medicines/']);
         expect(api.requested, ['b']);
         expect(result.items.single.id, 'b');
         expect(result.items.single.strength, '10mg');

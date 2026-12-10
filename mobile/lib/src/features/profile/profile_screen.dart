@@ -349,7 +349,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     const SizedBox(height: 12),
                     Material(
-                      color: const Color(0xffe0ebff),
+                      color: V2.tint,
                       borderRadius: BorderRadius.circular(14),
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(

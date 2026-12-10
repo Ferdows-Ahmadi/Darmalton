@@ -1,4 +1,5 @@
-import '../../presentation/v2/care_layout.dart';
+import 'medical_preferences.dart';
+import '../../presentation/v2/workflow_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -220,7 +221,12 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       },
       child: Scaffold(
         backgroundColor: V2.surface,
-        appBar: AccountHeader(back: back, enabled: !saving),
+        appBar: WorkflowHeader(
+          copy.edit,
+          onBack: back,
+          backEnabled: !saving,
+          backKey: const Key('account-back'),
+        ),
         body: SafeArea(
           top: false,
           child: auth.isLoading
@@ -228,12 +234,6 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
                   children: [
-                    CareHeading(
-                      icon: Icons.person_outline_rounded,
-                      title: copy.edit,
-                      detail: copy.editSubtitle,
-                    ),
-                    const SizedBox(height: 24),
                     if (auth.hasError) ...[
                       Text(copy.loadFailed, style: V2.text(13)),
                       TextButton(
@@ -302,6 +302,10 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                                   helper: copy.emailReadOnly,
                                 ),
                               ),
+                            MedicalPreferences(
+                              key: ValueKey(user.id),
+                              owner: user.id,
+                            ),
                             if (failure != null)
                               Padding(
                                 padding: const EdgeInsets.only(top: 12),

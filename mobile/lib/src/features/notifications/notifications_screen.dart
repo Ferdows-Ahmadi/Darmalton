@@ -85,8 +85,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(copy.subtitle, style: V2.text(13, color: V2.muted)),
-                      const SizedBox(height: 18),
                       Container(
                         decoration: BoxDecoration(
                           color: V2.surface,
@@ -140,6 +138,34 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           ],
                         ),
                       ),
+                      if (signedIn)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final x in [
+                                ('', 'همه', 'All'),
+                                ('orders', 'سفارش‌ها', 'Orders'),
+                                ('prescriptions', 'نسخه‌ها', 'Prescriptions'),
+                                ('support', 'پشتیبانی', 'Support'),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 6,
+                                  ),
+                                  child: ChoiceChip(
+                                    showCheckmark: false,
+                                    label: Text(copy.t(x.$2, x.$3)),
+                                    selected:
+                                        ref.watch(inboxTopicProvider) == x.$1,
+                                    onSelected: (_) => ref
+                                        .read(inboxTopicProvider.notifier)
+                                        .setTopic(x.$1),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       if (signedIn)
                         const Padding(
                           padding: EdgeInsets.only(top: 10),
@@ -540,11 +566,13 @@ class NotificationRow extends ConsumerWidget {
     );
   }
   return (
-    item.orderId != null
+    item.supportId != null
+        ? Icons.headset_mic_outlined
+        : item.orderId != null
         ? Icons.local_shipping_outlined
         : Icons.description_outlined,
-    CartColors.aqua,
-    V2.action,
+    V2.ice,
+    V2.muted,
   );
 }
 

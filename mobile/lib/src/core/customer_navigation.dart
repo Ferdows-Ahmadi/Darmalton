@@ -82,7 +82,7 @@ enum CustomerDestination {
   final IconData icon;
   final IconData selectedIcon;
 
-  static const primary = [home, categories, prescriptions, orders, account];
+  static const primary = [home, categories, favorites, orders, account];
 
   String label(String language) =>
       DariStrings.tForLanguage(language, dari, english);

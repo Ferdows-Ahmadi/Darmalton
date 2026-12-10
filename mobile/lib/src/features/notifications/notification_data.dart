@@ -32,6 +32,14 @@ final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
   }
 }, retry: (_, _) => null);
 
+final inboxTopicProvider = NotifierProvider<InboxTopic, String>(InboxTopic.new);
+
+class InboxTopic extends Notifier<String> {
+  @override
+  String build() => '';
+  void setTopic(String topic) => state = topic;
+}
+
 class InboxPage {
   const InboxPage(
     this.items,
@@ -60,6 +68,7 @@ class InboxController extends AsyncNotifier<InboxPage> {
   Future<InboxPage> build() async {
     final auth = ref.watch(authProvider);
     owner = !auth.isLoading && !auth.hasError ? auth.value?.id : null;
+    ref.watch(inboxTopicProvider);
     page = 1;
     if (owner == null) return const InboxPage([], false);
     return fetch(1);
@@ -71,7 +80,12 @@ class InboxController extends AsyncNotifier<InboxPage> {
         .read(apiClientProvider)
         .get<Map<String, dynamic>>(
           '/notifications/',
-          query: {'page': number, if (unread) 'unread': 'true'},
+          query: {
+            'page': number,
+            if (unread) 'unread': 'true',
+            if (ref.read(inboxTopicProvider).isNotEmpty)
+              'topic': ref.read(inboxTopicProvider),
+          },
         );
     if (!ref.mounted || ref.read(authProvider).value?.id != current) {
       throw StateError('Request superseded');

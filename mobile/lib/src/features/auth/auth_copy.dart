@@ -17,12 +17,12 @@ class AuthCopy {
   String get createAccount => t('ایجاد حساب', 'Create account');
   String get createTitle => t('حساب خود را ایجاد کنید', 'Create your account');
   String get signInBody => t(
-    'برای مدیریت سفارش‌ها، نسخه‌ها و معلومات حساب خود وارد شوید.',
-    'Access your account to manage orders, prescriptions and more.',
+    'با نشانی ایمیل و رمز عبور خود وارد درملتون شوید.',
+    'Sign in to Darmalton with your email and password.',
   );
   String get createBody => t(
-    'برای سفارش دوا و مدیریت نسخه‌ها به درملتون بپیوندید.',
-    'Join Darmalton to order medicines, manage prescriptions and more.',
+    'حساب درملتون خود را با ایمیل یا گوگل ایجاد کنید.',
+    'Create your Darmalton account with email or Google.',
   );
   String get google => t('ادامه با گوگل', 'Continue with Google');
   String get or => t('یا', 'or');
@@ -122,6 +122,11 @@ class AuthCopy {
     // Provider verification and account restrictions are not password errors.
     // Stable backend codes select localized UI copy; backend text is not shown.
     switch (error.code) {
+      case 'account_email_unavailable':
+        return t(
+          'ارسال ایمیل فعلاً در دسترس نیست. بعداً دوباره کوشش کنید.',
+          'Account email is temporarily unavailable. Try again later.',
+        );
       case 'invalid_google_token':
       case 'google_challenge_invalid':
         return googleFailure;

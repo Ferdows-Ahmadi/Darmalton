@@ -41,9 +41,57 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
+  bool _showItems = false;
   String? _selected;
+  String _delivery = 'STANDARD', _payment = 'CASH_ON_DELIVERY';
   bool _selectionInitialized = false, _busy = false;
   String? _error;
+
+  ({String owner, String quote})? uncertainOrder;
+
+  Future<void> _checkReceipt() async {
+    final attempt = uncertainOrder;
+    if (_busy ||
+        attempt == null ||
+        ref.read(authProvider).value?.id != attempt.owner) {
+      return;
+    }
+    final copy = CheckoutCopy.of(context);
+    setState(() => _busy = true);
+    try {
+      final result = await ref
+          .read(apiClientProvider)
+          .get<Map<String, dynamic>>(
+            '/orders/accepted/',
+            query: {'checkout_version': attempt.quote},
+          );
+      if (!mounted || ref.read(authProvider).value?.id != attempt.owner) return;
+      final order = Order.fromJson(result.data!);
+      ref.invalidate(ordersProvider);
+      ref.invalidate(cartProvider);
+      uncertainOrder = null;
+      context.go('/orders/${order.id}/confirmation', extra: order);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          if (e.statusCode == 404) {
+            uncertainOrder = null;
+            _error = copy.t(
+              'سفارش با این رسید یافت نشد. سبد و سفارش‌ها را پیش از ثبت دوباره بررسی کنید.',
+              'No order was found for this review. Check your cart and orders before submitting again.',
+            );
+          } else {
+            _error = copy.t(
+              'رسید هنوز بررسی نشد. پس از اتصال دوباره بررسی کنید.',
+              'Could not check the receipt. Reconnect and check again.',
+            );
+          }
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _refresh() async {
     ref.invalidate(addressesProvider);
@@ -62,6 +110,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (selected != null) {
       setState(() {
         _selected = selected;
+        _delivery = 'STANDARD';
         _selectionInitialized = true;
         _error = null;
       });
@@ -147,23 +196,32 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!await verifyCheckoutPrescriptions(api, current.requireValue)) {
         throw ApiException(copy.rxBody);
       }
+      uncertainOrder = (owner: user.id, quote: quote.version);
       final response = await api.post<Map<String, dynamic>>(
         '/orders/',
         data: {
           'address_id': addressId,
           'channel': 'mobile',
           'checkout_version': quote.version,
+          'replay': true,
+          'delivery_method': quote.delivery,
+          'payment_method': quote.payment,
           'pricing_version': quote.pricingVersion,
         },
       );
       final order = Order.fromJson(response.data!);
+      uncertainOrder = null;
       ref.invalidate(ordersProvider);
       ref.invalidate(cartProvider);
       if (mounted) context.go('/orders/${order.id}/confirmation', extra: order);
     } on ApiException catch (error) {
+      if (error.statusCode != null && error.statusCode! < 500) {
+        uncertainOrder = null;
+      }
       final revised =
           error.code == 'pricing_changed' || error.code == 'checkout_changed';
       if (revised) {
+        uncertainOrder = null;
         ref.invalidate(checkoutQuoteProvider);
         await ref.read(cartProvider.notifier).refresh();
       }
@@ -220,6 +278,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final issue = value == null ? null : checkoutCartIssue(value);
     final quoteKey = (
       address: selected?.id ?? '',
+      delivery: _delivery,
+      payment: _payment,
       pricing: value?.pricingVersion ?? '',
     );
     final quote =
@@ -279,9 +339,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   message: _error!,
                   error: true,
                 ),
+              if (uncertainOrder != null &&
+                  !_busy &&
+                  uncertainOrder?.owner == auth.value?.id)
+                TextButton.icon(
+                  key: const Key('checkout-recover-receipt'),
+                  onPressed: _checkReceipt,
+                  icon: const Icon(Icons.receipt_outlined),
+                  label: Text(
+                    copy.t(
+                      'بررسی ثبت سفارش',
+                      'Check whether the order was placed',
+                    ),
+                  ),
+                ),
               FilledButton(
                 key: const Key('checkout-place'),
-                onPressed: ready
+                onPressed: ready && uncertainOrder == null
                     ? () => _confirmAndPlaceOrder(acceptedQuote)
                     : null,
                 style: FilledButton.styleFrom(
@@ -289,7 +363,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   foregroundColor: Colors.white,
                   minimumSize: const Size(0, 52),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 child: Row(
@@ -335,8 +409,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                       ),
                     ],
-                    const SizedBox(width: 6),
-                    const Icon(Icons.arrow_forward_rounded, size: 19),
                   ],
                 ),
               ),
@@ -351,11 +423,28 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 const SliverToBoxAdapter(child: SizedBox(height: 6)),
+                section(const CheckoutProgress()),
                 section(
                   CheckoutAddress(
                     address: selected,
                     authenticated: auth.value != null,
                     onChange: _busy ? null : _changeAddress,
+                  ),
+                ),
+                section(
+                  CheckoutMethods(
+                    quote: acceptedQuote,
+                    payment: _payment,
+                    delivery: _delivery,
+                    busy: _busy || quote?.isLoading == true,
+                    onPayment: (v) => setState(() {
+                      _payment = v;
+                      _error = null;
+                    }),
+                    onDelivery: (v) => setState(() {
+                      _delivery = v;
+                      _error = null;
+                    }),
                   ),
                 ),
                 if (auth.isLoading || addresses.isLoading || cart.isLoading)
@@ -400,6 +489,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 ),
                               ),
                             ),
+                            IconButton(
+                              key: const Key('checkout-expand-items'),
+                              onPressed: () =>
+                                  setState(() => _showItems = !_showItems),
+                              tooltip: _showItems
+                                  ? MaterialLocalizations.of(
+                                      context,
+                                    ).expandedIconTapHint
+                                  : MaterialLocalizations.of(
+                                      context,
+                                    ).collapsedIconTapHint,
+                              icon: Icon(
+                                _showItems
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                              ),
+                            ),
                             CheckoutAction(
                               key: const Key('checkout-edit-cart'),
                               label: copy.editCart,
@@ -410,26 +516,27 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                     ),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverList.builder(
-                      itemCount: value.items.length,
-                      itemBuilder: (context, index) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border(left: border, right: border),
-                        ),
-                        child: Column(
-                          children: [
-                            if (index > 0)
-                              const Divider(height: 1, color: V2.line),
-                            CheckoutItem(item: value.items[index]),
-                          ],
+                  if (_showItems)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverList.builder(
+                        itemCount: value.items.length,
+                        itemBuilder: (context, index) => Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border(left: border, right: border),
+                          ),
+                          child: Column(
+                            children: [
+                              if (index > 0)
+                                const Divider(height: 1, color: V2.line),
+                              CheckoutItem(item: value.items[index]),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
                     sliver: SliverToBoxAdapter(
@@ -463,7 +570,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       ),
                     ),
                 ],
-                section(const CheckoutPayment()),
+
                 if (value != null)
                   section(CheckoutSummary(cart: value, quote: acceptedQuote)),
                 if (quote?.hasError == true)

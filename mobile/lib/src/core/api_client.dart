@@ -244,6 +244,8 @@ class ApiClient {
         '/auth/register/',
         '/auth/google/',
         '/auth/google/challenge/',
+        '/auth/email/request/',
+        '/auth/email/confirm/',
       }.contains(path);
       return await _dio.post<T>(
         path,
@@ -285,6 +287,29 @@ class ApiClient {
         data: form,
         onSendProgress: onSendProgress,
       );
+    } on DioException catch (error) {
+      throw _mapError(error);
+    }
+  }
+
+  /// Authenticated user-selected attachment; never accept an API-provided URL.
+  Future<List<int>> privateDocument(String path) async {
+    if (!RegExp(
+      r'^/(prescriptions/[a-fA-F0-9-]{36}/file|support/conversations/[a-fA-F0-9-]{36}/attachments/[a-fA-F0-9-]{36})/$',
+    ).hasMatch(path)) {
+      throw ArgumentError('Invalid document path');
+    }
+    final generation = _authGeneration;
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        options: Options(
+          responseType: ResponseType.bytes,
+          followRedirects: false,
+        ),
+      );
+      if (generation != _authGeneration) throw StateError('Session changed');
+      return response.data!;
     } on DioException catch (error) {
       throw _mapError(error);
     }
@@ -362,6 +387,20 @@ class ApiClient {
           await _storage.write(key: 'refresh_token', value: refresh);
         }
       });
+
+  // Local erasure is always performed by the caller, including when offline.
+  Future<void> revokeRefreshToken() async {
+    try {
+      final token = await _storage.read(key: 'refresh_token');
+      if (token == null) return;
+      await post<void>(
+        '/auth/logout/',
+        data: {'refresh': token},
+      ).timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Revocation will also happen at token expiry.
+    }
+  }
 
   Future<void> clearTokens() async {
     _authGeneration++;

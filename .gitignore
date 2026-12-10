@@ -50,3 +50,7 @@ Thumbs.db
 tmp/
 *.log
 *.apk
+
+# Native build intermediates and release bundles
+mobile/android/build/
+*.aab

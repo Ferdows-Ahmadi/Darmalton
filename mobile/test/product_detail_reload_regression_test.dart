@@ -199,47 +199,52 @@ void main() {
     },
   );
 
-  testWidgets('P04 existing scroll viewport can paint identity in status inset', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final controlled = _ControlledDetail();
-    // A real description can extend this route beyond the first viewport.
-    // This test-only text controls scroll geometry, not catalogue contents.
-    controlled.data = ProductDetailData(
-      Medicine.fromJson({
-        ...detail.family().toJson(),
-        'family_variants': [
-          for (final medicine in detail.family().variants)
-            {
-              ...medicine.toJson(),
-              'description': List.filled(
-                25,
-                'Catalogue description text used only for scroll geometry.',
-              ).join(' '),
-            },
-        ],
-      }),
-      live: true,
-    );
-    await tester.pumpWidget(controlled.page());
-    await tester.pumpAndSettle();
-    final list = find.byKey(const PageStorageKey('detail-a'));
-    final identity = find.byKey(const Key('detail-name'));
-    final scrollable = find
-        .descendant(of: list, matching: find.byType(Scrollable))
-        .first;
-    final position = tester.state<ScrollableState>(scrollable).position;
-    final initialTop = tester.getTopLeft(identity).dy;
-    position.jumpTo(initialTop - 10);
-    await tester.pumpAndSettle();
-    // The text's top is 10px, inside the simulated 0..30px Android status inset.
-    expect(tester.getTopLeft(list).dy, 0);
-    expect(tester.getTopLeft(identity).dy, closeTo(10, .1));
-    expect(tester.getBottomRight(identity).dy, greaterThan(30));
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'P04 scrolling preserves the header and clips product text at its viewport',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controlled = _ControlledDetail();
+      // A real description can extend this route beyond the first viewport.
+      // This test-only text controls scroll geometry, not catalogue contents.
+      controlled.data = ProductDetailData(
+        Medicine.fromJson({
+          ...detail.family().toJson(),
+          'family_variants': [
+            for (final medicine in detail.family().variants)
+              {
+                ...medicine.toJson(),
+                'description': List.filled(
+                  25,
+                  'Catalogue description text used only for scroll geometry.',
+                ).join(' '),
+              },
+          ],
+        }),
+        live: true,
+      );
+      await tester.pumpWidget(controlled.page());
+      await tester.pumpAndSettle();
+      final list = find.byKey(const PageStorageKey('detail-a'));
+      final identity = find.byKey(const Key('detail-name'));
+      final scrollable = find
+          .descendant(of: list, matching: find.byType(Scrollable))
+          .first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      final initialTop = tester.getTopLeft(identity).dy;
+      final viewportTop = tester.getTopLeft(list).dy;
+      expect(viewportTop, greaterThan(30));
+      expect(tester.widget<ListView>(list).clipBehavior, Clip.hardEdge);
+      position.jumpTo(initialTop - viewportTop - 8);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(identity).dy, closeTo(viewportTop + 8, .1));
+      position.jumpTo(initialTop - viewportTop + 8);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(identity).dy, lessThan(viewportTop));
+      expect(tester.getTopLeft(list).dy, viewportTop);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

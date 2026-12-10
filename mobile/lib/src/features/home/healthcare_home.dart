@@ -39,7 +39,7 @@ class HealthcareHero extends StatelessWidget {
           width: wide ? 170 : 132,
           height: wide ? 165 : 140,
           child: Image.asset(
-            'assets/redesign/fidelity-capsule.webp',
+            'assets/stitch/cat-medicines.webp',
             fit: BoxFit.contain,
             cacheWidth: 420,
             matchTextDirection: true,
@@ -289,7 +289,7 @@ class SeasonalHealthcare extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: Image.asset(
-                  'assets/redesign/fidelity-winter.webp',
+                  'assets/stitch/home-family.webp',
                   matchTextDirection: true,
                   fit: BoxFit.cover,
                   cacheWidth: 900,

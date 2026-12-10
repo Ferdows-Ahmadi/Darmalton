@@ -58,7 +58,9 @@ class _NotificationOpenScreenState
         await api.get<Map<String, dynamic>>(
           '/prescriptions/${item.prescriptionId}/',
         );
-        destination = '/prescription';
+        destination = '/prescription?record=${item.prescriptionId}';
+      } else if (item.supportId != null && validNotificationId(item.supportId)) {
+        destination = '/settings/help?conversation=${item.supportId}';
       }
       if (!mounted ||
           ref.read(authProvider).value?.id != owner ||

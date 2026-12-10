@@ -69,14 +69,7 @@ class AccountAvatar extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xffdbe8ff), Color(0xff98bfff)],
-        ),
-        shape: BoxShape.circle,
-      ),
+      decoration: const BoxDecoration(color: V2.tint, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: initials.isEmpty
           ? const Icon(Icons.person_outline_rounded, color: V2.action, size: 30)
@@ -100,67 +93,29 @@ class AccountSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copy = AccountCopy.of(context);
-    final align = Directionality.of(context) == TextDirection.ltr
-        ? TextAlign.left
-        : TextAlign.right;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('account-edit'),
-        onTap: open,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
-          child: Row(
-            children: [
-              AccountAvatar(user: user),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      accountName(user).isEmpty
-                          ? copy.title
-                          : accountName(user),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: V2.text(
-                        14,
-                        color: V2.ink,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                    if (user.phone?.isNotEmpty == true)
-                      Text(
-                        formatAfghanPhone(user.phone!),
-                        textDirection: TextDirection.ltr,
-                        textAlign: align,
-                        style: V2.text(11, color: V2.muted),
-                      ),
-                    if (user.email.isNotEmpty)
-                      Text(
-                        user.email,
-                        textDirection: TextDirection.ltr,
-                        textAlign: align,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: V2.text(11, color: V2.muted),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 5),
-              Icon(
-                Icons.edit_outlined,
-                color: V2.action,
-                size: 22,
-                textDirection: TextDirection.ltr,
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        children: [
+          AccountAvatar(user: user, size: 72),
+          const SizedBox(height: 8),
+          Text(
+            accountName(user).isEmpty ? copy.title : accountName(user),
+            style: V2.text(17, color: V2.ink, weight: FontWeight.bold),
           ),
-        ),
+          if (user.phone?.isNotEmpty == true)
+            Text(
+              formatAfghanPhone(user.phone!),
+              textDirection: TextDirection.ltr,
+              style: V2.text(12, color: V2.muted),
+            ),
+          OutlinedButton.icon(
+            key: const Key('account-edit'),
+            onPressed: open,
+            icon: const Icon(Icons.edit_outlined, size: 16),
+            label: Text(copy.edit),
+          ),
+        ],
       ),
     );
   }

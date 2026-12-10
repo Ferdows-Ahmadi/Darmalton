@@ -111,7 +111,7 @@ void main() {
                   child: Scaffold(
                     body: SingleChildScrollView(
                       child: HomeEditorialBanner(
-                        artwork: 'assets/home/reset/family_health.png',
+                        artwork: 'assets/stitch/home-family.webp',
                         title: DariStrings.t('سلامت خانواده', 'Family health'),
                         subtitle: DariStrings.t(
                           'مراقبت با راهنمایی فارمسست',

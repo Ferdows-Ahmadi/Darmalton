@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 
-enum HistoryFilter { all, active, completed, cancelled }
+enum HistoryFilter {
+  all,
+  review,
+  preparing,
+  shipping,
+  completed,
+  cancelled,
+  active,
+}
 
 class HistoryCopy {
   HistoryCopy(this.language);
@@ -26,6 +34,9 @@ class HistoryCopy {
   );
   String filter(HistoryFilter value) => switch (value) {
     HistoryFilter.all => t('همه سفارش‌ها', 'All orders', 'ټول فرمایشونه'),
+    HistoryFilter.review => t('در حال بررسی', 'Under review', 'تر کتنې لاندې'),
+    HistoryFilter.preparing => t('در حال آماده‌سازی', 'Preparing', 'چمتو کېږي'),
+    HistoryFilter.shipping => t('در حال ارسال', 'In transit', 'په لاره کې'),
     HistoryFilter.active => t('در حال انجام', 'Active', 'روان'),
     HistoryFilter.completed => t('تکمیل‌شده', 'Completed', 'بشپړ شوي'),
     HistoryFilter.cancelled => t('لغوشده', 'Cancelled', 'لغوه شوي'),

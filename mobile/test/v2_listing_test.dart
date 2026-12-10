@@ -99,7 +99,7 @@ void main() {
   for (final language in ['en', 'fa']) {
     for (final route in ['category', 'shopper', 'search', 'offer']) {
       testWidgets(
-        'Only an individual category uses full-width exact pack rows: $language/$route',
+        'All browsing routes use three-column exact pack grids: $language/$route',
         (tester) async {
           DariStrings.configure(language);
           addTearDown(() => DariStrings.configure('fa'));
@@ -119,9 +119,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final layout = (route == 'category' || route == 'shopper')
-              ? ProductCardPresentation.categoryRow
-              : ProductCardPresentation.catalogue;
+          const layout = ProductCardPresentation.catalogue;
           final cards = tester.widgetList<V2ProductCard>(
             find.byType(V2ProductCard),
           );
@@ -133,13 +131,8 @@ void main() {
           final two = tester.getRect(
             find.byKey(const ValueKey('product-card-open-b')),
           );
-          if (layout == ProductCardPresentation.categoryRow) {
-            expect(one.width, greaterThan(300));
-            expect(two.top, greaterThan(one.top));
-          } else {
-            expect(one.width, lessThan(120));
-            expect(one.top, two.top);
-          }
+          expect(one.width, lessThan(120));
+          expect(one.top, two.top);
           expect(tester.takeException(), isNull);
         },
       );
@@ -403,7 +396,10 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
-            expect(find.text('Rx'), findsNothing);
+            expect(
+              find.text(language == 'en' ? 'Rx' : 'نسخه‌ای'),
+              findsOneWidget,
+            );
             expect(
               find.byKey(const ValueKey('home-rx-badge-rx')),
               findsOneWidget,

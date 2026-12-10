@@ -20,11 +20,9 @@ class V2Navigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selected = destination == CustomerDestination.favorites
-        ? CustomerDestination.account
-        : destination;
+    final selected = destination;
     return Material(
-      color: const Color(0xfffafbff),
+      color: Colors.white,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: V2.line)),
@@ -54,7 +52,7 @@ class V2Navigation extends StatelessWidget {
                       },
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          vertical: 6,
+                          vertical: 8,
                           horizontal: 2,
                         ),
                         child: Column(
@@ -66,9 +64,7 @@ class V2Navigation extends StatelessWidget {
                               height: 30,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: item == selected
-                                    ? V2.tint
-                                    : Colors.transparent,
+                                color: Colors.transparent,
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: Icon(
@@ -81,10 +77,7 @@ class V2Navigation extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              languageCode == 'en' &&
-                                      item == CustomerDestination.prescriptions
-                                  ? 'Prescription'
-                                  : item.label(languageCode),
+                              item.label(languageCode),
                               maxLines: 1,
                               textAlign: TextAlign.center,
                               overflow: TextOverflow.ellipsis,

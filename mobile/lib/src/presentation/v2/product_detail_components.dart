@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'motion.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +10,6 @@ import '../../core/strings.dart';
 import 'bidi.dart';
 import 'medicine_metadata.dart';
 import 'tokens.dart';
-import 'motion.dart';
 
 String v2Count(int value) => DariStrings.isEnglish
     ? '$value'
@@ -57,310 +56,132 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
   @override
   Widget build(BuildContext context) {
     final images = urls.isEmpty ? [''] : urls;
-    final statusInset = MediaQuery.paddingOf(context).top;
-    return Column(
-      children: [
-        Stack(
+    final url = images[selected.clamp(0, images.length - 1)];
+    final valid =
+        url.isNotEmpty && !url.endsWith('/static/medicine-fallback.svg');
+    Widget photo(String path, {bool full = false}) {
+      final fallback = Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) => SizedBox(
-                height:
-                    (images.first.isEmpty
-                        ? 151.0
-                        : (constraints.maxWidth * .70).clamp(205.0, 342.0)) +
-                    statusInset,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEBF1FF),
-                    borderRadius: BorderRadius.zero,
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.zero,
-                    child: PageView.builder(
-                      controller: pages,
-                      itemCount: images.length,
-                      onPageChanged: (index) =>
-                          setState(() => selected = index),
-                      itemBuilder: (_, index) => _DetailHeroArtwork(
-                        url: images[index],
-                        medicine: widget.medicine,
-                        statusInset: statusInset,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            SizedBox.square(
+              dimension: 72,
+              child: PackFormIllustration(form: widget.medicine.dosageForm),
             ),
-            PositionedDirectional(
-              top: statusInset + 12,
-              start: 16,
-              child: V2DetailBackButton(onPressed: widget.onBack),
-            ),
-            PositionedDirectional(
-              top: statusInset + 12,
-              end: 16,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  V2DetailFavoriteButton(medicine: widget.medicine),
-                  if (!kIsWeb &&
-                      defaultTargetPlatform == TargetPlatform.android)
-                    SharePackButton(medicine: widget.medicine),
-                ],
+            Text(
+              DariStrings.t(
+                'عکس این بسته در دسترس نیست',
+                'Exact pack photo unavailable',
               ),
+              style: V2.text(12),
             ),
           ],
         ),
-        if (images.length > 1) ...[
-          SizedBox(
-            height: 44,
-            child: Center(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var index = 0; index < images.length; index++)
-                      Semantics(
-                        selected: index == selected,
-                        button: true,
-                        label: DariStrings.t(
-                          'تصویر ${v2Count(index + 1)}',
-                          'Image ${index + 1}',
-                        ),
-                        child: InkWell(
-                          onTap: () {
-                            final duration = V2Motion.of(
-                              context,
-                              V2Motion.quick,
-                            );
-                            if (duration == Duration.zero) {
-                              pages.jumpToPage(index);
-                            } else {
-                              pages.animateToPage(
-                                index,
-                                duration: duration,
-                                curve: Curves.easeOut,
-                              );
-                            }
-                          },
-                          child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Center(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: index == selected
-                                      ? V2.action
-                                      : const Color(0xffa7b6d0),
-                                ),
-                                child: const SizedBox.square(dimension: 8),
+      );
+      if (path.isEmpty || path.endsWith('/static/medicine-fallback.svg')) {
+        return fallback;
+      }
+      return CachedNetworkImage(
+        imageUrl: path,
+        fit: BoxFit.contain,
+        memCacheWidth: full ? 1600 : 960,
+        placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
+        errorWidget: (_, _, _) => fallback,
+      );
+    }
+
+    void zoom() => showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: V2.surface,
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppBar(
+                automaticallyImplyLeading: false,
+                leading: CloseButton(onPressed: () => Navigator.pop(ctx)),
+                title: Text(widget.medicine.displayName),
+              ),
+              Expanded(
+                child: InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 5,
+                  child: SizedBox.expand(child: photo(url, full: true)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Padding(
+      padding: V2.gutter,
+      child: AspectRatio(
+        aspectRatio: 1.32,
+        child: ClipRRect(
+          borderRadius: V2.cardRadius,
+          child: ColoredBox(
+            color: V2.ice,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PageView.builder(
+                  controller: pages,
+                  itemCount: images.length,
+                  onPageChanged: (i) => setState(() => selected = i),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: valid ? zoom : null,
+                    child: photo(images[i]),
+                  ),
+                ),
+                if (valid)
+                  PositionedDirectional(
+                    top: 6,
+                    end: 6,
+                    child: IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: V2.ink,
+                      ),
+                      tooltip: DariStrings.t('بزرگ‌نمایی عکس', 'Enlarge image'),
+                      onPressed: zoom,
+                      icon: const Icon(Icons.zoom_in, size: 20),
+                    ),
+                  ),
+                if (images.length > 1)
+                  Positioned(
+                    bottom: 6,
+                    left: 8,
+                    right: 8,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (int i = 0; i < images.length; i++)
+                          InkWell(
+                            onTap: () => pages.jumpToPage(i),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 8,
+                              ),
+                              child: CircleAvatar(
+                                radius: 4,
+                                backgroundColor: i == selected
+                                    ? V2.action
+                                    : V2.line,
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Drawn geometry keeps the product platform sharp at every density.
-class _MedicineDisplayPlatform extends CustomPainter {
-  const _MedicineDisplayPlatform();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final body = Path()
-      ..moveTo(0, h * .30)
-      ..lineTo(0, h * .57)
-      ..cubicTo(0, h * 1.1, w, h * 1.1, w, h * .57)
-      ..lineTo(w, h * .30)
-      ..close();
-    canvas.drawPath(
-      body,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xffb5c8ee), Color(0xffedf3ff), Color(0xffc3d1ed)],
-        ).createShader(Offset.zero & size),
-    );
-    final top = Rect.fromLTWH(0, 0, w, h * .68);
-    canvas.drawOval(
-      top,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Colors.white, Color(0xffedf3ff)],
-        ).createShader(top),
-    );
-    canvas.drawOval(
-      top.deflate(.5),
-      Paint()
-        ..color = const Color(0xfffafcff)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_MedicineDisplayPlatform oldDelegate) => false;
-}
-
-/// Both layers share one decoded exact-SKU image and enter together.
-class _DetailHeroArtwork extends StatefulWidget {
-  const _DetailHeroArtwork({
-    required this.url,
-    required this.medicine,
-    required this.statusInset,
-  });
-  final String url;
-  final Medicine medicine;
-  final double statusInset;
-  @override
-  State<_DetailHeroArtwork> createState() => _DetailHeroArtworkState();
-}
-
-class _DetailHeroArtworkState extends State<_DetailHeroArtwork> {
-  ImageProvider? readyImage;
-  String? readyUrl;
-  int request = 0;
-  bool started = false;
-  bool failed = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!started) {
-      started = true;
-      load();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant _DetailHeroArtwork oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) load();
-  }
-
-  Future<void> load() async {
-    final generation = ++request;
-    final url = widget.url;
-    if (url.isEmpty || url.endsWith('/static/medicine-fallback.svg')) {
-      readyImage = null;
-      readyUrl = url;
-      failed = true;
-      return;
-    }
-    final provider = ResizeImage(CachedNetworkImageProvider(url), width: 960);
-    var imageFailed = false;
-    await precacheImage(
-      provider,
-      context,
-      onError: (_, _) => imageFailed = true,
-    );
-    if (!mounted || request != generation) return;
-    setState(() {
-      failed = imageFailed;
-      readyImage = imageFailed ? null : provider;
-      readyUrl = url;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => ClipRect(
-    child: ColoredBox(
-      color: const Color(0xFFEBF1FF),
-      child: AnimatedSwitcher(
-        duration: V2Motion.of(context, V2Motion.surface),
-        switchInCurve: Curves.easeInOut,
-        switchOutCurve: Curves.easeInOut,
-        child: readyImage == null
-            ? SizedBox.expand(
-                key: ValueKey('empty-$readyUrl'),
-                child: failed
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox.square(
-                              dimension: 80,
-                              child: PackFormIllustration(
-                                form: widget.medicine.dosageForm,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              DariStrings.t(
-                                'عکس این بسته در دسترس نیست',
-                                'Exact pack photo unavailable',
-                              ),
-                              style: V2.text(13, color: V2.body),
-                            ),
-                          ],
-                        ),
-                      )
-                    : const Center(child: CircularProgressIndicator()),
-              )
-            : Semantics(
-                key: ValueKey('hero-$readyUrl'),
-                image: true,
-                label: widget.medicine.displayName,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0xffd9e7ff),
-                            Color(0xffedf3ff),
-                            Color(0xffd6e4ff),
-                          ],
-                        ),
-                      ),
-                    ),
-                    PositionedDirectional(
-                      start: 24,
-                      end: 24,
-                      bottom: 9,
-                      child: const SizedBox(
-                        height: 38,
-                        child: CustomPaint(
-                          key: Key('detail-display-platform'),
-                          painter: _MedicineDisplayPlatform(),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        30,
-                        widget.statusInset + 34,
-                        30,
-                        27,
-                      ),
-                      child: Image(
-                        key: const Key('detail-sharp-image'),
-                        image: readyImage!,
-                        fit: BoxFit.contain,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class SharePackButton extends StatelessWidget {
@@ -448,8 +269,8 @@ class PackSpecifications extends StatelessWidget {
                 width: (box.maxWidth - 6 * (columns - 1)) / columns,
                 padding: const EdgeInsetsDirectional.fromSTEB(8, 7, 7, 7),
                 decoration: BoxDecoration(
-                  color: const Color(0xfff5f8ff),
-                  border: Border.all(color: const Color(0xffe7edf8)),
+                  color: const Color(0xfffaf7f2),
+                  border: Border.all(color: const Color(0xffe7e2d9)),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Row(
@@ -660,7 +481,7 @@ class V2VariantSelector extends StatelessWidget {
               ChoiceChip(
                 key: ValueKey('variant-${item.id}'),
                 label: Text(optionLabel(item)),
-                selectedColor: const Color(0xffe4eeff),
+                selectedColor: const Color(0xfff7dfce),
                 backgroundColor: Colors.white,
                 side: BorderSide(
                   color: item.id == selected.id ? V2.action : V2.line,

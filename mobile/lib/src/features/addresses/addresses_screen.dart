@@ -47,9 +47,9 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AddressCopy.of(context).failure)),
+        );
       }
     } finally {
       if (mounted) busy.value = null;
@@ -85,13 +85,20 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
       ),
     );
     return MainScaffold(
-      showBottomNavigation: !widget.selectForCheckout,
+      showBottomNavigation: false,
       destination: widget.selectForCheckout
           ? CustomerDestination.cart
           : CustomerDestination.account,
       child: Scaffold(
         appBar: const AddressHeader(),
         backgroundColor: V2.surface,
+        bottomNavigationBar: addresses.value?.isNotEmpty == true
+            ? SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                child: add,
+              )
+            : null,
         body: SafeArea(
           top: false,
           child: RefreshIndicator(
@@ -105,14 +112,30 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
                   sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          copy.subtitle,
-                          style: V2.text(13, color: V2.muted),
-                        ),
-                      ],
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: V2.tint,
+                        borderRadius: V2.cardRadius,
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.local_shipping_outlined,
+                            color: V2.action,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              copy.t(
+                                'روش و کرایۀ تحویل پس از انتخاب آدرس در صفحۀ پرداخت مشخص می‌شود.',
+                                'Delivery options and fees are shown at checkout for your selected address.',
+                              ),
+                              style: V2.text(12, color: V2.ink),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -233,10 +256,6 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                 ),
                               ),
                             ),
-                          ),
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-                            sliver: SliverToBoxAdapter(child: add),
                           ),
                         ],
                 ),

@@ -35,6 +35,14 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "darmalton/mail")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "openInbox") { result.notImplemented(); return@setMethodCallHandler }
+                try {
+                    startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL))
+                    result.success(true)
+                } catch (_: android.content.ActivityNotFoundException) { result.success(false) }
+            }
         MethodChannel(engine.dartExecutor.binaryMessenger, "darmalton/share")
             .setMethodCallHandler { call, result ->
                 if (call.method != "pack") { result.notImplemented(); return@setMethodCallHandler }

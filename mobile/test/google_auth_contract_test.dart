@@ -59,6 +59,9 @@ class TestApi implements ApiClient {
   }
 
   @override
+  Future<void> revokeRefreshToken() async => events.add('revoked');
+
+  @override
   Future<void> clearTokens() async {
     events.add('cleared');
   }
@@ -101,7 +104,7 @@ void main() {
       expect(c.read(authProvider).value?.id, 'test-user');
       await c.read(authProvider.notifier).logout();
       expect(cache.clearedUser, 'test-user');
-      expect(api.events, ['saved', 'cleared']);
+      expect(api.events, ['saved', 'revoked', 'cleared']);
       expect(identity.events, ['google', 'sign-out']);
       expect(c.read(authProvider).value, isNull);
     },

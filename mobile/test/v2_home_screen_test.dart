@@ -5,7 +5,8 @@ import 'package:darmalton_pharmacy/src/core/providers.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/categories_repository.dart';
 import 'package:darmalton_pharmacy/src/features/catalog/categories_screen.dart';
-import 'package:darmalton_pharmacy/src/features/home/healthcare_home.dart';
+import 'package:darmalton_pharmacy/src/features/catalog/listing_controller.dart';
+import 'v2_listing_test.dart' as listing;
 import 'package:darmalton_pharmacy/src/features/home/home_feed.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_offers.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_screen.dart';
@@ -39,89 +40,82 @@ class Feed extends HomeFeedController {
 }
 
 void main() {
-  testWidgets('Home seasonal directory returns in one Home tab tap', (
-    tester,
-  ) async {
-    DariStrings.configure('en');
-    addTearDown(() => DariStrings.configure('fa'));
-    await tester.binding.setSurfaceSize(const Size(390, 700));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    const categories = [
-      Category(
-        id: 'pain',
-        slug: 'pain-relief',
-        name: 'Pain relief',
-        nameDari: 'تسکین درد',
-      ),
-    ];
-    final container = ProviderContainer(
-      overrides: [
-        authProvider.overrideWith(Guest.new),
-        cartProvider.overrideWith(EmptyCart.new),
-        appSettingsProvider.overrideWith(Settings.new),
-        homeFeedProvider.overrideWith(
-          () => Feed(const HomeFeedState(items: [])),
+  testWidgets(
+    'Catalog tab retains its search and returns in one Home tab tap',
+    (tester) async {
+      DariStrings.configure('en');
+      addTearDown(() => DariStrings.configure('fa'));
+      await tester.binding.setSurfaceSize(const Size(390, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      const categories = [
+        Category(
+          id: 'pain',
+          slug: 'pain-relief',
+          name: 'Pain relief',
+          nameDari: 'تسکین درد',
         ),
-        homeRecentProductsProvider.overrideWith((_) async => []),
-        homeOffersProvider.overrideWith((_) async => []),
-        homeAdditionalShelvesProvider.overrideWith((_) async => []),
-        homeCollectionsProvider.overrideWith((_) async => []),
-        categoriesProvider.overrideWith((_) => Stream.value(categories)),
-        v2CategoriesProvider.overrideWith((_) async => categories),
-        manufacturersProvider.overrideWith((_) async => []),
-        promotionalBannersProvider.overrideWith((_) => Stream.value([])),
-        healthArticlesProvider.overrideWith((_) => Stream.value([])),
-        medicinesProvider.overrideWith((_, _) => Stream.value([])),
-      ],
-    );
-    addTearDown(container.dispose);
-    final router = container.read(production.routerProvider)..go('/catalogue');
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp.router(routerConfig: router, theme: buildV2Theme()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final scroll = find.byKey(const PageStorageKey('v2-home-scroll'));
-    final controller = tester.widget<CustomScrollView>(scroll).controller!;
-    final seasonal = find.byType(SeasonalHealthcare);
-    await tester.scrollUntilVisible(
-      seasonal,
-      100,
-      scrollable: find
-          .descendant(of: scroll, matching: find.byType(Scrollable))
-          .first,
-    );
-    await tester.pumpAndSettle();
-    final offset = controller.offset;
-    await tester.tap(seasonal);
-    await tester.pumpAndSettle();
-    expect(find.byType(CategoriesScreen), findsOneWidget);
-    expect(find.byKey(const ValueKey('category-pain-relief')), findsOneWidget);
-    final categorySearch = find.byKey(const Key('categories-search'));
-    await tester.enterText(categorySearch, 'pain');
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('nav-home')));
-    await tester.pumpAndSettle();
-    expect(find.byType(V2HomeScreen), findsOneWidget);
-    expect(find.byType(CategoriesScreen), findsNothing);
-    expect(
-      tester.widget<CustomScrollView>(scroll).controller,
-      same(controller),
-    );
-    expect(controller.offset, offset);
-    // Switching back restores the directory's search, and Android Back from
-    // that root returns to the previously scrolled Home screen.
-    await tester.tap(seasonal);
-    await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(categorySearch).controller!.text, 'pain');
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.byType(V2HomeScreen), findsOneWidget);
-    expect(controller.offset, offset);
-  });
+      ];
+      final container = ProviderContainer(
+        overrides: [
+          homeWellnessPreviewProvider.overrideWith((_, _) async => []),
+          listingRepositoryProvider.overrideWithValue(
+            listing.Pages(
+              (q, p) async => ListingPage([listing.item('one')], 1, null),
+            ),
+          ),
+          authProvider.overrideWith(Guest.new),
+          cartProvider.overrideWith(EmptyCart.new),
+          appSettingsProvider.overrideWith(Settings.new),
+          homeFeedProvider.overrideWith(
+            () => Feed(const HomeFeedState(items: [])),
+          ),
+          homeRecentProductsProvider.overrideWith((_) async => []),
+          homeOffersProvider.overrideWith((_) async => []),
+          homeAdditionalShelvesProvider.overrideWith((_) async => []),
+          homeCollectionsProvider.overrideWith((_) async => []),
+          categoriesProvider.overrideWith((_) => Stream.value(categories)),
+          v2CategoriesProvider.overrideWith((_) async => categories),
+          manufacturersProvider.overrideWith((_) async => []),
+          promotionalBannersProvider.overrideWith((_) => Stream.value([])),
+          healthArticlesProvider.overrideWith((_) => Stream.value([])),
+          medicinesProvider.overrideWith((_, _) => Stream.value([])),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = container.read(production.routerProvider)
+        ..go('/catalogue');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: buildV2Theme(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('editorial-hero')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('nav-categories')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CategoriesScreen), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('department-medicines')),
+        findsOneWidget,
+      );
+      final categorySearch = find.byKey(const Key('listing-search'));
+      await tester.enterText(categorySearch, 'pain');
+      await tester.pumpAndSettle(const Duration(milliseconds: 320));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nav-home')));
+      await tester.pumpAndSettle();
+      expect(find.byType(V2HomeScreen), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('nav-categories')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(categorySearch).controller!.text, 'pain');
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final cached in [false, true]) {
     testWidgets(
       'whole Home with ${cached ? 'cached' : 'empty'} data stays honest and renderable',
@@ -148,6 +142,7 @@ void main() {
               cartProvider.overrideWith(EmptyCart.new),
               appSettingsProvider.overrideWith(Settings.new),
               homeFeedProvider.overrideWith(() => Feed(state)),
+              homeWellnessPreviewProvider.overrideWith((_, _) async => []),
               homeRecentProductsProvider.overrideWith((ref) async => []),
               homeOffersProvider.overrideWith((ref) async => []),
               homeAdditionalShelvesProvider.overrideWith((ref) async => []),
@@ -169,7 +164,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         if (cached) {
-          expect(find.text('Refresh live price and stock'), findsOneWidget);
+          expect(
+            find.text('Reconnect to update prices and availability.'),
+            findsOneWidget,
+          );
           expect(find.byTooltip('Add to cart'), findsNothing);
         } else {
           final message = find.text('No products to show yet.');

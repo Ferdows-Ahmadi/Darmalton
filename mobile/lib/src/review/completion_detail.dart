@@ -284,7 +284,7 @@ class _CompletionDetailState extends State<CompletionDetail> {
       alignment: Alignment.center,
       children: [
         Image.asset(
-          'assets/branding/darmalton-wordmark.png',
+          'assets/stitch/wordmark.webp',
           width: 118,
           height: 40,
           fit: BoxFit.contain,

@@ -255,7 +255,7 @@ void main() {
       final icon = tester.widget<Icon>(
         find.descendant(of: back, matching: find.byType(Icon)),
       );
-      expect(icon.icon, Icons.arrow_back_rounded);
+      expect(icon.icon, Icons.arrow_back_ios_new_rounded);
       expect(icon.icon!.matchTextDirection, isTrue);
       expect(find.byType(HistoryCard), findsWidgets);
       expect(tester.takeException(), isNull);
@@ -299,6 +299,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profile orders'));
     await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('history-filter-active'))),
+      alignment: .5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('history-filter-active')));
     await tester.pumpAndSettle();
     expect(find.byType(HistoryCard), findsOneWidget);
@@ -308,6 +313,11 @@ void main() {
     await tester.tap(find.text('Exact order-0'));
     await tester.pumpAndSettle();
     expect(find.byType(HistoryCard), findsOneWidget);
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('history-filter-completed'))),
+      alignment: .5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('history-filter-completed')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('View details'));
@@ -316,6 +326,11 @@ void main() {
     await tester.tap(find.text('Exact order-1'));
     await tester.pumpAndSettle();
     expect(find.text('Delivered'), findsOneWidget);
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('history-filter-cancelled'))),
+      alignment: .5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('history-filter-cancelled')));
     await tester.pumpAndSettle();
     expect(find.byType(HistoryCard), findsNWidgets(2));
@@ -340,6 +355,11 @@ void main() {
     final r = router();
     addTearDown(r.dispose);
     await tester.pumpWidget(harness(r, read: () async => [sample().first]));
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const ValueKey('history-filter-completed'))),
+      alignment: .5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('history-filter-completed')));
     await tester.pumpAndSettle();

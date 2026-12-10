@@ -98,7 +98,7 @@ class GuestAuth extends AuthController {
 }
 
 class CheckoutApi extends support.AddressApi {
-  bool fail = false;
+  bool fail = false, lostReceipt = false, configuredMethods = false;
   String quotePricing = 'p1';
   String fee = '0.00';
   bool changeDeliveryOnPlacement = false;
@@ -111,6 +111,21 @@ class CheckoutApi extends support.AddressApi {
     bool skipAuthorization = false,
   }) async {
     reads.add(path);
+    if (path == '/orders/accepted/' && lostReceipt) {
+      expect(query?['checkout_version'], 'quote-a');
+      return Response<T>(
+        requestOptions: RequestOptions(path: path),
+        data:
+            {
+                  'id': 'mock-order',
+                  'order_number': 'TEST',
+                  'grand_total': '120.00',
+                  'status': 'PENDING',
+                  'placed_at': '2026-01-01T00:00:00Z',
+                }
+                as T,
+      );
+    }
     if (path.startsWith('/addresses/')) {
       return Response<T>(
         data: support.address(path.split('/')[2]).toJson() as T,
@@ -154,8 +169,16 @@ class CheckoutApi extends support.AddressApi {
         data:
             {
                   'address_id': addressId,
+                  'payment_method': data['payment_method'],
+                  'delivery_method': data['delivery_method'],
+                  if (configuredMethods) ...{
+                    'payment_options': ['CASH_ON_DELIVERY', 'BANK_TRANSFER'],
+                    'delivery_options': ['STANDARD', 'EXPRESS'],
+                  },
                   'pricing_version': quotePricing,
-                  'checkout_version': fee == '0.00' ? 'quote-$addressId' : 'quote-$addressId-revised',
+                  'checkout_version': fee == '0.00'
+                      ? 'quote-$addressId'
+                      : 'quote-$addressId-revised',
                   'gross_subtotal': '120.00',
                   'subtotal': '120.00',
                   'discount_total': '0.00',
@@ -168,13 +191,20 @@ class CheckoutApi extends support.AddressApi {
       );
     }
     posts.add((path, data));
+    if (lostReceipt) throw const ApiException('Connection interrupted');
     if (changeDeliveryOnPlacement) {
       changeDeliveryOnPlacement = false;
       fee = '10.00';
-      throw const ApiException('Delivery quote changed', code: 'checkout_changed');
+      throw const ApiException(
+        'Delivery quote changed',
+        code: 'checkout_changed',
+      );
     }
     if (fail) {
-      throw const ApiException('Insufficient stock. Please edit your cart.');
+      throw const ApiException(
+        'Insufficient stock. Please edit your cart.',
+        statusCode: 400,
+      );
     }
     return Response<T>(
       data:
@@ -432,7 +462,11 @@ void main() {
       expect(cache.selected, 'b');
       expect(api.patches, isEmpty);
       expect(find.byKey(const Key('checkout-default')), findsNothing);
-      await tester.ensureVisible(find.byKey(const Key('checkout-edit-cart')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('checkout-edit-cart')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(find.byKey(const Key('checkout-edit-cart')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Return to review'));
@@ -450,6 +484,9 @@ void main() {
         'channel': 'mobile',
         'pricing_version': 'p1',
         'checkout_version': 'quote-b',
+        'replay': true,
+        'payment_method': 'CASH_ON_DELIVERY',
+        'delivery_method': 'STANDARD',
       });
       expect(find.text('Created order receipt mock-order'), findsOneWidget);
       expect(route.canPop(), false);
@@ -468,7 +505,9 @@ void main() {
       await confirm(tester);
       await tester.ensureVisible(find.byKey(const Key('checkout-error')));
       expect(
-        find.text('Insufficient stock. Please edit your cart.'),
+        find.text(
+          'This quantity is unavailable. Review the quantity in your cart.',
+        ),
         findsOneWidget,
       );
       expect(state.current.items.single.quantity, 2);
@@ -491,23 +530,80 @@ void main() {
       );
     },
   );
-  testWidgets('changed delivery price needs a newly confirmed address-bound quote', (tester) async {
-    final route=router();
-    addTearDown(route.dispose);
-    final api=CheckoutApi()..changeDeliveryOnPlacement=true;
-    await open(tester,route,harness(route,ReviewCart(cart()),api));
-    await confirm(tester);
-    expect(api.posts,hasLength(1));
-    expect(find.byKey(const Key('checkout-error')),findsOneWidget);
-    await tester.scrollUntilVisible(find.byType(CheckoutSummary),250,scrollable:find.byType(Scrollable).first);
-    final revised=tester.widget<CheckoutSummary>(find.byType(CheckoutSummary)).quote!;
-    expect(revised.fee,'10.00');
-    expect(revised.total,'130.00');
-    expect(api.posts,hasLength(1));
-    await confirm(tester);
-    expect((api.posts.last.$2 as Map)['checkout_version'],'quote-a-revised');
-    expect(find.text('Created order receipt mock-order'),findsOneWidget);
-  });
+  testWidgets(
+    'Lost checkout response checks the owned receipt without placing another order',
+    (tester) async {
+      final route = router();
+      addTearDown(route.dispose);
+      final api = CheckoutApi()..lostReceipt = true;
+      await open(tester, route, harness(route, ReviewCart(cart()), api));
+      await confirm(tester);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('checkout-place')))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byKey(const Key('checkout-recover-receipt')));
+      await tester.pumpAndSettle();
+      expect(api.posts, hasLength(1));
+      expect(api.reads, contains('/orders/accepted/'));
+      expect(find.text('Created order receipt mock-order'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Only server-enabled alternatives may be chosen and are submitted with the quote',
+    (tester) async {
+      final route = router();
+      addTearDown(route.dispose);
+      final api = CheckoutApi()..configuredMethods = true;
+      await open(tester, route, harness(route, ReviewCart(cart()), api));
+      final bank = find.byKey(const ValueKey('checkout-method-bank'));
+      await tester.scrollUntilVisible(
+        bank,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(bank);
+      await tester.pumpAndSettle();
+      final express = find.text('Express delivery');
+      await Scrollable.ensureVisible(tester.element(express), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(express);
+      await tester.pumpAndSettle();
+      await confirm(tester);
+      final p = api.posts.single.$2 as Map;
+      expect(p['payment_method'], 'BANK_TRANSFER');
+      expect(p['delivery_method'], 'EXPRESS');
+    },
+  );
+  testWidgets(
+    'changed delivery price needs a newly confirmed address-bound quote',
+    (tester) async {
+      final route = router();
+      addTearDown(route.dispose);
+      final api = CheckoutApi()..changeDeliveryOnPlacement = true;
+      await open(tester, route, harness(route, ReviewCart(cart()), api));
+      await confirm(tester);
+      expect(api.posts, hasLength(1));
+      expect(find.byKey(const Key('checkout-error')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byType(CheckoutSummary),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final revised = tester
+          .widget<CheckoutSummary>(find.byType(CheckoutSummary))
+          .quote!;
+      expect(revised.fee, '10.00');
+      expect(revised.total, '130.00');
+      expect(api.posts, hasLength(1));
+      await confirm(tester);
+      expect((api.posts.last.$2 as Map)['checkout_version'], 'quote-a-revised');
+      expect(find.text('Created order receipt mock-order'), findsOneWidget);
+    },
+  );
   testWidgets('Missing Rx and missing address disable submission', (
     tester,
   ) async {
@@ -535,6 +631,11 @@ void main() {
           .onPressed,
       isNull,
     );
+    await tester.scrollUntilVisible(
+      find.byType(CheckoutPrescription),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.byType(CheckoutPrescription), findsOneWidget);
     expect(api.posts, isEmpty);
   });
@@ -548,6 +649,11 @@ void main() {
         tester,
         route,
         harness(route, ReviewCart(cart(rx: true)), api),
+      );
+      await tester.scrollUntilVisible(
+        find.byType(CheckoutPrescription),
+        200,
+        scrollable: find.byType(Scrollable).last,
       );
       expect(
         tester

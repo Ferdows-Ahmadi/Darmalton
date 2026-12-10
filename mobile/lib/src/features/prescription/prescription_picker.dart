@@ -51,7 +51,7 @@ class SystemPrescriptionPickerGateway implements PrescriptionPickerGateway {
       );
       if (result == null || result.files.single.path == null) return null;
       final selected = result.files.single;
-      return validatePrescriptionDocument(
+      return validatePrescriptionBytes(
         PrescriptionDocument(
           path: selected.path!,
           name: selected.name,
@@ -96,7 +96,7 @@ class SystemPrescriptionPickerGateway implements PrescriptionPickerGateway {
       isImage: true,
     );
     try {
-      return validatePrescriptionDocument(document);
+      return await validatePrescriptionBytes(document);
     } on Object {
       await document.deleteIfTemporary();
       rethrow;
@@ -125,3 +125,37 @@ PrescriptionDocument validatePrescriptionDocument(
 final prescriptionPickerProvider = Provider<PrescriptionPickerGateway>(
   (ref) => SystemPrescriptionPickerGateway(),
 );
+
+// Read only the small signatures before upload. Django independently verifies
+// MIME, dimensions, and actual image decoding on the private upload endpoint.
+Future<PrescriptionDocument> validatePrescriptionBytes(
+  PrescriptionDocument document,
+) async {
+  validatePrescriptionDocument(document);
+  final handle = await File(document.path).open();
+  try {
+    final size = await handle.length();
+    if (size != document.size || size > maxPrescriptionBytes) {
+      throw const FormatException('Invalid file size');
+    }
+    final bytes = await handle.read(8);
+    bool starts(List<int> sig) =>
+        bytes.length >= sig.length &&
+        Iterable<int>.generate(sig.length).every((i) => bytes[i] == sig[i]);
+    final ext = document.name.split('.').last.toLowerCase();
+    final match = switch (ext) {
+      'jpg' || 'jpeg' => starts([255, 216, 255]),
+      'png' => starts([137, 80, 78, 71, 13, 10, 26, 10]),
+      'pdf' => starts([37, 80, 68, 70, 45]),
+      _ => false,
+    };
+    if (!match) {
+      throw const FormatException(
+        'فقط فایل‌های JPG، PNG یا PDF پذیرفته می‌شود.',
+      );
+    }
+    return document;
+  } finally {
+    await handle.close();
+  }
+}

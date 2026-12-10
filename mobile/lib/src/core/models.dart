@@ -11,6 +11,7 @@ class User {
     required this.role,
     this.preferredLanguage = 'fa',
     this.phone,
+    this.emailVerified = false,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -23,6 +24,7 @@ class User {
         const {'en', 'fa', 'ps'}.contains(json['preferred_language'])
         ? json['preferred_language'] as String
         : 'fa',
+    emailVerified: json['email_verified_at'] != null,
     phone: json['phone'] as String?,
   );
 
@@ -33,6 +35,7 @@ class User {
   final String role;
   final String preferredLanguage;
   final String? phone;
+  final bool emailVerified;
 
   String get displayName {
     final name = '$firstName $lastName'.trim();
@@ -864,6 +867,7 @@ class Order {
     required this.orderNumber,
     required this.status,
     required this.paymentMethod,
+    this.transferInstructions = '', this.deliveryMethod = 'STANDARD',
     required this.paymentStatus,
     required this.currencyCode,
     required this.subtotal,
@@ -883,6 +887,8 @@ class Order {
     id: json['id'] as String,
     orderNumber: json['order_number'] as String,
     status: json['status'] as String,
+    transferInstructions: json['transfer_instructions'] as String? ?? '',
+    deliveryMethod: json['delivery_method'] as String? ?? 'STANDARD',
     paymentMethod: json['payment_method'] as String? ?? 'CASH_ON_DELIVERY',
     paymentStatus: json['payment_status'] as String? ?? 'UNPAID',
     currencyCode: json['currency_code'] as String? ?? 'AFN',
@@ -911,7 +917,7 @@ class Order {
   final String id;
   final String orderNumber;
   final String status;
-  final String paymentMethod;
+  final String paymentMethod, transferInstructions, deliveryMethod;
   final String paymentStatus;
   final String currencyCode;
   final String subtotal;
@@ -1063,6 +1069,7 @@ class AppNotification {
     required this.isRead,
     this.prescriptionId,
     this.orderId,
+    this.supportId,
     this.eventStatus = '',
   });
 
@@ -1078,6 +1085,7 @@ class AppNotification {
         messageEn: json['message_en'] as String? ?? '',
         prescriptionId: json['prescription_id'] as String?,
         orderId: json['order_id'] as String?,
+        supportId: json['support_id'] as String?,
         eventStatus: json['event_status'] as String? ?? '',
         createdAt: DateTime.parse(json['created_at'] as String),
         isRead: json['read_at'] != null,
@@ -1092,6 +1100,7 @@ class AppNotification {
   final String messageEn;
   final String? prescriptionId;
   final String? orderId;
+  final String? supportId;
   final String eventStatus;
   final DateTime createdAt;
   final bool isRead;

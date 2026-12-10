@@ -23,7 +23,7 @@ class WorkflowHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => AppBar(
     automaticallyImplyLeading: false,
-    centerTitle: false,
+    centerTitle: true,
     titleSpacing: 0,
     toolbarHeight: 54,
     backgroundColor: V2.surface,
@@ -31,7 +31,7 @@ class WorkflowHeader extends StatelessWidget implements PreferredSizeWidget {
     leading: IconButton(
       key: backKey,
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-      icon: const Icon(Icons.arrow_back_rounded, size: 22),
+      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
       onPressed: !backEnabled
           ? null
           : onBack ??
@@ -50,7 +50,7 @@ class WorkflowHeader extends StatelessWidget implements PreferredSizeWidget {
       title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: V2.text(20, color: V2.ink, weight: FontWeight.w700, height: 1.15),
+      style: V2.text(16, color: V2.ink, weight: FontWeight.w700, height: 1.15),
     ),
     actions: actions,
   );

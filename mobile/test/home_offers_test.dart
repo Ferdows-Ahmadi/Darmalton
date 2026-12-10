@@ -261,7 +261,7 @@ void main() {
         );
         expect(find.text(language == 'en' ? '20%' : '۲۰٪'), findsOneWidget);
         final oldPrice = tester.widget<Text>(
-          find.text(language == 'en' ? '100' : '۱۰۰'),
+          find.byKey(const ValueKey('card-previous-price-unit-test-exact-sku')),
         );
         expect(oldPrice.style!.decoration, TextDecoration.lineThrough);
         expect(find.byIcon(Icons.receipt_long_outlined), findsNothing);
@@ -269,7 +269,7 @@ void main() {
           find.byKey(const ValueKey('home-rx-badge-unit-test-exact-sku')),
           findsOneWidget,
         );
-        expect(find.text('Rx'), findsNothing);
+        expect(find.text(language == 'en' ? 'Rx' : 'نسخه‌ای'), findsOneWidget);
         final action = find.byKey(
           const ValueKey('home-add-unit-test-exact-sku'),
         );

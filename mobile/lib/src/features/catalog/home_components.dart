@@ -365,7 +365,7 @@ class HomePrescriptionBanner extends StatelessWidget {
                             : Alignment.centerLeft,
                       ).createShader(rect),
                       child: Image.asset(
-                        'assets/home/prescription-support.webp',
+                        'assets/stitch/prescription.webp',
                         fit: BoxFit.cover,
                         alignment: const Alignment(.25, 0),
                         excludeFromSemantics: true,

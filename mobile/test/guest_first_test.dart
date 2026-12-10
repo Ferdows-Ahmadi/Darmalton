@@ -1,3 +1,4 @@
+import 'package:darmalton_pharmacy/src/features/auth/onboarding_screen.dart';
 import 'package:darmalton_pharmacy/src/core/auth_gate.dart';
 import 'package:darmalton_pharmacy/src/core/guest_session.dart';
 import 'package:darmalton_pharmacy/src/core/models.dart';
@@ -81,6 +82,7 @@ Widget splashHarness(User? user, {MemoryGuestSessionStore? guestStore}) {
     initialLocation: '/splash',
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(
         path: '/catalogue',
@@ -218,6 +220,9 @@ void main() {
     (tester) async {
       final store = MemoryGuestSessionStore();
       await tester.pumpWidget(splashHarness(null, guestStore: store));
+      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      await tester.tap(find.text('Skip'));
       await tester.pumpAndSettle();
       expect(find.byType(WelcomeScreen), findsOneWidget);
       expect(find.byType(LoginScreen), findsNothing);
@@ -392,9 +397,11 @@ void main() {
     await tester.pumpAndSettle();
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Customer');
-    await tester.enterText(fields.at(1), 'Test');
-    await tester.enterText(fields.at(2), 'customer@example.test');
-    await tester.enterText(fields.at(4), 'ValidPass123!');
+    await tester.enterText(fields.at(1), 'customer@example.test');
+    await tester.enterText(fields.at(2), 'ValidPass123!');
+    await tester.ensureVisible(find.byKey(const Key('auth-terms')));
+    await tester.tap(find.byKey(const Key('auth-terms')));
+    await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('auth-submit')));
     await tester.tap(find.byKey(const Key('auth-submit')));
     await tester.pumpAndSettle();

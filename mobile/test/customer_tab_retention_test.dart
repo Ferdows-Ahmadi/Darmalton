@@ -57,7 +57,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('آهن'), findsOneWidget);
       expect(find.byKey(const Key('nav-orders')), findsOneWidget);
-      expect(find.byKey(const Key('nav-favorites')), findsNothing);
+      expect(find.byKey(const Key('nav-favorites')), findsOneWidget);
     },
   );
 }

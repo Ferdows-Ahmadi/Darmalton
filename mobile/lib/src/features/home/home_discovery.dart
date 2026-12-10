@@ -242,7 +242,7 @@ class V2EditorialPair extends StatelessWidget {
         final cards = [
           V2Campaign(
             data: V2CampaignData(
-              artwork: 'assets/home/v2/campaign-wellness-demo.jpg',
+              artwork: 'assets/stitch/home-care.webp',
               ratio: 1.25,
               title: DariStrings.t('مراقبت روزانه', 'Everyday care'),
               cta: DariStrings.t('مشاهده', 'Explore'),
@@ -251,7 +251,7 @@ class V2EditorialPair extends StatelessWidget {
           ),
           V2Campaign(
             data: V2CampaignData(
-              artwork: 'assets/home/v2/campaign-everyday-demo.jpg',
+              artwork: 'assets/stitch/home-family.webp',
               ratio: 1.25,
               title: DariStrings.t('مکمل‌های غذایی', 'Daily supplements'),
               cta: DariStrings.t('مشاهده', 'Explore'),

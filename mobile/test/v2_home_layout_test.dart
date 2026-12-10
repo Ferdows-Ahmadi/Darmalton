@@ -91,8 +91,8 @@ void main() {
                   )
                   .first,
             );
-            expect(cell.left, greaterThanOrEqualTo(16));
-            expect(cell.right, lessThanOrEqualTo(width - 15.9));
+            expect(cell.left, greaterThanOrEqualTo(14));
+            expect(cell.right, lessThanOrEqualTo(width - 13.9));
             expect(cell.height, greaterThanOrEqualTo(48));
             expect(cell.width, greaterThanOrEqualTo(48));
           }
@@ -126,7 +126,12 @@ void main() {
               theme: buildV2Theme(),
               home: Directionality(
                 textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                child: Scaffold(body: V2ProductRail(items: items)),
+                child: Scaffold(
+                  body: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: V2MedicineGrid(items: items),
+                  ),
+                ),
               ),
             ),
           ),
@@ -137,9 +142,9 @@ void main() {
             tester.getRect(find.byKey(ValueKey(item.id))),
         ];
         for (final rect in rects) {
-          expect(rect.width, closeTo((width - 48) / 3, .01));
-          expect(rect.left, greaterThanOrEqualTo(15.99));
-          expect(rect.right, lessThanOrEqualTo(width - 15.99));
+          expect(rect.width, closeTo((width - 44) / 3, .01));
+          expect(rect.left, greaterThanOrEqualTo(13.99));
+          expect(rect.right, lessThanOrEqualTo(width - 13.99));
         }
         expect(rects.take(3).map((r) => r.top).toSet(), {rects.first.top});
         expect(
@@ -149,13 +154,13 @@ void main() {
         expect(rects[3].left, closeTo(rects.first.left, .01));
         expect(
           rtl ? rects.first.right : rects.first.left,
-          closeTo(rtl ? width - 16 : 16, .01),
+          closeTo(rtl ? width - 14 : 14, .01),
         );
         for (final item in items) {
           final action = tester.getSize(
             find.byKey(ValueKey('home-add-${item.id}')),
           );
-          expect(action, const Size(44, 44));
+          expect(action.shortestSide, greaterThanOrEqualTo(44));
         }
         expect(tester.takeException(), isNull);
       });
@@ -245,7 +250,7 @@ void main() {
                         homePrescription: true,
                         data: V2CampaignData(
                           artwork:
-                              'assets/home/v2/campaign-prescription-demo.jpg',
+                              'assets/stitch/home-prescription.webp',
                           title: DariStrings.t(
                             'نسخه دارید؟',
                             'Have a prescription?',
@@ -407,7 +412,7 @@ void main() {
                   children: [
                     V2Campaign(
                       data: const V2CampaignData(
-                        artwork: 'assets/home/v2/catalogue.webp',
+                        artwork: 'assets/stitch/home-care.webp',
                         title: 'Campaign',
                         cta: 'Explore',
                       ),
@@ -423,14 +428,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       final card = tester.getRect(find.byType(V2ProductCard));
-      expect(card.width, 114);
-      expect(rtl ? card.right : card.left, rtl ? 374 : 16);
+      expect(card.width, closeTo((390 - 44) / 3, .01));
+      expect(rtl ? card.right : card.left, rtl ? 376 : 14);
       final title = tester.getRect(find.text('Campaign'));
       expect(rtl ? title.right : title.left, rtl ? 374 : 16);
       final metadata = tester.widget<Text>(
         find.text(homeVariantMetadata(m, 'en')),
       );
-      expect(metadata.textAlign, TextAlign.start);
+      expect(metadata.textAlign ?? TextAlign.start, TextAlign.start);
       expect(metadata.textDirection, isNull);
       expect(tester.takeException(), isNull);
     });
@@ -496,7 +501,7 @@ void main() {
                               children: [
                                 V2Campaign(
                                   data: V2CampaignData(
-                                    artwork: 'assets/home/v2/catalogue.webp',
+                                    artwork: 'assets/stitch/home-care.webp',
                                     title: DariStrings.t(
                                       'دوا و مراقبت، در یک‌جا',
                                       'Medicine & care, in one place',

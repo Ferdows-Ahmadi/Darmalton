@@ -61,7 +61,7 @@ GoRouter routes({bool direct = true}) => GoRouter(
       builder: (_, _) => const Scaffold(body: Text('Notifications context')),
     ),
     GoRoute(
-      path: '/settings/contact',
+      path: '/settings/help',
       builder: (_, _) => const Scaffold(body: Text('Contact information')),
     ),
   ],
@@ -327,7 +327,7 @@ void main() {
           final icon = tester.widget<Icon>(
             find.descendant(of: back, matching: find.byType(Icon)).first,
           );
-          expect(icon.icon, Icons.arrow_back_rounded);
+          expect(icon.icon, Icons.arrow_back_ios_new_rounded);
           expect(icon.icon!.matchTextDirection, isTrue);
           expect(
             find.byKey(const ValueKey('tracking-status-PREPARING')),

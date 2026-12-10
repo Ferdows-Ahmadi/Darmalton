@@ -159,6 +159,9 @@ void main() {
         'pricing_version': 'fresh',
         'channel': 'mobile',
         'checkout_version': 'quote-a',
+        'replay': true,
+        'payment_method': 'CASH_ON_DELIVERY',
+        'delivery_method': 'STANDARD',
       });
       expect(find.text('Created order receipt mock-order'), findsOneWidget);
     },

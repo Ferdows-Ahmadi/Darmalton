@@ -42,6 +42,8 @@ class Auth extends AuthController {
 }
 
 class Api extends ApiClient {
+  @override
+  Future<void> revokeRefreshToken() async {}
   final gets = <String>[];
   final patches = <Map<String, dynamic>>[];
   int count = 27, cleared = 0;
@@ -286,7 +288,7 @@ void main() {
               )
               .first,
         );
-        expect(icon.icon, Icons.arrow_back_rounded);
+        expect(icon.icon, Icons.arrow_back_ios_new_rounded);
         expect(icon.icon!.matchTextDirection, isTrue);
         final chevron = t.widget<Icon>(
           find

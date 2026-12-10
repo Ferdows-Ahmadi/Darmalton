@@ -2,14 +2,12 @@ import 'package:darmalton_pharmacy/src/core/app_settings.dart';
 import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:darmalton_pharmacy/src/core/providers.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
-import 'package:darmalton_pharmacy/src/features/home/home_composition.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_feed.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_offers.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_screen.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_sections.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,8 +63,7 @@ void main() {
   for (final language in ['en', 'fa']) {
     for (final reducedMotion in [false, true]) {
       testWidgets(
-        'Home search hands off only after painted departure and hides on first '
-        're-entry frame: $language/reducedMotion=$reducedMotion',
+        'One accessible search stays in the toolbar during scrolling: $language/reducedMotion=$reducedMotion',
         (tester) async {
           DariStrings.configure(language);
           addTearDown(() => DariStrings.configure('fa'));
@@ -163,137 +160,21 @@ void main() {
             final scrollView = find.byKey(
               const PageStorageKey('v2-home-scroll'),
             );
-            final controller = tester
-                .widget<CustomScrollView>(scrollView)
-                .controller!;
-            final paintedKey = tester
-                .widget<HomeDiscoverySearch>(find.byType(HomeDiscoverySearch))
-                .controlKey!;
-            final paintedControl = find.byKey(paintedKey);
-            final mainTarget = find.byKey(const Key('home-search'));
-            final headerTarget = find.byKey(const Key('collapsed-home-search'));
-            final viewportTop = tester.getRect(scrollView).top;
-            final initialPaintedRect = tester.getRect(paintedControl);
-            final departureOffset = initialPaintedRect.bottom - viewportTop;
-            expect(initialPaintedRect.height, 50);
-            expect(tester.getRect(mainTarget).height, 54);
+            final search = find.byKey(const Key('home-search'));
+            expect(search.hitTestable(), findsOneWidget);
+            final top = tester.getTopLeft(search);
+            await tester.drag(scrollView, const Offset(0, -470));
+            await tester.pump(const Duration(milliseconds: 250));
+            expect(tester.getTopLeft(search), top);
+            expect(search.hitTestable(), findsOneWidget);
             expect(
-              departureOffset,
-              lessThan(controller.position.maxScrollExtent),
+              find.byKey(const Key('collapsed-home-search')),
+              findsNothing,
             );
-
-            final headerLabel = DariStrings.t('جستجو', 'Search');
-            final mainLabel = DariStrings.t(
-              'جستجوی دوا و محصولات صحی',
-              'Search medicines and health products',
-            );
-            final headerSemantics = find.semantics.byPredicate(
-              (node) => node.getSemanticsData().tooltip == headerLabel,
-            );
-            Opacity headerOpacity() => tester.widget<Opacity>(
-              find
-                  .ancestor(of: headerTarget, matching: find.byType(Opacity))
-                  .first,
-            );
-            IgnorePointer pointerGuard(Finder target) =>
-                tester.widget<IgnorePointer>(
-                  find
-                      .ancestor(
-                        of: target,
-                        matching: find.byType(IgnorePointer),
-                      )
-                      .first,
-                );
-            ExcludeSemantics semanticsGuard(Finder target) =>
-                tester.widget<ExcludeSemantics>(
-                  find
-                      .ancestor(
-                        of: target,
-                        matching: find.byType(ExcludeSemantics),
-                      )
-                      .first,
-                );
-
-            void expectMainOnly() {
-              expect(headerOpacity().opacity, 0);
-              expect(pointerGuard(headerTarget).ignoring, isTrue);
-              expect(semanticsGuard(headerTarget).excluding, isTrue);
-              expect(headerSemantics, findsNothing);
-              expect(pointerGuard(mainTarget).ignoring, isFalse);
-              expect(semanticsGuard(mainTarget).excluding, isFalse);
-              expect(find.bySemanticsLabel(mainLabel), findsOneWidget);
-            }
-
-            expectMainOnly();
-            // Leave just 0.1 dp of the decorated lower outline visible. The
-            // larger 54 dp hit padding is deliberately not the handoff boundary.
-            controller.jumpTo(departureOffset - .1);
-            await tester.pump();
-            expect(
-              tester.getRect(paintedControl).bottom,
-              closeTo(viewportTop + .1, .001),
-            );
-            expectMainOnly();
-            await tester.tap(headerTarget, warnIfMissed: false);
-            await tester.pump();
-            expect(find.text('Search route'), findsNothing);
-
-            // The surviving bottom touch padding remains a real search action.
-            await tester.tapAt(Offset(195, viewportTop + 2));
+            await tester.tap(search);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 400));
             expect(find.text('Search route'), findsOneWidget);
-            router.pop();
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 400));
-            expectMainOnly();
-
-            controller.jumpTo(departureOffset);
-            await tester.pump();
-            expect(
-              tester.getRect(paintedControl).bottom,
-              closeTo(viewportTop, .001),
-            );
-            expect(pointerGuard(headerTarget).ignoring, isFalse);
-            expect(semanticsGuard(headerTarget).excluding, isFalse);
-            expect(headerOpacity().opacity, reducedMotion ? 1 : 0);
-            await tester.pump(const Duration(milliseconds: 80));
-            expect(
-              tester.getRect(paintedControl).bottom,
-              lessThanOrEqualTo(viewportTop),
-            );
-            if (reducedMotion) {
-              expect(headerOpacity().opacity, 1);
-            } else {
-              expect(headerOpacity().opacity, greaterThan(0));
-              expect(headerOpacity().opacity, lessThan(1));
-            }
-            await tester.pump(const Duration(milliseconds: 80));
-            expect(headerOpacity().opacity, 1);
-            expect(pointerGuard(headerTarget).ignoring, isFalse);
-            expect(semanticsGuard(headerTarget).excluding, isFalse);
-            expect(headerSemantics, findsOne);
-            expect(
-              headerSemantics.evaluate().single.getSemanticsData().hasAction(
-                SemanticsAction.tap,
-              ),
-              isTrue,
-            );
-            expect(pointerGuard(mainTarget).ignoring, isTrue);
-            expect(semanticsGuard(mainTarget).excluding, isTrue);
-            expect(find.bySemanticsLabel(mainLabel), findsNothing);
-
-            // A settled reverse fade could hide a duplicate-icon frame. Assert
-            // the very first rendered re-entry frame before any settling pumps.
-            controller.jumpTo(departureOffset - .1);
-            await tester.pump();
-            expect(
-              tester.getRect(paintedControl).bottom,
-              closeTo(viewportTop + .1, .001),
-            );
-            expectMainOnly();
-            await tester.pump(const Duration(milliseconds: 80));
-            expectMainOnly();
             expect(tester.takeException(), isNull);
             await tester.pumpWidget(const SizedBox.shrink());
           } finally {

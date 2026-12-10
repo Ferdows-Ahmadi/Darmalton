@@ -13,7 +13,7 @@ void main() {
       3,
       (i) => (
         V2CampaignData(
-          artwork: 'assets/home/v2/catalogue.webp',
+          artwork: 'assets/stitch/home-care.webp',
           title: 'Campaign ${i + 1}',
           cta: 'Explore',
         ),
@@ -44,7 +44,7 @@ void main() {
       3,
       (i) => (
         V2CampaignData(
-          artwork: 'assets/home/v2/catalogue.webp',
+          artwork: 'assets/stitch/home-care.webp',
           title: 'Campaign ${i + 1}',
           cta: 'Explore',
         ),
@@ -80,7 +80,7 @@ void main() {
       3,
       (i) => (
         V2CampaignData(
-          artwork: 'assets/home/v2/catalogue.webp',
+          artwork: 'assets/stitch/home-care.webp',
           title: 'Campaign ${i + 1}',
           cta: 'Explore',
         ),
@@ -112,7 +112,7 @@ void main() {
       3,
       (i) => (
         V2CampaignData(
-          artwork: 'assets/home/v2/catalogue.webp',
+          artwork: 'assets/stitch/home-care.webp',
           title: 'Campaign ${i + 1}',
           cta: 'Explore',
         ),

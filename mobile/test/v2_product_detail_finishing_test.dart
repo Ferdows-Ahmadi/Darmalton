@@ -8,7 +8,7 @@ import 'v2_product_detail_test.dart' as fixture;
 
 void main() {
   testWidgets(
-    'detail bleeds under status but clips above dynamic bottom inset',
+    'detail keeps the header and action dock inside changing system insets',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -24,26 +24,32 @@ void main() {
       );
       await tester.pumpAndSettle();
       final scroll = find.byKey(const PageStorageKey('detail-a'));
-      Rect scrollClip() => tester
-          .widget<ClipRect>(find.byKey(const Key('detail-scroll-clip')))
-          .clipper!
-          .getClip(tester.getSize(scroll));
-      expect(scrollClip().top, 0);
-      expect(tester.getRect(scroll).top, 0);
+      final header = find.byType(V2DetailBackButton);
+      expect(tester.getRect(header).top, greaterThanOrEqualTo(42));
+      expect(
+        tester.getRect(scroll).top,
+        greaterThanOrEqualTo(tester.getRect(header).bottom),
+      );
+      expect(tester.widget<ListView>(scroll).clipBehavior, Clip.hardEdge);
       final dock = find.byKey(const Key('detail-action-dock'));
       expect(tester.getRect(scroll).bottom, tester.getRect(dock).top);
       expect(tester.getRect(dock).bottom, 844 - 34);
-      expect(tester.getRect(find.byType(V2ProductGallery)).top, 0);
+      expect(
+        tester.getRect(find.byType(V2ProductGallery)).top,
+        tester.getRect(scroll).top,
+      );
       tester.view.padding = const FakeViewPadding(top: 42, bottom: 58);
       await tester.pumpAndSettle();
       expect(tester.getRect(scroll).bottom, tester.getRect(dock).top);
       expect(tester.getRect(dock).bottom, 844 - 58);
       await tester.drag(scroll, const Offset(0, -1000));
       await tester.pumpAndSettle();
-      expect(scrollClip().top, 42);
+      expect(tester.getRect(header).top, greaterThanOrEqualTo(42));
+      expect(tester.getRect(scroll).bottom, tester.getRect(dock).top);
+      expect(tester.getRect(dock).bottom, 786);
       expect(
-        tester.getRect(find.textContaining('SKU-a')).bottom,
-        lessThan(786),
+        find.byKey(const Key('detail-purchase')).hitTestable(),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     },

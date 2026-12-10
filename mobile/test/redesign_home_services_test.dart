@@ -127,17 +127,13 @@ void main() {
             final context = capture.currentContext!;
             await Future.wait([
               for (final art in [
-                'fidelity-capsule',
-                'rx',
-                'track',
+                'cat-medicines',
+                'cat-vitamins',
+                'prescription',
+                'home-family',
                 'support',
-                'category-medicine',
-                'category-vitamins',
-                'category-pain',
-                'category-heart',
-                'fidelity-winter',
               ])
-                precacheImage(AssetImage('assets/redesign/$art.webp'), context),
+                precacheImage(AssetImage('assets/stitch/$art.webp'), context),
             ]);
           });
           await tester.pumpAndSettle();

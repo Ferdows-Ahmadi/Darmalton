@@ -7,8 +7,9 @@ import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/widgets.dart' show MainScaffold, CustomerDestination;
 import '../../presentation/v2/money.dart';
+import '../../presentation/v2/motion.dart' show V2Shimmer;
 import '../../presentation/v2/offline_state.dart';
-import '../../presentation/v2/motion.dart';
+
 import '../../presentation/v2/product_detail_components.dart';
 import '../../presentation/v2/product_system.dart';
 import '../../presentation/v2/product_card.dart';
@@ -56,7 +57,7 @@ class MedicineDetailScreen extends ConsumerWidget {
       onOfflineRetry: retry,
       showBottomNavigation: false,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: V2.surface,
         body: Stack(
           children: [
             Positioned.fill(
@@ -252,69 +253,25 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             .take(8)
             .toList() ??
         <Medicine>[];
-    final buy = FilledButton.icon(
-      key: const Key('detail-purchase'),
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(double.infinity, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        shape: const StadiumBorder(),
-        textStyle: V2.text(14, weight: FontWeight.w700),
-      ),
-      onPressed: canPurchase && approvals?.isLoading != true
-          ? () => purchase(approval)
-          : null,
-      icon: AnimatedSwitcher(
-        duration: V2Motion.of(context, V2Motion.quick),
-        child: busy
-            ? const SizedBox.square(
-                key: ValueKey('pending'),
-                dimension: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Icon(
-                m.prescriptionRequired && approval == null
-                    ? Icons.upload_file_outlined
-                    : added
-                    ? Icons.check
-                    : Icons.add_shopping_cart_outlined,
-                key: ValueKey(added),
-                size: 20,
-              ),
-      ),
-      label: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            approval != null
-                ? DariStrings.t(
-                    'بررسی بستهٔ تأییدشده در سبد',
-                    'Review approved pack in cart',
-                  )
-                : m.prescriptionRequired
-                ? DariStrings.t(
-                    'ارسال نسخه برای بررسی',
-                    'Upload prescription for review',
-                  )
-                : added
-                ? DariStrings.t(
-                    'دوباره به سبد اضافه شود',
-                    'Add another to cart',
-                  )
-                : DariStrings.addToCart,
-            textAlign: TextAlign.center,
-          ),
-          if (!m.prescriptionRequired && canPurchase && m.currentPrice != null)
-            Text(
-              "${formatV2Afn(m.currentPrice!, DariStrings.isEnglish ? 'en' : 'fa')} · ${DariStrings.t('هر بسته', 'per pack')}",
-              style: V2.text(11, color: Colors.white, weight: FontWeight.w600),
-              textAlign: TextAlign.center,
-            ),
-        ],
-      ),
-    );
+    final t = DariStrings.t;
+    final lang = Localizations.localeOf(context).languageCode;
+    final price = live && m.currentPrice != null
+        ? formatV2Afn(m.currentPrice!, lang)
+        : t('قیمت زنده در دسترس نیست', 'Live price unavailable');
+    final verifiedOffer =
+        live &&
+        m.pricing?.isCurrentOffer == true &&
+        m.pricing?.skuId == m.id &&
+        m.pricing?.sellingPrice == m.currentPrice;
+    final buttonText = approval != null
+        ? t('بررسی بستهٔ تأییدشده در سبد', 'Review approved pack in cart')
+        : m.prescriptionRequired
+        ? t('ارسال نسخه برای بررسی', 'Upload prescription for review')
+        : added
+        ? t('دوباره به سبد اضافه شود', 'Add another to cart')
+        : DariStrings.addToCart;
+    void back() => context.canPop() ? context.pop() : context.go('/catalogue');
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
     final counter = V2QuantitySelector(
       quantity: quantity,
       maximum: m.availableQuantity,
@@ -326,359 +283,237 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
           : null,
     );
     return SafeArea(
-      top: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Stack(
+          SizedBox(
+            height: 52,
+            child: Row(
               children: [
-                Positioned.fill(
-                  child: ClipRect(
-                    key: const Key('detail-scroll-clip'),
-                    clipper: _DetailScrollClip(
-                      scrollController,
-                      MediaQuery.paddingOf(context).top,
-                    ),
-                    child: RefreshIndicator(
-                      onRefresh: () async {
-                        widget.retry();
-                        await ref.read(
-                          productDetailProvider(widget.initialId).future,
-                        );
-                      },
-                      child: ListView(
-                        key: PageStorageKey('detail-${widget.initialId}'),
-                        controller: scrollController,
-                        padding: EdgeInsets.zero,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          V2ProductGallery(
-                            key: ValueKey('gallery-${widget.initialId}'),
-                            medicine: m,
-                            family: family,
-                            onBack: () => context.canPop()
-                                ? context.pop()
-                                : context.go('/catalogue'),
-                          ),
-                          Transform.translate(
-                            offset: const Offset(0, -3),
-                            child: Container(
-                              key: const Key('detail-purchase-panel'),
-                              padding: const EdgeInsetsDirectional.fromSTEB(
-                                17,
-                                13,
-                                17,
-                                7,
-                              ),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    m.displayName,
-                                    key: const Key('detail-name'),
-                                    style: V2.text(
-                                      24,
-                                      weight: FontWeight.w800,
-                                      color: V2.ink,
-                                      height: 1.18,
-                                    ),
-                                  ),
-                                  if (m.displayGenericName.isNotEmpty &&
-                                      m.displayGenericName != m.displayName)
-                                    Text(
-                                      m.displayGenericName,
-                                      style: V2.text(13, color: V2.body),
-                                    ),
-
-                                  const SizedBox(height: 12),
-                                  if (m.needsDispensingReview)
-                                    Text(
-                                      DariStrings.t(
-                                        'وضعیت عرضه در دست بررسی فارمسست است.',
-                                        'Dispensing status under pharmacist review.',
-                                      ),
-                                      style: V2.text(12),
-                                    ),
-                                  V2VariantSelector(
-                                    family: family,
-                                    selected: m,
-                                    enabled: !busy,
-                                    onSelected: choose,
-                                  ),
-                                  const SizedBox(height: 9),
-                                  PackSpecifications(medicine: m),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            if (live &&
-                                                m.pricing?.isCurrentOffer ==
-                                                    true) ...[
-                                              Wrap(
-                                                spacing: 6,
-                                                crossAxisAlignment:
-                                                    WrapCrossAlignment.center,
-                                                children: [
-                                                  Text(
-                                                    formatV2Afn(
-                                                      m.pricing!.regularPrice!,
-                                                      DariStrings.isEnglish
-                                                          ? 'en'
-                                                          : 'fa',
-                                                    ),
-                                                    style: V2
-                                                        .text(
-                                                          12,
-                                                          color: V2.muted,
-                                                        )
-                                                        .copyWith(
-                                                          decoration:
-                                                              TextDecoration
-                                                                  .lineThrough,
-                                                        ),
-                                                  ),
-                                                  Text(
-                                                    formatV2Percent(
-                                                      m
-                                                          .pricing!
-                                                          .discountPercent,
-                                                      Localizations.localeOf(
-                                                        context,
-                                                      ).languageCode,
-                                                    ),
-                                                    style: V2.text(
-                                                      12,
-                                                      color: const Color(
-                                                        0xFFBE3543,
-                                                      ),
-                                                      weight: FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 3),
-                                            ],
-                                            Text(
-                                              live && m.currentPrice != null
-                                                  ? formatV2Afn(
-                                                      m.currentPrice!,
-                                                      DariStrings.isEnglish
-                                                          ? 'en'
-                                                          : 'fa',
-                                                    )
-                                                  : DariStrings.t(
-                                                      'قیمت زنده در دسترس نیست',
-                                                      'Live price unavailable',
-                                                    ),
-                                              key: const Key('detail-price'),
-                                              style: V2.text(
-                                                21,
-                                                height: 1.25,
-                                                weight: FontWeight.w700,
-                                                color: V2.ink,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 7,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: stocked
-                                              ? const Color(0xFFE5F5EB)
-                                              : V2.surface,
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.circle,
-                                              size: 7,
-                                              color: stocked
-                                                  ? V2.success
-                                                  : V2.muted,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              stocked
-                                                  ? DariStrings.t(
-                                                      'موجود',
-                                                      'In stock',
-                                                    )
-                                                  : DariStrings.t(
-                                                      'ناموجود',
-                                                      'Out of stock',
-                                                    ),
-                                              key: const Key('detail-stock'),
-                                              style: V2.text(
-                                                12,
-                                                color: stocked
-                                                    ? V2.success
-                                                    : V2.muted,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (m.prescriptionRequired) ...[
-                                    const SizedBox(height: 10),
-                                    if (authorization == null)
-                                      const Align(
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        child: V2PrescriptionBadge(),
-                                      )
-                                    else
-                                      Text(
-                                        DariStrings.t(
-                                          'نسخه تأیید شده · سقف ${v2Count(authorization.maxQuantity)} بسته',
-                                          'Prescription approved · Up to ${authorization.maxQuantity} packs',
-                                        ),
-                                        style: V2.text(
-                                          13,
-                                          color: V2.ink,
-                                          weight: FontWeight.w600,
-                                        ),
-                                      ),
-                                  ],
-                                  const SizedBox(height: 12),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Transform.translate(
-                            offset: Offset.zero,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    child: V2ProductInformation(medicine: m),
-                                  ),
-                                  if (items.isNotEmpty) ...[
-                                    const SizedBox(height: 24),
-                                    Text(
-                                      DariStrings.t(
-                                        'محصولات بیشتر در این دسته',
-                                        'More in this category',
-                                      ),
-                                      style: V2.text(
-                                        18,
-                                        weight: FontWeight.w700,
-                                        color: V2.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    V2MedicineGrid(items: items, live: live),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                V2DetailBackButton(onPressed: back),
+                Expanded(
+                  child: Text(
+                    t('جزئیات محصول', 'Product details'),
+                    textAlign: TextAlign.center,
+                    style: V2.text(16, weight: FontWeight.w700, color: V2.ink),
                   ),
                 ),
-                AnimatedBuilder(
-                  animation: scrollController,
-                  builder: (context, _) {
-                    if (!scrollController.hasClients ||
-                        scrollController.offset < 82) {
-                      return const SizedBox.shrink();
-                    }
-                    return PositionedDirectional(
-                      start: 12,
-                      end: 12,
-                      top: MediaQuery.paddingOf(context).top + 8,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          V2DetailBackButton(
-                            onPressed: () => context.canPop()
-                                ? context.pop()
-                                : context.go('/catalogue'),
-                          ),
-                          V2DetailFavoriteButton(medicine: m),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                V2DetailFavoriteButton(medicine: m),
               ],
             ),
           ),
-          DecoratedBox(
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                widget.retry();
+                await ref.read(productDetailProvider(widget.initialId).future);
+              },
+              child: ListView(
+                key: PageStorageKey('detail-${widget.initialId}'),
+                controller: scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 20),
+                children: [
+                  V2ProductGallery(
+                    key: ValueKey('gallery-${widget.initialId}'),
+                    medicine: m,
+                    family: family,
+                    onBack: back,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 9),
+                    child: Column(
+                      key: const Key('detail-purchase-panel'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (m.prescriptionRequired)
+                              const V2PrescriptionBadge(),
+                            Text(
+                              stocked
+                                  ? t('موجود در انبار', 'In stock')
+                                  : t('ناموجود', 'Out of stock'),
+                              key: const Key('detail-stock'),
+                              style: V2.text(
+                                11,
+                                color: stocked ? V2.success : V2.muted,
+                                weight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          m.displayName,
+                          key: const Key('detail-name'),
+                          style: V2.text(
+                            21,
+                            weight: FontWeight.w700,
+                            color: V2.ink,
+                            height: 1.35,
+                          ),
+                        ),
+                        if (m.displayGenericName.isNotEmpty &&
+                            m.displayGenericName != m.displayName)
+                          Text(
+                            m.displayGenericName,
+                            style: V2.text(12, color: V2.muted),
+                          ),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              price,
+                              key: const Key('detail-price'),
+                              style: V2.text(
+                                20,
+                                color: V2.action,
+                                weight: FontWeight.bold,
+                              ),
+                            ),
+                            if (verifiedOffer)
+                              Text(
+                                formatV2Afn(m.pricing!.regularPrice!, lang),
+                                style: V2
+                                    .text(12, color: V2.muted)
+                                    .copyWith(
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                              ),
+                            if (verifiedOffer)
+                              Text(
+                                formatV2Percent(
+                                  m.pricing!.discountPercent,
+                                  lang,
+                                ),
+                                style: V2.text(12, color: V2.action),
+                              ),
+                            if (!m.prescriptionRequired && !largeText) counter,
+                          ],
+                        ),
+                        if (m.displayManufacturer.isNotEmpty)
+                          Text(
+                            m.displayManufacturer,
+                            style: V2.text(12, color: V2.muted),
+                          ),
+                        if (m.needsDispensingReview)
+                          Text(
+                            t(
+                              'وضعیت عرضه در دست بررسی فارمسست است.',
+                              'Dispensing status under pharmacist review.',
+                            ),
+                            style: V2.text(12),
+                          ),
+                        if (authorization != null)
+                          Text(
+                            t(
+                              'نسخه تأیید شده · سقف ${v2Count(authorization.maxQuantity)} بسته',
+                              'Prescription approved · Up to ${authorization.maxQuantity} packs',
+                            ),
+                            style: V2.text(12, color: V2.success),
+                          ),
+                        const SizedBox(height: 12),
+                        Text(
+                          t('انتخاب غلظت و بسته‌بندی', 'Strength and pack'),
+                          style: V2.text(14, weight: FontWeight.bold),
+                        ),
+                        V2VariantSelector(
+                          family: family,
+                          selected: m,
+                          enabled: !busy,
+                          onSelected: choose,
+                        ),
+                        const SizedBox(height: 10),
+                        PackSpecifications(medicine: m),
+                        const SizedBox(height: 12),
+                        V2ProductInformation(medicine: m),
+                        const SizedBox(height: 12),
+                        ListTile(
+                          tileColor: V2.tint,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: V2.cardRadius,
+                          ),
+                          title: Text(
+                            t('نسخه داکتر دارید؟', 'Have a prescription?'),
+                            style: V2.text(13, weight: FontWeight.bold),
+                          ),
+                          trailing: const Icon(Icons.upload_file_outlined),
+                          onTap: () => context.push(
+                            '/prescription?medicineId=${Uri.encodeComponent(m.id)}',
+                          ),
+                        ),
+                        if (items.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            t(
+                              'محصولات بیشتر در این دسته',
+                              'More in this category',
+                            ),
+                            style: V2.text(15, weight: FontWeight.bold),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (items.isNotEmpty) V2ProductRail(items: items, live: live),
+                ],
+              ),
+            ),
+          ),
+          Container(
             key: const Key('detail-action-dock'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(top: BorderSide(color: V2.line)),
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  if (m.prescriptionRequired) return buy;
-                  if (box.maxWidth < 255 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 21) {
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [counter, const SizedBox(height: 4), buy],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      counter,
-                      const SizedBox(width: 8),
-                      Expanded(child: buy),
-                    ],
-                  );
-                },
-              ),
+            child: Row(
+              children: [
+                if (!m.prescriptionRequired && largeText) counter,
+                if (m.currentPrice != null &&
+                    (!largeText || m.prescriptionRequired))
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      price,
+                      style: V2.text(
+                        14,
+                        color: V2.ink,
+                        weight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 4,
+                  child: FilledButton(
+                    key: const Key('detail-purchase'),
+                    onPressed: canPurchase && approvals?.isLoading != true
+                        ? () => purchase(approval)
+                        : null,
+                    child: busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(buttonText, textAlign: TextAlign.center),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
-}
-
-class _DetailScrollClip extends CustomClipper<Rect> {
-  _DetailScrollClip(this.scroll, this.statusInset) : super(reclip: scroll);
-
-  final ScrollController scroll;
-  final double statusInset;
-
-  @override
-  Rect getClip(Size size) {
-    // Keep the gallery edge-to-edge at rest, then protect the system icons.
-    final top = scroll.hasClients ? scroll.offset.clamp(0.0, statusInset) : 0.0;
-    return Rect.fromLTRB(0, top, size.width, size.height);
-  }
-
-  @override
-  bool shouldReclip(_DetailScrollClip old) =>
-      old.scroll != scroll || old.statusInset != statusInset;
 }
 
 class _DetailError extends StatelessWidget {

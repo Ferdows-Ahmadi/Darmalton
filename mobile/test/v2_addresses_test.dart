@@ -244,14 +244,14 @@ void main() {
           expect(find.text(copy.defaultLabel), findsOneWidget);
           expect(find.text('My custom clinic'), findsOneWidget);
           expect(find.byKey(const Key('address-delete')), findsNothing);
-          expect(find.byType(V2Navigation), findsOneWidget);
+          expect(find.byType(V2Navigation), findsNothing);
           final defaultText = tester.widget<Text>(find.text(copy.defaultLabel));
           expect(defaultText.style!.color, V2.success);
           final back = find.byKey(const Key('address-back'));
           final icon = tester.widget<Icon>(
             find.descendant(of: back, matching: find.byType(Icon)),
           );
-          expect(icon.icon, Icons.arrow_back_rounded);
+          expect(icon.icon, Icons.arrow_back_ios_new_rounded);
           expect(icon.icon!.matchTextDirection, isTrue);
           expect(
             tester.getCenter(back).dx,
@@ -370,7 +370,7 @@ void main() {
       final icon = tester.widget<Icon>(
         find.descendant(of: back, matching: find.byType(Icon)),
       );
-      expect(icon.icon, Icons.arrow_back_rounded);
+      expect(icon.icon, Icons.arrow_back_ios_new_rounded);
       expect(icon.icon!.matchTextDirection, isTrue);
       expect(
         tester.getCenter(back).dx,

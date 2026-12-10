@@ -2,7 +2,6 @@ import 'package:darmalton_pharmacy/src/core/models.dart';
 import 'package:darmalton_pharmacy/src/core/providers.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/product_card.dart';
-import 'package:darmalton_pharmacy/src/presentation/v2/product_system.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -77,56 +76,33 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             final name = tester.widget<Text>(find.text(medicine.displayName));
-            expect(name.style!.fontSize, 13.25);
-            expect(name.maxLines, scale <= 1.25 ? 2 : null);
-            expect(name.overflow, scale <= 1.25 ? TextOverflow.ellipsis : null);
-            final metadata = homeVariantMetadata(medicine, language);
-            final pack = tester.widget<Text>(find.text(metadata));
-            expect(pack.style!.fontSize, 11.5);
-            final nameBounds = tester.getRect(find.text(medicine.displayName));
-            final packBounds = tester.getRect(find.text(metadata));
-            expect(packBounds.top - nameBounds.bottom, greaterThanOrEqualTo(3.9));
-            final image = tester.getRect(
+            expect(name.style!.fontSize, 12);
+            expect(name.maxLines, 2);
+            final stage = tester.getRect(
               find.byKey(ValueKey('card-image-stage-${medicine.id}')),
             );
-            final footer = tester.getRect(
-              find.byKey(ValueKey('card-footer-${medicine.id}')),
-            );
-            final action = tester.getRect(
-              find.byKey(ValueKey('home-add-${medicine.id}')),
-            );
-            expect(action.width, closeTo(44, .01));
-            expect(action.height, closeTo(44, .01));
-            expect(action.overlaps(image), isFalse);
-            expect(footer.top, greaterThan(packBounds.bottom));
-            expect(footer.contains(action.center), isTrue);
+            final button = find.byKey(ValueKey('home-add-${medicine.id}'));
+            expect(stage.contains(tester.getCenter(button)), isTrue);
             expect(
-              find.text(DariStrings.t('موجود در انبار', 'In stock')),
+              tester.getTopLeft(find.text(medicine.displayName)).dy,
+              greaterThanOrEqualTo(stage.bottom),
+            );
+            expect(
+              tester.getSize(button).shortestSide,
+              greaterThanOrEqualTo(44),
+            );
+            expect(
+              find.text(homeVariantMetadata(medicine, language)),
               findsOneWidget,
             );
-            expect(find.byIcon(Icons.check_circle), findsNothing);
             if (rx) {
-              expect(find.byType(V2PrescriptionBadge), findsNothing);
-              expect(find.text('Rx'), findsNothing);
               expect(
-                find.descendant(
-                  of: find.byKey(ValueKey('home-rx-badge-${medicine.id}')),
-                  matching: find.byIcon(Icons.description_outlined),
-                ),
+                find.byKey(ValueKey('home-rx-badge-${medicine.id}')),
                 findsOneWidget,
               );
-              expect(
-                find.descendant(
-                  of: find.byKey(ValueKey('home-add-${medicine.id}')),
-                  matching: find.byIcon(Icons.description_outlined),
-                ),
-                findsOneWidget,
-              );
-              await tester.tap(find.byKey(ValueKey('home-add-${medicine.id}')));
+              await tester.tap(button);
               await tester.pumpAndSettle();
               expect(find.text('detail rx'), findsOneWidget);
-            } else {
-              expect(find.byType(V2PrescriptionBadge), findsNothing);
             }
             expect(tester.takeException(), isNull);
           },
@@ -153,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(DariStrings.unavailable), findsOneWidget);
     expect(find.byIcon(Icons.add_shopping_cart_outlined), findsNothing);
-    expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.info_outline), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('discounted catalogue card adapts to enlarged text', (
@@ -205,7 +181,7 @@ void main() {
     expect(tester.takeException(), isNull);
     final card = tester.getRect(find.byType(V2ProductCard));
     final footer = tester.getRect(
-      find.byKey(const ValueKey('card-footer-ordinary')),
+      find.byKey(const ValueKey('card-discount-ordinary')),
     );
     expect(footer.bottom, lessThanOrEqualTo(card.bottom));
     expect(

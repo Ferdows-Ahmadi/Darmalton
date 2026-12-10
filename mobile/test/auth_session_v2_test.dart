@@ -90,6 +90,9 @@ class _Api implements ApiClient {
   Future<void> clearTokens() async => tokens = null;
 
   @override
+  Future<void> revokeRefreshToken() async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

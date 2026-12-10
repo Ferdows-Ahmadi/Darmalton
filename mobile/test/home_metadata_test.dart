@@ -123,16 +123,16 @@ void main() {
             expect(size.height, height);
             // System text enlargement needs more height than the normal
             // compact proportions; image size and row equality remain fixed.
-            expect(size.width, closeTo((width - 48) / 3, .01));
+            expect(size.width, closeTo((width - 44) / 3, .01));
           }
           final image = tester.getSize(
             find.byKey(ValueKey('card-image-stage-${short.id}')),
           );
-          expect(image.height, closeTo((image.width - 4) * .78, .01));
-          expect(image.width, lessThan(tester.getSize(cards.first).width));
+          expect(image.height, closeTo(image.width, .01));
+          expect(image.width, closeTo(tester.getSize(cards.first).width, .01));
           final name = tester.widget<Text>(find.text(long.brandName).first);
-          expect(name.maxLines, scale <= 1.25 ? 2 : null);
-          expect(name.overflow, scale <= 1.25 ? TextOverflow.ellipsis : null);
+          expect(name.maxLines, 2);
+          expect(name.overflow, TextOverflow.ellipsis);
         },
       );
     }

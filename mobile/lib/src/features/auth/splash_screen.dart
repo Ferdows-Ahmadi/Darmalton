@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/localized_text.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
-import '../../core/widgets.dart';
+
 import '../../presentation/v2/tokens.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -49,40 +49,46 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       }
       if (current.value != null) welcome = false;
       if (GoRouter.of(context).state.uri.path == '/splash') {
-        context.go(welcome ? '/welcome' : '/catalogue');
+        context.go(welcome ? '/onboarding' : '/catalogue');
       }
     });
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white, Color(0xFFE7EFFF)],
-        ),
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const DarmaltonWordmark(height: 72),
-            const SizedBox(height: 20),
-            const Text(
-              'داروخانه آنلاین شما',
-              style: TextStyle(color: V2.muted, fontSize: 16),
+    backgroundColor: const Color(0xfffaf7f2),
+    body: SafeArea(
+      child: Stack(
+        children: [
+          Center(
+            child: Image.asset(
+              'assets/stitch/wordmark.webp',
+              height: 54,
+              semanticLabel: 'Darmalton',
             ),
-            const SizedBox(height: 28),
-            SizedBox.square(
-              dimension: 28,
-              child: MediaQuery.disableAnimationsOf(context)
-                  ? const Icon(Icons.hourglass_empty_rounded, color: V2.action)
-                  : const CircularProgressIndicator(strokeWidth: 3),
+          ),
+          Positioned(
+            bottom: 32,
+            left: 0,
+            right: 0,
+            child: Column(
+              children: [
+                Text(
+                  Localizations.localeOf(context).languageCode == 'en'
+                      ? 'A product by'
+                      : 'محصولی از',
+                  style: const TextStyle(color: V2.muted, fontSize: 11),
+                ),
+                const SizedBox(height: 8),
+                Image.asset(
+                  'assets/stitch/naqsh.webp',
+                  height: 23,
+                  semanticLabel: 'Naqsh',
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

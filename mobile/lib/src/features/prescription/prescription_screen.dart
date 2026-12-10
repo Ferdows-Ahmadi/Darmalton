@@ -1,3 +1,5 @@
+import 'private_document.dart';
+import 'prescription_record.dart';
 import '../../presentation/v2/tokens.dart';
 import '../cart/cart_components.dart' show cartCount;
 import '../../core/customer_demo.dart';
@@ -22,9 +24,14 @@ import '../../presentation/v2/workflow_header.dart';
 import 'prescription_picker.dart';
 
 class PrescriptionScreen extends ConsumerStatefulWidget {
-  const PrescriptionScreen({this.requestedMedicineId, super.key});
+  const PrescriptionScreen({
+    this.requestedMedicineId,
+    this.recordId,
+    super.key,
+  });
 
   final String? requestedMedicineId;
+  final String? recordId;
 
   @override
   ConsumerState<PrescriptionScreen> createState() => _PrescriptionScreenState();
@@ -488,6 +495,7 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.recordId case final id?) return PrescriptionRecordScreen(id: id);
     final prescriptions = ref.watch(prescriptionsProvider);
     return MainScaffold(
       destination: CustomerDestination.prescriptions,
@@ -588,127 +596,88 @@ class _Intro extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Semantics(
-        button: choose != null,
-        label: choose == null
-            ? null
-            : DariStrings.t(
-                'افزودن عکس یا فایل نسخه',
-                'Add a prescription photo or file',
-              ),
-        child: Material(
-          color: const Color(0xffdfebff),
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: choose == null
-                ? null
-                : const Key('prescription-source-button'),
-            onTap: choose,
-            child: SizedBox(
-              height: (MediaQuery.sizeOf(context).width * .61).clamp(
-                176.0,
-                258.0,
-              ),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xffe0ebff),
-                      Color(0xffccdfff),
-                      Color(0xffedf3ff),
-                    ],
-                  ),
+      Material(
+        color: V2.tint,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          key: choose == null ? null : const Key('prescription-source-button'),
+          onTap: choose,
+          child: SizedBox(
+            height: 158,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/stitch/prescription.webp',
+                  fit: BoxFit.cover,
                 ),
-                child: Center(
-                  child: CustomPaint(
-                    foregroundPainter: const _ScanCorners(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      child: Image.asset(
-                        'assets/redesign/fidelity-rx.webp',
-                        width: 192,
-                        height: 197,
-                        cacheWidth: 508,
-                        fit: BoxFit.contain,
-                        excludeFromSemantics: true,
-                        errorBuilder: (_, _, _) => const SizedBox(
-                          width: 152,
-                          height: 148,
-                          child: Icon(
-                            Icons.assignment_outlined,
-                            size: 73,
-                            color: V2.action,
-                          ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FractionallySizedBox(
+                    widthFactor: .56,
+                    heightFactor: 1,
+                    child: ColoredBox(
+                      color: const Color(0xE6FAF7F2),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              DariStrings.t(
+                                'خدمات نسخه',
+                                'Prescription service',
+                              ),
+                              style: V2.text(11, color: V2.action),
+                            ),
+                            Text(
+                              DariStrings.t(
+                                'ارسال آسان و مطمئن نسخه',
+                                'Send your prescription securely',
+                              ),
+                              style: V2.text(
+                                17,
+                                color: V2.ink,
+                                weight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              DariStrings.t(
+                                'نسخه را برای بررسی فارمسست بفرستید.',
+                                'A pharmacist reviews your prescription.',
+                              ),
+                              style: V2.text(11),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
       ),
-      const SizedBox(height: 14),
-      Text(
-        DariStrings.t('نسخه داکتر خود را ارسال کنید', 'Add your prescription'),
-        textAlign: TextAlign.center,
-        style: V2.text(20, color: V2.ink, weight: FontWeight.w700),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        customerDemo
-            ? DariStrings.t(
-                'برای دیدن مراحل بررسی، یک نسخهٔ آزمایشی انتخاب کنید. به معلومات مریض نیاز نیست.',
-                'Choose a sample to try pharmacist review. No patient details are needed.',
-              )
-            : DariStrings.t(
-                'یک عکس خوانا یا فایل PDF بفرستید. فارمسست نسخه را پیش از سفارش بررسی می‌کند.',
-                'Upload a clear photo or PDF. A pharmacist will review your prescription before you order.',
-              ),
-        textAlign: TextAlign.center,
-        style: V2.text(13, color: V2.body),
+      const SizedBox(height: 12),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          for (final step in [
+            ('۱', DariStrings.t('ارسال نسخه', 'Upload')),
+            ('۲', DariStrings.t('بررسی فارمسست', 'Review')),
+            ('۳', DariStrings.t('آماده‌سازی', 'Preparation')),
+          ])
+            Text(
+              '${step.$1}   ${step.$2}',
+              style: V2.text(11, weight: FontWeight.w600),
+            ),
+        ],
       ),
     ],
   );
-}
-
-class _ScanCorners extends CustomPainter {
-  const _ScanCorners();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final brush = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = V2.action
-      ..strokeCap = StrokeCap.round;
-    final rect = Offset.zero & size;
-    for (final (corner, x, y) in [
-      (rect.topLeft, 1.0, 1.0),
-      (rect.topRight, -1.0, 1.0),
-      (rect.bottomLeft, 1.0, -1.0),
-      (rect.bottomRight, -1.0, -1.0),
-    ]) {
-      final point = corner + Offset(x * 4, y * 4);
-      canvas.drawPath(
-        Path()
-          ..moveTo(point.dx, point.dy + y * 13)
-          ..lineTo(point.dx, point.dy + y * 4)
-          ..quadraticBezierTo(point.dx, point.dy, point.dx + x * 4, point.dy)
-          ..lineTo(point.dx + x * 13, point.dy),
-        brush,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ScanCorners oldDelegate) => false;
 }
 
 class _UploadCard extends StatelessWidget {
@@ -747,11 +716,21 @@ class _UploadCard extends StatelessWidget {
   final VoidCallback onSubmit;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: V2.line),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(
+          DariStrings.t('تصویر یا فایل نسخه', 'Prescription image or file'),
+          style: V2.text(15, color: V2.ink, weight: FontWeight.bold),
+        ),
+        const SizedBox(height: 6),
         if (!customerDemo && file == null) ...[
           SizedBox.shrink(key: targets['document']),
           for (final option in [
@@ -782,14 +761,14 @@ class _UploadCard extends StatelessWidget {
                       ? V2.action
                       : V2.ink,
                   backgroundColor: option.$1 == PrescriptionPickSource.camera
-                      ? const Color(0xffd5e5ff)
-                      : const Color(0xffedf2fc),
+                      ? V2.tint
+                      : V2.ice,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   side: BorderSide(
                     color: option.$1 == PrescriptionPickSource.camera
-                        ? const Color(0xffa8c7ff)
+                        ? V2.line
                         : V2.line,
                   ),
                 ),
@@ -823,6 +802,27 @@ class _UploadCard extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 8),
+        if (file != null)
+          TextButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Consumer(
+                  builder: (context, ref, _) {
+                    final owner = ref.read(authProvider).value?.id;
+                    return owner == null
+                        ? const SizedBox.shrink()
+                        : PrivateDocumentView(
+                            owner: owner,
+                            load: () => File(file!.path).readAsBytes(),
+                          );
+                  },
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.zoom_out_map),
+            label: Text(DariStrings.t('مشاهده پیوست', 'View attachment')),
+          ),
         if (file?.isImage == true) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(DarmaltonRadius.small),
@@ -1049,6 +1049,14 @@ class _PrescriptionCard extends ConsumerWidget {
           Text(
             _date(prescription.createdAt),
             style: Theme.of(context).textTheme.bodySmall,
+          ),
+          TextButton.icon(
+            onPressed: () =>
+                context.push('/prescription?record=${prescription.id}'),
+            icon: const Icon(Icons.description_outlined),
+            label: Text(
+              DariStrings.t('جزئیات و پیوست نسخه', 'Details and attachment'),
+            ),
           ),
           if (prescription.customerVisibleNote.isNotEmpty) ...[
             const SizedBox(height: 12),

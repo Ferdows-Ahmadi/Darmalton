@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'exact_medicines.dart';
+import 'package:go_router/go_router.dart';
+import '../../presentation/v2/money.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
@@ -31,7 +33,7 @@ final favoriteProductsProvider = FutureProvider<FavoriteProducts>((ref) async {
       await cache.rememberFavoriteMetadata(medicine);
     }
     ref.read(offlineProvider.notifier).markOnline();
-    return FavoriteProducts(groupMedicineFamilies(saved), true);
+    return FavoriteProducts(saved, true);
   } on ApiException catch (e) {
     if (e.statusCode != null) rethrow;
     ref.read(offlineProvider.notifier).markOffline();
@@ -42,7 +44,7 @@ final favoriteProductsProvider = FutureProvider<FavoriteProducts>((ref) async {
     };
     final cached = [for (final id in ids) ?exact[id]];
     if (cached.isEmpty) rethrow;
-    return FavoriteProducts(groupMedicineFamilies(cached), false);
+    return FavoriteProducts(cached, false);
   }
 }, retry: (_, _) => null);
 
@@ -54,6 +56,47 @@ class FavoritesScreen extends ConsumerStatefulWidget {
 
 class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
     with WidgetsBindingObserver {
+  String category = '';
+  int sort = 0;
+  bool selecting = false, adding = false;
+  final chosen = <String>{};
+
+  Future<void> addSelected(List<Medicine> packs) async {
+    if (adding || ref.read(offlineProvider)) return;
+    setState(() => adding = true);
+    var added = 0;
+    try {
+      for (final m in packs.where((m) => chosen.contains(m.id)).toList()) {
+        if (!mounted || ref.read(offlineProvider)) break;
+        if (!m.inStock || !m.canOrder || m.prescriptionRequired) continue;
+        await ref.read(cartProvider.notifier).add(m);
+        added++;
+        if (mounted) setState(() => chosen.remove(m.id));
+      }
+    } catch (_) {
+      // Keep the remaining exact packs selected so retry cannot duplicate earlier adds.
+    } finally {
+      if (mounted) {
+        setState(() {
+          adding = false;
+          if (chosen.isEmpty) selecting = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              DariStrings.t(
+                'تعداد اقلام افزوده‌شده به سبد: ${v2Local(added)}',
+                'Added to cart: $added',
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  String v2Local(int n) =>
+      formatV2Count(n, Localizations.localeOf(context).languageCode);
   @override
   void initState() {
     super.initState();
@@ -84,82 +127,292 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
       ref.invalidate(favoriteProductsProvider);
     }
 
+    final t = DariStrings.t;
+    final list = products.value?.items ?? const <Medicine>[];
+    final live = products.value?.live == true && !ref.watch(offlineProvider);
+    final categories = {
+      for (final m in list)
+        if (m.categorySlug.isNotEmpty) m.categorySlug: m.displayCategory,
+    };
+    final filter = categories.containsKey(category) ? category : '';
+    final visible = list
+        .where(
+          (m) =>
+              (filter.isEmpty || m.categorySlug == filter) &&
+              (sort != 2 || (live && m.inStock)),
+        )
+        .toList();
+    if (sort == 1 && live) {
+      visible.sort(
+        (a, b) => (double.tryParse(a.currentPrice ?? '') ?? double.infinity)
+            .compareTo(
+              double.tryParse(b.currentPrice ?? '') ?? double.infinity,
+            ),
+      );
+    }
+    Widget pill(String title, bool active, VoidCallback tap) => Padding(
+      padding: const EdgeInsetsDirectional.only(end: 5),
+      child: ChoiceChip(
+        label: Text(title),
+        selected: active,
+        onSelected: (_) => tap(),
+        showCheckmark: false,
+        visualDensity: VisualDensity.compact,
+        shape: const StadiumBorder(),
+        selectedColor: V2.tint,
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: V2.line),
+        labelStyle: V2.text(
+          11,
+          color: active ? V2.action : V2.ink,
+          weight: FontWeight.w600,
+        ),
+      ),
+    );
     return MainScaffold(
       destination: CustomerDestination.favorites,
-      hasUsableContent: products.asData?.value.items.isNotEmpty ?? false,
       onOfflineRetry: retry,
+      hasUsableContent: list.isNotEmpty,
       child: Scaffold(
         appBar: CatalogSearchHeader(
-          title: DariStrings.t('علاقه‌مندی‌ها', 'Favorites'),
-          fallback: '/account',
+          title: t('علاقه‌مندی‌ها', 'Favorites'),
+          fallback: '/catalogue',
           fieldKey: const Key('favorites-title'),
-          actions: const [CatalogCartAction()],
-        ),
-        body: CustomScrollView(
-          key: const PageStorageKey('favorite-products-scroll'),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 14),
-              sliver: SliverToBoxAdapter(
+          actions: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 14),
+              child: Center(
                 child: Text(
-                  ref.watch(authProvider).value == null
-                      ? DariStrings.t(
-                          'با ورود به حساب، علاقه‌مندی‌های شما بین دستگاه‌ها همگام می‌شود.',
-                          'Sign in to sync favorites across devices.',
-                        )
-                      : DariStrings.t(
-                          'بسته‌های ذخیره‌شده در حساب شما',
-                          'Your saved packs',
-                        ),
-                  style: V2.text(13, color: V2.muted),
+                  v2Local(list.length),
+                  style: V2.text(12, color: V2.muted),
                 ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 14, 20),
-              sliver: products.when(
-                loading: () => const SliverToBoxAdapter(
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (_, _) => SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      Text(
-                        DariStrings.t(
-                          'دریافت محصولات ممکن نشد.',
-                          'Could not load saved products.',
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: retry,
-                        icon: const Icon(Icons.refresh),
-                        label: Text(DariStrings.t('تلاش دوباره', 'Retry')),
-                      ),
-                    ],
-                  ),
-                ),
-                data: (data) => data.items.isEmpty
-                    ? SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            DariStrings.t(
-                              'محصول ذخیره‌شده‌ای برای نمایش نیست.',
-                              'No saved products to show.',
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      )
-                    : V2MedicineGrid(
-                        items: data.items,
-                        live: data.live,
-                        sliver: true,
-                      ),
               ),
             ),
           ],
         ),
+        body: RefreshIndicator(
+          onRefresh: () async {
+            await ref.read(favoritesProvider.notifier).refresh();
+            ref.invalidate(favoriteProductsProvider);
+          },
+          child: CustomScrollView(
+            key: const PageStorageKey('favorite-products-scroll'),
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                sliver: SliverToBoxAdapter(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: V2.tint,
+                      borderRadius: V2.cardRadius,
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('اقلام منتخب شما', 'Your saved items'),
+                                style: V2.text(
+                                  15,
+                                  weight: FontWeight.bold,
+                                  color: V2.ink,
+                                ),
+                              ),
+                              Text(
+                                ref.watch(authProvider).value == null
+                                    ? t(
+                                        'با ورود به حساب، اقلام بین دستگاه‌ها همگام می‌شوند.',
+                                        'Sign in to sync favorites across devices.',
+                                      )
+                                    : t(
+                                        'قیمت و موجودی هر بسته را در این‌جا بررسی کنید.',
+                                        'Check current prices and availability.',
+                                      ),
+                                style: V2.text(11),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (list.isNotEmpty && live)
+                          TextButton(
+                            onPressed: adding
+                                ? null
+                                : () => setState(() {
+                                    selecting = !selecting;
+                                    chosen.clear();
+                                  }),
+                            child: Text(
+                              selecting
+                                  ? t('لغو', 'Cancel')
+                                  : t('انتخاب اقلام', 'Select items'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (list.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: V2.gutter,
+                        child: Row(
+                          children: [
+                            pill(
+                              t('همه', 'All'),
+                              filter.isEmpty,
+                              () => setState(() => category = ''),
+                            ),
+                            for (final c in categories.entries)
+                              pill(
+                                c.value,
+                                filter == c.key,
+                                () => setState(() => category = c.key),
+                              ),
+                          ],
+                        ),
+                      ),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: V2.gutter,
+                        child: Row(
+                          children: [
+                            for (final v in [
+                              (0, t('ذخیره‌شده', 'Saved')),
+                              (1, t('کمترین قیمت', 'Lowest price')),
+                              (2, t('موجود', 'In stock')),
+                            ])
+                              pill(
+                                v.$2,
+                                sort == v.$1,
+                                () => setState(() => sort = v.$1),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+                sliver: products.when(
+                  loading: () => const SliverToBoxAdapter(
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (_, _) => SliverToBoxAdapter(
+                    child: TextButton.icon(
+                      onPressed: retry,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(
+                        t(
+                          'دریافت اقلام ممکن نشد. تلاش مجدد',
+                          'Unable to load saved packs. Retry',
+                        ),
+                      ),
+                    ),
+                  ),
+                  data: (_) => visible.isEmpty
+                      ? SliverToBoxAdapter(
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                children: [
+                                  const Icon(
+                                    Icons.favorite_border,
+                                    color: V2.action,
+                                    size: 32,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    list.isEmpty
+                                        ? t(
+                                            'علاقه‌مندی‌های شما خالی است',
+                                            'No favorites yet',
+                                          )
+                                        : t(
+                                            'اقلامی پیدا نشد',
+                                            'No matching items',
+                                          ),
+                                    style: V2.text(15, weight: FontWeight.bold),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => context.go('/categories'),
+                                    child: Text(
+                                      t('مشاهده محصولات', 'Browse products'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      : selecting
+                      ? SliverList.builder(
+                          itemCount: visible.length,
+                          itemBuilder: (ctx, i) {
+                            final m = visible[i];
+                            return CheckboxListTile(
+                              title: Text(m.displayName),
+                              subtitle: Text(
+                                m.prescriptionRequired
+                                    ? t(
+                                        'نسخه لازم است',
+                                        'Prescription required',
+                                      )
+                                    : m.inStock
+                                    ? t('موجود', 'In stock')
+                                    : t('ناموجود', 'Out of stock'),
+                              ),
+                              value: chosen.contains(m.id),
+                              onChanged:
+                                  live &&
+                                      m.canOrder &&
+                                      m.inStock &&
+                                      !m.prescriptionRequired &&
+                                      !adding
+                                  ? (v) => setState(() {
+                                      if (v == true) {
+                                        chosen.add(m.id);
+                                      } else {
+                                        chosen.remove(m.id);
+                                      }
+                                    })
+                                  : null,
+                            );
+                          },
+                        )
+                      : V2MedicineGrid(
+                          items: visible,
+                          live: live,
+                          sliver: true,
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: selecting
+            ? SafeArea(
+                child: Padding(
+                  padding: V2.gutter,
+                  child: FilledButton(
+                    onPressed: chosen.isEmpty || adding || !live
+                        ? null
+                        : () => addSelected(list),
+                    child: Text(t('افزودن به سبد', 'Add to cart')),
+                  ),
+                ),
+              )
+            : null,
       ),
     );
   }

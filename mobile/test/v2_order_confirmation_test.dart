@@ -1,3 +1,4 @@
+import 'package:darmalton_pharmacy/src/features/orders/order_receipt_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:darmalton_pharmacy/src/core/api_endpoint_manager.dart';
 import 'package:darmalton_pharmacy/src/app.dart';
@@ -234,7 +235,16 @@ void main() {
     (tester) async {
       DariStrings.configure('en');
       addTearDown(() => DariStrings.configure('fa'));
-      final router = routes(confirmationFixture());
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Scaffold(
+              body: OrderReceiptScreen(id: confirmationFixtureId),
+            ),
+          ),
+        ],
+      );
       addTearDown(router.dispose);
       final differentLive = Medicine.fromJson({
         'id': amlo5Id,

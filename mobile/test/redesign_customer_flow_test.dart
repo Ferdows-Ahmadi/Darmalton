@@ -32,31 +32,43 @@ void main() {
               home: Scaffold(
                 body: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: TrackingTimeline(order: order),
+                  child: SingleChildScrollView(
+                    child: TrackingTimeline(order: order),
+                  ),
                 ),
               ),
             ),
           );
           await tester.pumpAndSettle();
-          final first = tester.getTopLeft(find.text(copy.label('PENDING')));
-          final second = tester.getTopLeft(find.text(copy.label('CONFIRMED')));
-          expect(first.dy, closeTo(second.dy, .1));
+          double previous = -1;
+          for (final stage in trackingStages) {
+            final label = find.text(copy.label(stage));
+            final row = find
+                .ancestor(of: label, matching: find.byType(Row))
+                .first;
+            final marker = find.descendant(
+              of: row,
+              matching: find.byType(CircleAvatar),
+            );
+            final labelBounds = tester.getRect(label);
+            final markerBounds = tester.getRect(marker);
+            expect(labelBounds.top, greaterThan(previous));
+            previous = labelBounds.top;
+            if (language == 'en') {
+              expect(markerBounds.right, lessThan(labelBounds.left));
+            } else {
+              expect(markerBounds.left, greaterThan(labelBounds.right));
+            }
+          }
+          final semantics = tester.ensureSemantics();
+          await tester.ensureVisible(find.text(copy.label('CONFIRMED')));
           expect(
-            second.dx,
-            language == 'en' ? greaterThan(first.dx) : lessThan(first.dx),
-          );
-          final last = tester.getTopLeft(find.text(copy.label('DELIVERED')));
-          expect(
-            last.dy,
-            scale == 1.0 ? closeTo(first.dy, .1) : greaterThan(first.dy),
-          );
-          expect(
-            find.byTooltip('${copy.label('CONFIRMED')} · ${copy.upcoming}'),
+            find.bySemanticsLabel(
+              '${copy.label('CONFIRMED')} · ${copy.upcoming}',
+            ),
             findsOneWidget,
           );
-          for (final stage in trackingStages) {
-            expect(find.text(copy.label(stage)), findsOneWidget);
-          }
+          semantics.dispose();
           expect(tester.takeException(), isNull);
         },
       );

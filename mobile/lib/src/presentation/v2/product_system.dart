@@ -15,7 +15,7 @@ class V2ProductImage extends StatelessWidget {
     borderRadius: V2.cardRadius,
     child: MedicineImage(
       medicine: medicine,
-      backgroundColor: const Color(0xFFF5F5F2),
+      backgroundColor: const Color(0xFFF2EFE9),
       compactFallback: true,
       padding: const EdgeInsets.all(3),
     ),
@@ -88,8 +88,8 @@ class V2FavoriteButton extends ConsumerWidget {
         duration: V2Motion.of(context, V2Motion.quick),
         child: Container(
           key: ValueKey(active),
-          width: 36,
-          height: 36,
+          width: 26,
+          height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: .84),
@@ -98,7 +98,7 @@ class V2FavoriteButton extends ConsumerWidget {
           child: Icon(
             active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             color: active ? V2.favorite : V2.muted,
-            size: 20,
+            size: 16,
           ),
         ),
       ),

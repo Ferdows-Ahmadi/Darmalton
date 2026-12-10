@@ -48,7 +48,7 @@ ThemeData buildV2Theme() {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      centerTitle: false,
+      centerTitle: true,
       titleTextStyle: V2.text(20, weight: FontWeight.w700, color: V2.ink),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -56,7 +56,7 @@ ThemeData buildV2Theme() {
         minimumSize: const Size(48, 48),
         backgroundColor: V2.action,
         foregroundColor: Colors.white,
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: V2.text(14, weight: FontWeight.w700),
       ),
     ),
@@ -65,7 +65,7 @@ ThemeData buildV2Theme() {
         minimumSize: const Size(48, 48),
         foregroundColor: V2.action,
         side: const BorderSide(color: V2.action),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -109,10 +109,13 @@ ThemeData buildV2Theme() {
     ),
     cardTheme: const CardThemeData(
       color: Colors.white,
-      elevation: 1,
-      shadowColor: Color(0x18153A51),
+      elevation: 0,
+      shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: V2.cardRadius),
+      shape: RoundedRectangleBorder(
+        borderRadius: V2.cardRadius,
+        side: BorderSide(color: V2.line),
+      ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,

@@ -1,3 +1,6 @@
+import '../../presentation/v2/product_card.dart';
+import '../addresses/address_selector.dart';
+import '../../core/auth_gate.dart';
 import '../../presentation/v2/tokens.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -231,6 +234,10 @@ class _CartBodyState extends ConsumerState<_CartBody> {
                 child: CartTitle(busy: busy, onClear: clear),
               ),
             ),
+            const SliverPadding(
+              padding: EdgeInsets.fromLTRB(14, 0, 14, 10),
+              sliver: SliverToBoxAdapter(child: _CartAddress()),
+            ),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverAnimatedList(
@@ -257,8 +264,19 @@ class _CartBodyState extends ConsumerState<_CartBody> {
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-              sliver: SliverToBoxAdapter(child: CartFooter(busy: busy)),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: V2.line),
+                    borderRadius: V2.cardRadius,
+                  ),
+                  child: CartFooter(busy: busy),
+                ),
+              ),
             ),
+            const SliverToBoxAdapter(child: _CareShelf()),
           ],
         );
 }
@@ -317,6 +335,29 @@ class _LiveCartLine extends ConsumerWidget {
     return CartLineCard(
       item: item,
       busy: busy,
+      saved: ref.watch(
+        favoritesProvider.select(
+          (v) => v.value?.contains(item.medicine.id) ?? false,
+        ),
+      ),
+      onFavorite: () async {
+        try {
+          await ref.read(favoritesProvider.notifier).toggleSku(item.medicine);
+        } catch (_) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  DariStrings.t(
+                    'ذخیره نشد. دوباره کوشش کنید.',
+                    'Could not save. Try again.',
+                  ),
+                ),
+              ),
+            );
+          }
+        }
+      },
       onRemove: () => onRemove(item),
       onDecrease: item.quantity <= 1
           ? null
@@ -328,6 +369,142 @@ class _LiveCartLine extends ConsumerWidget {
                       item.authorization!.remaining <= 0))
           ? null
           : () => onQuantity(item, item.quantity + 1),
+    );
+  }
+}
+
+class _CartAddress extends ConsumerWidget {
+  const _CartAddress();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authProvider).value, t = DariStrings.t;
+    final records = user == null
+        ? const <Address>[]
+        : (ref.watch(addressesProvider).value ?? const <Address>[]);
+    final selected = user == null
+        ? null
+        : ref.watch(selectedAddressIdProvider).value;
+    final address =
+        records.where((a) => a.id == selected).firstOrNull ??
+        records.where((a) => a.isDefault).firstOrNull ??
+        records.firstOrNull;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: V2.line),
+        borderRadius: V2.cardRadius,
+      ),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            radius: 17,
+            backgroundColor: V2.ice,
+            child: Icon(Icons.location_on_outlined, size: 17, color: V2.action),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t('آدرس تحویل', 'Delivery address'),
+                  style: V2.text(11, color: V2.action, weight: FontWeight.bold),
+                ),
+                Text(
+                  address == null
+                      ? t(
+                          'آدرس تحویل را انتخاب کنید',
+                          'Select a delivery address',
+                        )
+                      : [
+                          address.city,
+                          address.streetAddress,
+                        ].where((v) => v.isNotEmpty).join(' · '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: V2.text(12, color: V2.ink),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: TextButton(
+              onPressed: () => user == null
+                  ? context.push(
+                      authenticationLocation(
+                        'login',
+                        '/addresses?intent=select',
+                      ),
+                    )
+                  : showAddressSelector(context, ref),
+              child: Text(
+                t('تغییر آدرس', 'Change address'),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final _carePacks = FutureProvider.autoDispose<List<Medicine>>((ref) async {
+  final api = ref.watch(apiClientProvider);
+  final response = await api.get<Map<String, dynamic>>(
+    '/medicines/',
+    skipAuthorization: true,
+    query: {
+      'shopper_category': 'medical-devices',
+      'prescription_required': false,
+      'in_stock': true,
+      'page_size': 6,
+      'family_listing': true,
+    },
+  );
+  return (response.data!['results'] as List)
+      .cast<Map<String, dynamic>>()
+      .map(Medicine.fromJson)
+      .where((m) => !m.prescriptionRequired)
+      .toList();
+}, retry: (_, _) => null);
+
+class _CareShelf extends ConsumerWidget {
+  const _CareShelf();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(_carePacks).value ?? const <Medicine>[];
+    final cart = ref.watch(cartProvider).value;
+    final picks = rows
+        .where((m) => !(cart?.items.any((i) => i.medicine.id == m.id) ?? false))
+        .toList();
+    if (picks.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            DariStrings.t('لوازم مراقبتی و طبی', 'Care supplies & devices'),
+            style: V2.text(15, weight: FontWeight.bold),
+          ),
+          const SizedBox(height: 7),
+          SizedBox(
+            height:
+                220 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: picks.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => SizedBox(
+                width: 113,
+                child: V2ProductCard(medicine: picks[i]),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

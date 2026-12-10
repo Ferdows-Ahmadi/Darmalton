@@ -154,7 +154,7 @@ void main() {
   });
 
   testWidgets('captured image previews with retake controls', (tester) async {
-    final image = File('assets/branding/landing-hero.png');
+    final image = File('assets/stitch/welcome.webp');
     final imageLength = await tester.runAsync(image.length);
     final picker = FakePicker()
       ..result = PrescriptionDocument(

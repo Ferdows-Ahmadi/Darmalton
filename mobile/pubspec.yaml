@@ -26,6 +26,8 @@ dependencies:
   flutter_map: 8.2.2
   latlong2: 0.9.1
   package_info_plus: 9.0.1
+  pdfx: 2.11.1
+  url_launcher: 6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -36,15 +38,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/auth/pharmacy-background.webp
-    - assets/redesign/
-    - assets/home/v2/
-    - assets/home/reset/
-    - assets/home/discovery/
-    - assets/home/prescription-support.webp
-    - assets/branding/darmalton-wordmark.png
+    - assets/stitch/
     - assets/branding/google-g.png
-    - assets/branding/landing-hero.png
   fonts:
     - family: Vazirmatn
       fonts:

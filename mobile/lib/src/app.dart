@@ -14,6 +14,10 @@ import 'features/auth/login_screen.dart';
 import 'features/auth/register_screen.dart';
 import 'features/auth/splash_screen.dart';
 import 'features/auth/welcome_screen.dart';
+import 'features/auth/email_action_screen.dart';
+import 'features/auth/onboarding_screen.dart';
+import 'features/orders/order_receipt_screen.dart';
+import 'features/orders/order_returns_screen.dart';
 import 'features/addresses/addresses_screen.dart';
 import 'features/addresses/address_selector.dart';
 import 'features/addresses/address_edit_route.dart';
@@ -40,9 +44,16 @@ import 'features/settings/account_settings_screen.dart';
 import 'features/settings/settings_info_screen.dart';
 import 'features/settings/settings_screen.dart';
 
-final routerProvider = Provider<GoRouter>(
-  (ref) => GoRouter(
+final routerProvider = Provider<GoRouter>((ref) {
+  Uri? pendingAccountLink;
+  return GoRouter(
     initialLocation: '/splash',
+    redirect: (_, state) {
+      if (!{'/account/action', '/account/confirm'}.contains(state.uri.path)) {
+        pendingAccountLink = null;
+      }
+      return null;
+    },
     restorationScopeId: 'customer-routes',
     observers: [homeCarouselRouteObserver, trackingRouteObserver],
     routes: [
@@ -76,14 +87,8 @@ final routerProvider = Provider<GoRouter>(
             restorationScopeId: 'tab-2',
             routes: [
               GoRoute(
-                path: '/prescription',
-                builder: (_, state) => ProtectedRoute(
-                  destination: state.uri.toString(),
-                  child: PrescriptionScreen(
-                    requestedMedicineId:
-                        state.uri.queryParameters['medicineId'],
-                  ),
-                ),
+                path: '/favorites',
+                builder: (_, _) => const FavoritesScreen(),
               ),
             ],
           ),
@@ -109,6 +114,48 @@ final routerProvider = Provider<GoRouter>(
             ],
           ),
         ],
+      ),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(
+        path: '/account/action',
+        redirect: (_, state) {
+          pendingAccountLink = state.uri;
+          return '/account/confirm';
+        },
+      ),
+      GoRoute(
+        path: '/account/confirm',
+        builder: (_, _) =>
+            EmailActionScreen.fromLink(pendingAccountLink ?? Uri()),
+      ),
+      GoRoute(
+        path: '/account/email/:stage',
+        redirect: (_, state) =>
+            const {
+              'forgot',
+              'request-verify',
+              'pending',
+            }.contains(state.pathParameters['stage'])
+            ? null
+            : '/login',
+        builder: (_, state) => EmailActionScreen.forRoute(
+          state.pathParameters['stage']!,
+          state.extra is String ? state.extra! as String : '',
+        ),
+      ),
+      GoRoute(
+        path: '/orders/:id/receipt',
+        builder: (_, state) => ProtectedRoute(
+          destination: state.uri.toString(),
+          child: OrderReceiptScreen(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/orders/:id/returns',
+        builder: (_, state) => ProtectedRoute(
+          destination: state.uri.toString(),
+          child: OrderReturnsScreen(id: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(
@@ -145,7 +192,16 @@ final routerProvider = Provider<GoRouter>(
             CuratedCollectionScreen(slug: state.pathParameters['slug']!),
       ),
 
-      GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
+      GoRoute(
+        path: '/prescription',
+        builder: (_, state) => ProtectedRoute(
+          destination: state.uri.toString(),
+          child: PrescriptionScreen(
+            requestedMedicineId: state.uri.queryParameters['medicineId'],
+            recordId: state.uri.queryParameters['record'],
+          ),
+        ),
+      ),
       GoRoute(
         path: '/addresses',
         builder: (_, state) => ProtectedRoute(
@@ -288,8 +344,8 @@ final routerProvider = Provider<GoRouter>(
         ),
       ),
     ],
-  ),
-);
+  );
+});
 
 class PharmacyApp extends ConsumerWidget {
   const PharmacyApp({super.key});

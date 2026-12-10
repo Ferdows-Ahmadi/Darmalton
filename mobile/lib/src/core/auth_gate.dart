@@ -23,7 +23,7 @@ String safeReturnLocation(String? value) {
       uri.path == '/welcome' ||
       uri.fragment.isNotEmpty ||
       !RegExp(
-        r'^/(catalogue|collections/[A-Za-z0-9-]+|categories|favorites|cart|checkout|prescription|profile|search|notifications(?:/[A-Za-z0-9-]+)?|orders(?:/[A-Za-z0-9-]+(?:/confirmation)?)?|addresses(?:/new|/[A-Za-z0-9-]+/edit)?|medicines/[A-Za-z0-9-]+|settings(?:/(profile|security|about|terms|privacy|help|contact))?)$',
+        r'^/(catalogue|collections/[A-Za-z0-9-]+|categories|favorites|cart|checkout|prescription|profile|search|notifications(?:/[A-Za-z0-9-]+)?|orders(?:/[A-Za-z0-9-]+(?:/(?:confirmation|receipt|returns))?)?|addresses(?:/new|/[A-Za-z0-9-]+/edit)?|medicines/[A-Za-z0-9-]+|settings(?:/(profile|security|about|terms|privacy|help|contact))?)$',
       ).hasMatch(uri.path)) {
     return '/catalogue';
   }

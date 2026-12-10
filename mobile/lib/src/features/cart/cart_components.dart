@@ -12,14 +12,14 @@ import '../../presentation/v2/tokens.dart';
 
 // Cart-only semantic surfaces; identical roles in every locale.
 abstract final class CartColors {
-  static const aqua = Color(0xFFEAF0FF);
-  static const information = Color(0xFFEBF1FF);
-  static const prescription = Color(0xFF925E10);
-  static const prescriptionSurface = Color(0xFFFFF0D5);
-  static const destructive = Color(0xFFB32737);
-  static const destructiveSurface = Color(0xFFFFECED);
-  static const totalSurface = Color(0xFFF0F4FE);
-  static const imageSurface = Color(0xFFF7F9FF);
+  static const aqua = V2.ice;
+  static const information = V2.tint;
+  static const prescription = V2.action;
+  static const prescriptionSurface = V2.tint;
+  static const destructive = V2.danger;
+  static const destructiveSurface = V2.ice;
+  static const totalSurface = V2.surface;
+  static const imageSurface = V2.ice;
 }
 
 String cartCount(int value) => DariStrings.isEnglish
@@ -118,7 +118,7 @@ class CartTitle extends ConsumerWidget {
         const SizedBox(width: 2),
         Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
                 DariStrings.t(
@@ -126,7 +126,7 @@ class CartTitle extends ConsumerWidget {
                   'Your cart ($count)',
                 ),
                 style: V2.text(
-                  20,
+                  17,
                   color: V2.ink,
                   weight: FontWeight.w700,
                   height: 1.2,
@@ -164,11 +164,14 @@ class CartLineCard extends StatelessWidget {
     this.onDecrease,
     this.onIncrease,
     this.onRemove,
+    this.saved = false,
+    this.onFavorite,
     super.key,
   });
   final CartItem item;
   final ValueListenable<bool>? busy;
-  final bool enabled;
+  final bool enabled, saved;
+  final VoidCallback? onFavorite;
   final VoidCallback? onDecrease, onIncrease, onRemove;
   @override
   Widget build(BuildContext context) {
@@ -188,13 +191,7 @@ class CartLineCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x11182C58),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
+        border: Border.all(color: V2.line),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
@@ -222,7 +219,9 @@ class CartLineCard extends StatelessWidget {
                   Stack(
                     children: [
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 42),
+                        padding: EdgeInsetsDirectional.only(
+                          end: onFavorite == null ? 38 : 73,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -269,6 +268,34 @@ class CartLineCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (onFavorite != null)
+                        PositionedDirectional(
+                          top: 0,
+                          end: 36,
+                          child: IconButton(
+                            key: ValueKey('cart-favorite-${item.id}'),
+                            tooltip: saved
+                                ? DariStrings.t(
+                                    'حذف از علاقه‌مندی‌ها',
+                                    'Remove from favorites',
+                                  )
+                                : DariStrings.t(
+                                    'ذخیره در علاقه‌مندی‌ها',
+                                    'Save to favorites',
+                                  ),
+                            onPressed: enabled ? onFavorite : null,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 36,
+                              height: 42,
+                            ),
+                            icon: Icon(
+                              saved ? Icons.favorite : Icons.favorite_border,
+                              color: saved ? V2.action : V2.muted,
+                              size: 18,
+                            ),
+                          ),
+                        ),
                       PositionedDirectional(
                         top: 0,
                         end: 0,
@@ -284,7 +311,7 @@ class CartLineCard extends StatelessWidget {
                               width: 36,
                               height: 36,
                               decoration: const BoxDecoration(
-                                color: CartColors.destructiveSurface,
+                                color: V2.surface,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -364,7 +391,6 @@ class CartLineCard extends StatelessWidget {
                             ),
                       style: V2.text(11, color: V2.muted),
                     ),
-                  const SizedBox(height: 7),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final stepper = _GuardedAction(
@@ -631,13 +657,13 @@ class CartFooter extends ConsumerWidget {
                 ? null
                 : () => context.push('/checkout'),
             label: DariStrings.t('ادامه به پرداخت', 'Proceed to checkout'),
-            radius: 25,
+            radius: 14,
             child: Container(
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: V2.action,
-                borderRadius: BorderRadius.circular(25),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,

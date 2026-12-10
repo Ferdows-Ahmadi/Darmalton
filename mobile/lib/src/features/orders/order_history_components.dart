@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+import 'order_reorder_button.dart';
 import 'package:flutter/material.dart';
 import '../../core/models.dart';
 import '../../presentation/v2/tokens.dart';
@@ -15,6 +17,13 @@ List<Order> historyFilter(List<Order> orders, HistoryFilter filter) => orders
     .where(
       (order) => switch (filter) {
         HistoryFilter.all => true,
+        HistoryFilter.review => order.status == 'PENDING',
+        HistoryFilter.preparing => [
+          'CONFIRMED',
+          'PREPARING',
+          'READY_FOR_DELIVERY',
+        ].contains(order.status),
+        HistoryFilter.shipping => order.status == 'OUT_FOR_DELIVERY',
         HistoryFilter.active => trackingActive(order.status),
         HistoryFilter.completed => order.status == 'DELIVERED',
         HistoryFilter.cancelled => {
@@ -115,6 +124,29 @@ class HistoryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 9),
+          if (active)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Row(
+                children: [
+                  for (final step in trackingStages)
+                    Expanded(
+                      child: Container(
+                        height: 4,
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: BoxDecoration(
+                          color:
+                              trackingStages.indexOf(step) <=
+                                  trackingStages.indexOf(order.status)
+                              ? V2.action
+                              : V2.ice,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           Row(
             children: [
               for (final item in order.items.take(2)) ...[
@@ -156,37 +188,61 @@ class HistoryCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 9),
-          SizedBox(
-            width: double.infinity,
-            child: active
-                ? FilledButton.icon(
-                    key: ValueKey('history-open-${order.id}'),
-                    style: buttonStyle,
-                    onPressed: open,
-                    icon: const Icon(Icons.local_shipping_outlined, size: 18),
-                    label: Text(
-                      copy.track,
-                      style: V2.text(
-                        12,
-                        color: Colors.white,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                  )
-                : OutlinedButton.icon(
-                    key: ValueKey('history-open-${order.id}'),
-                    style: buttonStyle,
-                    onPressed: open,
-                    icon: const Icon(Icons.description_outlined, size: 18),
-                    label: Text(
-                      copy.details,
-                      style: V2.text(
-                        12,
-                        color: V2.action,
-                        weight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+          if (order.items.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                order.items.take(2).map((i) => i.displayName).join('، '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: V2.text(12, color: V2.ink, weight: FontWeight.w600),
+              ),
+            ),
+          if ((order.deliveryAddress['city'] ?? '').isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                [order.deliveryAddress['label'], order.deliveryAddress['city']]
+                    .whereType<String>()
+                    .where((v) => v.trim().isNotEmpty)
+                    .join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: V2.text(11, color: V2.muted),
+              ),
+            ),
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            alignment: WrapAlignment.end,
+            children: [
+              if (active)
+                OutlinedButton.icon(
+                  style: buttonStyle,
+                  onPressed: () => context.push('/settings/help'),
+                  icon: const Icon(Icons.support_agent, size: 16),
+                  label: Text(copy.t('پشتیبانی', 'Support', 'مرسته')),
+                ),
+              if (!active) OrderReorderButton(order: order),
+              if (!active)
+                OutlinedButton.icon(
+                  style: buttonStyle,
+                  onPressed: () => context.push('/orders/${order.id}/receipt'),
+                  icon: const Icon(Icons.receipt_outlined, size: 16),
+                  label: Text(copy.t('رسید', 'Receipt', 'رسید')),
+                ),
+              FilledButton.icon(
+                key: ValueKey('history-open-${order.id}'),
+                style: buttonStyle,
+                onPressed: open,
+                icon: Icon(
+                  active ? Icons.local_shipping_outlined : Icons.arrow_forward,
+                  size: 16,
+                ),
+                label: Text(active ? copy.track : copy.details),
+              ),
+            ],
           ),
         ],
       ),

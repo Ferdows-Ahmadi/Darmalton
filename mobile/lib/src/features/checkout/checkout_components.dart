@@ -355,65 +355,184 @@ class CheckoutPrescription extends StatelessWidget {
   }
 }
 
-class CheckoutPayment extends StatelessWidget {
-  const CheckoutPayment({super.key});
+class CheckoutProgress extends StatelessWidget {
+  const CheckoutProgress({super.key});
   @override
   Widget build(BuildContext context) {
-    final copy = CheckoutCopy.of(context);
-    return CheckoutPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            copy.payment,
-            style: V2.text(16, color: V2.ink, weight: FontWeight.w700),
+    final t = CheckoutCopy.of(context).t;
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 10,
+      runSpacing: 4,
+      children: [
+        for (final step in [
+          (Icons.check_circle_outline, t('سبد خرید', 'Cart'), V2.success),
+          (
+            Icons.looks_two_rounded,
+            t('آدرس و پرداخت', 'Address & payment'),
+            V2.action,
           ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: CartColors.aqua,
-              border: Border.all(color: V2.brand.withValues(alpha: .5)),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Semantics(
-              selected: true,
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.payments_outlined,
-                    size: 24,
-                    color: V2.action,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          copy.cod,
-                          style: V2.text(
-                            14,
-                            weight: FontWeight.w700,
-                            color: V2.ink,
-                          ),
-                        ),
-                        Text(copy.codBody, style: V2.text(12, color: V2.muted)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.radio_button_checked,
-                    size: 22,
-                    color: V2.action,
-                  ),
-                ],
+          (Icons.looks_3_outlined, t('تأیید نهایی', 'Confirm'), V2.muted),
+        ])
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(step.$1, color: step.$3, size: 16),
+              const SizedBox(width: 4),
+              Text(step.$2, style: V2.text(11, color: step.$3)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class CheckoutMethods extends StatelessWidget {
+  const CheckoutMethods({
+    required this.quote,
+    required this.payment,
+    required this.delivery,
+    required this.busy,
+    required this.onPayment,
+    required this.onDelivery,
+    super.key,
+  });
+  final CheckoutQuote? quote;
+  final String payment, delivery;
+  final bool busy;
+  final ValueChanged<String> onPayment, onDelivery;
+  @override
+  Widget build(BuildContext context) {
+    final copy = CheckoutCopy.of(context), t = copy.t;
+    Widget choice(
+      String key,
+      IconData icon,
+      String title,
+      String sub,
+      bool selected,
+      bool available,
+      VoidCallback select,
+    ) => Semantics(
+      selected: selected,
+      enabled: available,
+      button: true,
+      child: InkWell(
+        key: ValueKey('checkout-method-$key'),
+        onTap: available && !busy ? select : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: available ? V2.tint : V2.ice,
+                radius: 18,
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: available ? V2.action : V2.muted,
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: V2.text(
+                        13,
+                        weight: FontWeight.w700,
+                        color: available ? V2.ink : V2.muted,
+                      ),
+                    ),
+                    Text(sub, style: V2.text(11, color: V2.muted)),
+                  ],
+                ),
+              ),
+              Icon(
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                size: 18,
+                color: selected ? V2.action : V2.line,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
+    );
+    final unavailable = t('فعلاً در دسترس نیست', 'Currently unavailable');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          t('روش تحویل', 'Delivery method'),
+          style: V2.text(15, weight: FontWeight.w700),
+        ),
+        const SizedBox(height: 5),
+        CheckoutPanel(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final v in {'STANDARD', ...?(quote?.deliveries), delivery})
+                ChoiceChip(
+                  label: Text(
+                    v == 'EXPRESS'
+                        ? t('ارسال فوری', 'Express delivery')
+                        : t('تحویل عادی', 'Standard delivery'),
+                  ),
+                  selected: delivery == v,
+                  onSelected: busy ? null : (_) => onDelivery(v),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 9),
+        Text(copy.payment, style: V2.text(15, weight: FontWeight.w700)),
+        const SizedBox(height: 5),
+        CheckoutPanel(
+          child: Column(
+            children: [
+              choice(
+                'cash',
+                Icons.payments_outlined,
+                copy.cod,
+                copy.codBody,
+                payment == 'CASH_ON_DELIVERY',
+                true,
+                () => onPayment('CASH_ON_DELIVERY'),
+              ),
+              const Divider(height: 1),
+              choice(
+                'bank',
+                Icons.account_balance_outlined,
+                t('انتقال بانکی', 'Bank transfer'),
+                quote?.payments.contains('BANK_TRANSFER') == true
+                    ? t(
+                        'معلومات بانکی در رسید نمایش داده می‌شود',
+                        'Transfer details appear on your receipt',
+                      )
+                    : unavailable,
+                payment == 'BANK_TRANSFER',
+                quote?.payments.contains('BANK_TRANSFER') == true,
+                () => onPayment('BANK_TRANSFER'),
+              ),
+              const Divider(height: 1),
+              choice(
+                'card',
+                Icons.credit_card,
+                t('پرداخت آنلاین با کارت', 'Online card payment'),
+                unavailable,
+                false,
+                false,
+                () {},
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

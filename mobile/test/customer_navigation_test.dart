@@ -57,7 +57,7 @@ void main() {
     expect(CustomerDestination.primary.map((d) => d.route), [
       '/catalogue',
       '/categories',
-      '/prescription',
+      '/favorites',
       '/orders',
       '/profile',
     ]);
@@ -112,9 +112,7 @@ void main() {
         expect(find.text('BODY ${d.name}'), findsOneWidget);
         expect(find.byType(V2Navigation), findsOneWidget);
         expect(
-          tester
-              .widget<V2Navigation>(find.byType(V2Navigation))
-              .destination,
+          tester.widget<V2Navigation>(find.byType(V2Navigation)).destination,
           d,
         );
       }

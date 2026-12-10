@@ -6,7 +6,7 @@ import '../presentation/v2/tokens.dart';
 abstract final class DarmaltonColors {
   // Compatibility names for screens that still import the original theme.
   static const teal = V2.action;
-  static const tealDark = Color(0xff0645b5);
+  static const tealDark = Color(0xff923b21);
   static const mint = V2.ice;
   static const mintStrong = V2.tint;
   static const ink = V2.ink;

@@ -96,6 +96,10 @@ class CheckoutQuote {
     required this.total,
     required this.productCount,
     required this.packCount,
+    this.deliveries = const ['STANDARD'],
+    this.payments = const ['CASH_ON_DELIVERY'],
+    this.delivery = 'STANDARD',
+    this.payment = 'CASH_ON_DELIVERY',
   });
   final String addressId,
       version,
@@ -106,8 +110,18 @@ class CheckoutQuote {
       fee,
       total;
   final int productCount, packCount;
+  final String delivery, payment;
+  final List<String> deliveries, payments;
   factory CheckoutQuote.fromJson(Map<String, dynamic> json) => CheckoutQuote(
     addressId: json['address_id'] as String,
+    delivery: json['delivery_method'] as String? ?? 'STANDARD',
+    payment: json['payment_method'] as String? ?? 'CASH_ON_DELIVERY',
+    deliveries:
+        (json['delivery_options'] as List?)?.whereType<String>().toList() ??
+        const ['STANDARD'],
+    payments:
+        (json['payment_options'] as List?)?.whereType<String>().toList() ??
+        const ['CASH_ON_DELIVERY'],
     version: json['checkout_version'] as String,
     pricingVersion: json['pricing_version'] as String,
     gross: json['gross_subtotal'] as String,
@@ -121,15 +135,20 @@ class CheckoutQuote {
 }
 
 final checkoutQuoteProvider = FutureProvider.autoDispose
-    .family<CheckoutQuote, ({String address, String pricing})>((
-      ref,
-      key,
-    ) async {
+    .family<
+      CheckoutQuote,
+      ({String address, String pricing, String delivery, String payment})
+    >((ref, key) async {
       final response = await ref
           .watch(apiClientProvider)
           .post<Map<String, dynamic>>(
             '/orders/quote/',
-            data: {'address_id': key.address, 'channel': 'mobile'},
+            data: {
+              'address_id': key.address,
+              'channel': 'mobile',
+              'delivery_method': key.delivery,
+              'payment_method': key.payment,
+            },
           );
       final quote = CheckoutQuote.fromJson(response.data!);
       if (quote.addressId != key.address ||

@@ -1,5 +1,5 @@
+import 'order_reorder_button.dart';
 import '../notifications/notification_data.dart';
-import '../../core/customer_demo.dart';
 import '../../core/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,9 +112,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
   }
 
   bool _updating = false;
-  Future<void> _update(Order order, {required bool cancel}) async {
-    if (_updating || (!cancel && !customerDemo)) return;
-    if (cancel) {
+  Future<void> _cancel(Order order) async {
+    if (_updating) return;
+    {
       final yes = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -135,9 +135,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
     }
     setState(() => _updating = true);
     try {
-      final path = cancel
-          ? '/orders/${order.id}/cancel/'
-          : '/demo/orders/${order.id}/advance/';
+      final path = '/orders/${order.id}/cancel/';
       await ref.read(apiClientProvider).post<Map<String, dynamic>>(path);
       if (!mounted) return;
       ref.invalidate(trackingOrderProvider(order.id));
@@ -253,14 +251,20 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
                         style: V2.text(11, color: V2.muted, height: 1.4),
                       ),
                     ),
-                  TrackingStatusBanner(status: order.status),
+                  TrackingStatusBanner(
+                    status: order.status,
+                    number: order.orderNumber,
+                  ),
                   const SizedBox(height: 10),
-                  TrackingTimeline(order: order), const SizedBox(height: 8),
+
                   if (order.status != 'CANCELLED' &&
                       order.status != 'REJECTED') ...[
-                    const DeliveryStageArt(),
+                    DeliveryStageArt(
+                      destination: order.deliveryAddress['city'] ?? '',
+                    ),
                     const SizedBox(height: 12),
                   ],
+                  TrackingTimeline(order: order), const SizedBox(height: 9),
                   Text(
                     copy.t('جزئیات تحویل', 'Delivery details'),
                     style: V2.text(18, color: V2.ink, weight: FontWeight.w700),
@@ -276,24 +280,26 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
                   if (order.status == 'PENDING')
                     OutlinedButton(
                       key: const Key('order-cancel'),
-                      onPressed: _updating
-                          ? null
-                          : () => _update(order, cancel: true),
+                      onPressed: _updating ? null : () => _cancel(order),
                       child: Text(DariStrings.t('لغو سفارش', 'Cancel order')),
                     ),
-                  if (customerDemo && trackingActive(order.status))
-                    OutlinedButton(
-                      key: const Key('order-demo-advance'),
-                      onPressed: _updating
-                          ? null
-                          : () => _update(order, cancel: false),
-                      child: Text(
-                        DariStrings.t(
-                          'شبیه‌سازی مرحلهٔ بعدی',
-                          'Simulate next tracking step',
-                        ),
+                  if (!trackingActive(order.status))
+                    OrderReorderButton(order: order),
+                  if (order.status == 'DELIVERED')
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          context.push('/orders/${order.id}/returns'),
+                      icon: const Icon(Icons.assignment_return_outlined),
+                      label: Text(
+                        DariStrings.t('برگشت و بازپرداخت', 'Returns & refunds'),
                       ),
                     ),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        context.push('/orders/${order.id}/receipt'),
+                    icon: const Icon(Icons.receipt_outlined),
+                    label: Text(DariStrings.t('مشاهده رسید', 'View receipt')),
+                  ),
                 ],
               ],
             ),

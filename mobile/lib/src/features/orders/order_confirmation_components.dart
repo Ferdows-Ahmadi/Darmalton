@@ -177,9 +177,17 @@ class ConfirmationPayment extends StatelessWidget {
                 Text(
                   order.paymentMethod == 'CASH_ON_DELIVERY'
                       ? copy.cod
+                      : order.paymentMethod == 'BANK_TRANSFER'
+                      ? copy.t('انتقال بانکی', 'Bank transfer')
                       : copy.unavailablePayment,
                   style: V2.text(12, color: V2.ink, weight: FontWeight.w600),
                 ),
+                if (order.paymentMethod == 'BANK_TRANSFER' &&
+                    order.transferInstructions.isNotEmpty)
+                  SelectableText(
+                    order.transferInstructions,
+                    style: V2.text(12, color: V2.body),
+                  ),
                 Text(label, style: V2.text(11, color: color)),
               ],
             ),

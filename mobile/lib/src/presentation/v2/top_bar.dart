@@ -1,5 +1,3 @@
-import '../../core/customer_demo.dart';
-import '../../core/customer_navigation.dart' show openCustomerLocation;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/strings.dart';
@@ -14,37 +12,11 @@ class V2Wordmark extends StatelessWidget {
   const V2Wordmark({super.key});
   @override
   Widget build(BuildContext context) {
-    Localizations.localeOf(context);
-    return Semantics(
-      image: true,
-      label: DariStrings.appName,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: customerDemo ? 88 : 112,
-              height: 42,
-              // Enlarge the supplied artwork, including its lettering. No redraw/mirror.
-              child: Center(
-                child: Image.asset(
-                  'assets/branding/darmalton-wordmark.png',
-                  width: 112,
-                  fit: BoxFit.contain,
-                  excludeFromSemantics: true,
-                ),
-              ),
-            ),
-            if (customerDemo)
-              Text(
-                DariStrings.t('آزمایشی', 'Demo'),
-                style: V2.text(10, color: V2.muted),
-              ),
-          ],
-        ),
-      ),
+    return Image.asset(
+      'assets/stitch/wordmark.webp',
+      height: 24,
+      fit: BoxFit.contain,
+      semanticLabel: DariStrings.appName,
     );
   }
 }
@@ -168,13 +140,6 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
               () => context.push('/notifications'),
               count: unread,
             ),
-            if (!back)
-              action(
-                'account-menu-button',
-                DariStrings.t('حساب کاربری', 'Account'),
-                Icons.person_outline_rounded,
-                () => openCustomerLocation(context, '/profile'),
-              ),
           ],
         ),
       ),

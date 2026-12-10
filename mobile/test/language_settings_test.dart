@@ -105,7 +105,7 @@ void main() {
         ).scale(20),
         26,
       );
-      await tester.tap(find.byKey(const Key('account-menu-button')));
+      await tester.tap(find.byKey(const Key('nav-account')));
       await pumpUi(tester);
       await tester.ensureVisible(find.byKey(const Key('account-settings')));
       await pumpUi(tester);
@@ -137,9 +137,13 @@ void main() {
     await pumpUi(tester);
     expect(find.text('خانه'), findsWidgets);
 
-    await tester.tap(find.byKey(const Key('account-menu-button')));
+    await tester.tap(find.byKey(const Key('nav-account')));
     await pumpUi(tester);
-    await tester.ensureVisible(find.byKey(const Key('account-language')));
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const Key('account-language'))),
+      alignment: .35,
+    );
+    await pumpUi(tester);
     await tester.tap(find.byKey(const Key('account-language')));
     await pumpUi(tester);
     await tester.tap(find.text('English').first);
@@ -157,7 +161,11 @@ void main() {
       TextDirection.ltr,
     );
 
-    await tester.ensureVisible(find.byKey(const Key('account-language')));
+    await Scrollable.ensureVisible(
+      tester.element(find.byKey(const Key('account-language'))),
+      alignment: .35,
+    );
+    await pumpUi(tester);
     await tester.tap(find.byKey(const Key('account-language')));
     await pumpUi(tester);
     await tester.tap(find.text('Dari').first);
@@ -220,15 +228,19 @@ void main() {
       await tester.binding.handlePopRoute();
       await pumpUi(tester);
 
-      await tester.tap(find.byKey(const Key('account-menu-button')));
+      await tester.tap(find.byKey(const Key('nav-account')));
       await pumpUi(tester);
-      await tester.ensureVisible(find.byKey(const Key('account-language')));
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('account-language'))),
+        alignment: .35,
+      );
+      await pumpUi(tester);
       await tester.tap(find.byKey(const Key('account-language')));
       await pumpUi(tester);
       await tester.tap(find.text('English').first);
       await pumpUi(tester);
 
-      await tester.tap(find.byIcon(Icons.home_outlined));
+      await tester.tap(find.byKey(const ValueKey('nav-home')));
       await pumpUi(tester);
       await tester.tap(find.byKey(const Key('home-search')));
       await pumpUi(tester);
@@ -243,25 +255,26 @@ void main() {
     },
   );
 
-  testWidgets('Home avatar opens Account with Orders and Settings reachable', (
-    tester,
-  ) async {
-    final cache = MemorySettingsCache();
-    await tester.pumpWidget(languageHarness(cache));
-    await pumpUi(tester);
+  testWidgets(
+    'Home account tab opens Account with Orders and Settings reachable',
+    (tester) async {
+      final cache = MemorySettingsCache();
+      await tester.pumpWidget(languageHarness(cache));
+      await pumpUi(tester);
 
-    await tester.tap(find.byKey(const Key('account-menu-button')));
-    await pumpUi(tester);
+      await tester.tap(find.byKey(const Key('nav-account')));
+      await pumpUi(tester);
 
-    expect(find.text('حساب کاربری من'), findsOneWidget);
-    expect(find.text('سفارش‌های من'), findsWidgets);
-    expect(find.byKey(const Key('account-settings')), findsOneWidget);
-    expect(find.byKey(const ValueKey('nav-favorites')), findsNothing);
-    expect(find.byKey(const ValueKey('nav-account')), findsOneWidget);
-    expect(find.byKey(const Key('account-back')), findsOneWidget);
+      expect(find.text('حساب کاربری من'), findsOneWidget);
+      expect(find.text('سفارش‌های من'), findsWidgets);
+      expect(find.byKey(const Key('account-settings')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav-favorites')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav-account')), findsOneWidget);
+      expect(find.byKey(const Key('account-back')), findsOneWidget);
 
-    await tester.binding.handlePopRoute();
-    await pumpUi(tester);
-    expect(find.byKey(const Key('account-menu-button')), findsOneWidget);
-  });
+      await tester.binding.handlePopRoute();
+      await pumpUi(tester);
+      expect(find.byKey(const Key('nav-account')), findsOneWidget);
+    },
+  );
 }

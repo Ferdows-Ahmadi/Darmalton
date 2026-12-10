@@ -83,9 +83,16 @@ Future<bool> deleteSavedAddress(
     return true;
   } catch (error) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            DariStrings.t(
+              'آدرس حذف نشد. دوباره کوشش کنید.',
+              'Could not delete the address. Try again.',
+            ),
+          ),
+        ),
+      );
     }
     return false;
   }

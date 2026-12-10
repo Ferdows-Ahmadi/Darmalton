@@ -352,251 +352,302 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
             child: Form(
               key: form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    copy.editorSubtitle,
-                    style: V2.text(13, color: V2.muted),
-                  ),
-                  const SizedBox(height: 20),
-                  _field('label', Icons.label_outline_rounded, limit: 50),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final label in ['Home', 'Work', 'Family', 'Other'])
-                        ChoiceChip(
-                          label: Text(copy.label(label)),
-                          selected:
-                              copy.label(controllers['label']!.text) ==
-                              copy.label(label),
-                          selectedColor: DarmaltonColors.mint,
-                          showCheckmark: false,
-                          labelStyle: V2.text(12, color: V2.action),
-                          visualDensity: VisualDensity.compact,
-                          onSelected: saving
-                              ? null
-                              : (_) => setState(
-                                  () => controllers['label']!.text = copy.label(
-                                    label,
-                                  ),
-                                ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _heading(copy.contact),
-                  _field(
-                    'recipient_name',
-                    Icons.person_outline,
-                    required: true,
-                    limit: 150,
-                  ),
-                  _field(
-                    'recipient_phone',
-                    Icons.phone_outlined,
-                    required: true,
-                    limit: 32,
-                  ),
-                  _heading(copy.addressSection),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: _field(
-                          'province',
-                          Icons.map_outlined,
-                          required: true,
-                          limit: 100,
-                        ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: V2.cardRadius,
+                  border: Border.all(color: V2.line),
+                ),
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: V2.tint,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _field(
-                          'city',
-                          Icons.location_city_outlined,
-                          required: true,
-                          limit: 100,
-                        ),
-                      ),
-                    ],
-                  ),
-                  _field('district', Icons.map_outlined, limit: 100),
-                  _field(
-                    'street_address',
-                    Icons.home_outlined,
-                    required: true,
-                    lines: 2,
-                  ),
-                  _field('landmark', Icons.signpost_outlined),
-                  _field(
-                    'delivery_instructions',
-                    Icons.notes_rounded,
-                    lines: 2,
-                  ),
-                  _heading(copy.location),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: DarmaltonColors.mint,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          copy.locationBody,
-                          style: V2.text(13, color: V2.muted),
-                        ),
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
-                          key: const Key('address-current-location'),
-                          onPressed: saving || locating ? null : _locate,
-                          icon: locating
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.my_location_rounded, size: 20),
-                          label: Text(
-                            locating ? copy.locating : copy.useLocation,
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.local_shipping_outlined,
+                            size: 18,
+                            color: V2.action,
                           ),
-                        ),
-                        TextButton.icon(
-                          key: const Key('address-open-map'),
-                          onPressed: saving || locating ? null : () => _map(),
-                          icon: const Icon(Icons.map_outlined, size: 20),
-                          label: Text(copy.chooseMap),
-                        ),
-                        if (locationError != null)
-                          Text(
-                            locationError!,
-                            key: const Key('address-location-error'),
-                            style: V2.text(13, color: V2.body),
-                          ),
-                        if (latitude != null && longitude != null)
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.pin_drop_outlined,
-                                size: 20,
-                                color: V2.action,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              copy.t(
+                                'برای بررسی خدمات تحویل، آدرس دقیق خود را وارد کنید.',
+                                'Enter your address to check delivery options at checkout.',
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      copy.locationSelected,
-                                      style: V2.text(13, color: V2.ink),
-                                    ),
-                                    Text(
-                                      '${latitude!.toStringAsFixed(6)}, ${longitude!.toStringAsFixed(6)}',
-                                      textDirection: TextDirection.ltr,
-                                      style: V2.text(12, color: V2.muted),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: copy.removeLocation,
-                                onPressed: saving
-                                    ? null
-                                    : () => setState(() {
-                                        latitude = null;
-                                        longitude = null;
-                                      }),
-                                icon: const Icon(Icons.close_rounded, size: 20),
-                              ),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: defaultAddress
-                          ? DarmaltonColors.mintStrong
-                          : V2.surface,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            copy.setDefault,
-                            style: V2.text(
-                              14,
-                              color: defaultAddress ? V2.success : V2.body,
+                              style: V2.text(12),
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _field('label', Icons.label_outline_rounded, limit: 50),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final label in ['Home', 'Work', 'Family', 'Other'])
+                          ChoiceChip(
+                            label: Text(copy.label(label)),
+                            selected:
+                                copy.label(controllers['label']!.text) ==
+                                copy.label(label),
+                            selectedColor: DarmaltonColors.mint,
+                            showCheckmark: false,
+                            labelStyle: V2.text(12, color: V2.action),
+                            visualDensity: VisualDensity.compact,
+                            onSelected: saving
+                                ? null
+                                : (_) => setState(
+                                    () => controllers['label']!.text = copy
+                                        .label(label),
+                                  ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _heading(copy.contact),
+                    LayoutBuilder(
+                      builder: (_, constraints) {
+                        final name = _field(
+                              'recipient_name',
+                              Icons.person_outline,
+                              required: true,
+                              limit: 150,
+                            ),
+                            phone = _field(
+                              'recipient_phone',
+                              Icons.phone_outlined,
+                              required: true,
+                              limit: 32,
+                            );
+                        return constraints.maxWidth >= 300 &&
+                                MediaQuery.textScalerOf(context).scale(1) <= 1.2
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(child: name),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: phone),
+                                ],
+                              )
+                            : Column(children: [name, phone]);
+                      },
+                    ),
+                    _heading(copy.addressSection),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: _field(
+                            'province',
+                            Icons.map_outlined,
+                            required: true,
+                            limit: 100,
+                          ),
                         ),
-                        Switch(
-                          key: const Key('address-set-default'),
-                          value: defaultAddress,
-                          activeTrackColor: V2.success,
-                          onChanged: saving
-                              ? null
-                              : (value) =>
-                                    setState(() => defaultAddress = value),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _field(
+                            'city',
+                            Icons.location_city_outlined,
+                            required: true,
+                            limit: 100,
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  if (submitError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        submitError!,
-                        style: V2.text(13, color: CartColors.destructive),
+                    _field('district', Icons.map_outlined, limit: 100),
+                    _field(
+                      'street_address',
+                      Icons.home_outlined,
+                      required: true,
+                      lines: 2,
+                    ),
+                    _field('landmark', Icons.signpost_outlined),
+                    _field(
+                      'delivery_instructions',
+                      Icons.notes_rounded,
+                      lines: 2,
+                    ),
+                    _heading(copy.location),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: DarmaltonColors.mint,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            copy.locationBody,
+                            style: V2.text(12, color: V2.muted),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            key: const Key('address-current-location'),
+                            onPressed: saving || locating ? null : _locate,
+                            icon: locating
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.my_location_rounded,
+                                    size: 20,
+                                  ),
+                            label: Text(
+                              locating ? copy.locating : copy.useLocation,
+                            ),
+                          ),
+                          TextButton.icon(
+                            key: const Key('address-open-map'),
+                            onPressed: saving || locating ? null : () => _map(),
+                            icon: const Icon(Icons.map_outlined, size: 20),
+                            label: Text(copy.chooseMap),
+                          ),
+                          if (locationError != null)
+                            Text(
+                              locationError!,
+                              key: const Key('address-location-error'),
+                              style: V2.text(13, color: V2.body),
+                            ),
+                          if (latitude != null && longitude != null)
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.pin_drop_outlined,
+                                  size: 20,
+                                  color: V2.action,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        copy.locationSelected,
+                                        style: V2.text(13, color: V2.ink),
+                                      ),
+                                      Text(
+                                        '${latitude!.toStringAsFixed(6)}, ${longitude!.toStringAsFixed(6)}',
+                                        textDirection: TextDirection.ltr,
+                                        style: V2.text(12, color: V2.muted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: copy.removeLocation,
+                                  onPressed: saving
+                                      ? null
+                                      : () => setState(() {
+                                          latitude = null;
+                                          longitude = null;
+                                        }),
+                                  icon: const Icon(
+                                    Icons.close_rounded,
+                                    size: 20,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
                       ),
                     ),
-                  if (offline)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        copy.offline,
-                        style: V2.text(13, color: V2.muted),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: defaultAddress
+                            ? DarmaltonColors.mintStrong
+                            : V2.surface,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              copy.setDefault,
+                              style: V2.text(
+                                14,
+                                color: defaultAddress ? V2.success : V2.body,
+                              ),
+                            ),
+                          ),
+                          Switch(
+                            key: const Key('address-set-default'),
+                            value: defaultAddress,
+                            activeTrackColor: V2.success,
+                            onChanged: saving
+                                ? null
+                                : (value) =>
+                                      setState(() => defaultAddress = value),
+                          ),
+                        ],
                       ),
                     ),
-                  if (widget.address != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 16),
-                      child: TextButton.icon(
-                        key: const Key('address-delete'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: CartColors.destructive,
+                    if (submitError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          submitError!,
+                          style: V2.text(13, color: CartColors.destructive),
                         ),
-                        onPressed: saving || offline
-                            ? null
-                            : () async {
-                                if (await deleteSavedAddress(
-                                      context,
-                                      ref,
-                                      widget.address!,
-                                    ) &&
-                                    context.mounted) {
-                                  Navigator.pop(context);
-                                }
-                              },
-                        icon: const Icon(
-                          Icons.delete_outline_rounded,
-                          size: 18,
-                        ),
-                        label: Text(copy.delete),
                       ),
-                    ),
-                ],
+                    if (offline)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          copy.offline,
+                          style: V2.text(12, color: V2.muted),
+                        ),
+                      ),
+                    if (widget.address != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: TextButton.icon(
+                          key: const Key('address-delete'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: CartColors.destructive,
+                          ),
+                          onPressed: saving || offline
+                              ? null
+                              : () async {
+                                  if (await deleteSavedAddress(
+                                        context,
+                                        ref,
+                                        widget.address!,
+                                      ) &&
+                                      context.mounted) {
+                                    Navigator.pop(context);
+                                  }
+                                },
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                          ),
+                          label: Text(copy.delete),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

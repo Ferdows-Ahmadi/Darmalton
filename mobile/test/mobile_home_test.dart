@@ -119,7 +119,7 @@ void main() {
     expect(CustomerDestination.primary.map((d) => d.route), [
       '/catalogue',
       '/categories',
-      '/prescription',
+      '/favorites',
       '/orders',
       '/profile',
     ]);
@@ -138,6 +138,10 @@ void main() {
     expect(
       CustomerDestination.forPath('/medicines/one'),
       CustomerDestination.categories,
+    );
+    expect(
+      CustomerDestination.forPath('/favorites'),
+      CustomerDestination.favorites,
     );
     expect(
       CustomerDestination.forPath('/prescription?medicineId=one'),
@@ -229,15 +233,15 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       await tester.drag(
-        find.byType(SingleChildScrollView),
+        find.byWidgetPredicate(
+          (w) =>
+              w is SingleChildScrollView && w.scrollDirection == Axis.vertical,
+        ),
         const Offset(0, -550),
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(
-        find.byKey(const ValueKey('card-footer-exact-sku')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('home-add-exact-sku')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('home-rx-badge-exact-sku')),
         findsOneWidget,
