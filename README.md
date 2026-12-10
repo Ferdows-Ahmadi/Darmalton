@@ -147,3 +147,7 @@ Release/deployment operators should start with
 `docs/RELEASE_CANDIDATE_STATUS.md`, `docs/FINAL_ACCEPTANCE_CHECKLIST.md` and
 `docs/PRODUCTION_DEPLOYMENT.md`; the environment, backup, Android and Hostinger
 runbooks linked there must be completed before public deployment.
+
+## Signature Terracotta Android review
+
+The rebuilt native application has an [emulator review guide](docs/qa/stitch-terracotta/REVIEW.md), an [offline comparison of the 41 supplied design frames](docs/qa/stitch-terracotta/index.html) and a [map from frames to routes](docs/qa/stitch-terracotta/FRAMES.md). The review package uses its own Android application ID and a loopback Django server with an isolated database.
