@@ -27,13 +27,16 @@ def test_registration_normalizes_email_and_does_not_require_contact_or_names(api
 
 
 @pytest.mark.parametrize("language", ["en", "fa", "ps"])
-def test_registration_preserves_guest_language_on_later_sign_in(api_client, language):
+def test_registration_preserves_guest_language_on_later_sign_in(
+    api_client, language, confirm_account_email
+):
     credentials = {"email": "reader@example.test", "password": "Safe-Test-Password-2026!"}
     result = api_client.post(
         reverse("register"), {**credentials, "preferred_language": language}, format="json"
     )
     assert result.status_code == 201
     assert result.data["user"]["preferred_language"] == language
+    assert confirm_account_email().status_code == 204
     login = api_client.post(reverse("login"), credentials, format="json")
     assert login.status_code == 200
     assert login.data["user"]["preferred_language"] == language

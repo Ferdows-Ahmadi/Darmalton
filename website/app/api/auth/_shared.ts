@@ -17,10 +17,10 @@ export async function authRequest(request: NextRequest, endpoint: string) {
   });
   const payload = await backend.json().catch(() => ({}));
   const response = NextResponse.json(
-    backend.ok ? { user: payload.user } : payload,
+    backend.ok ? { user: payload.user, verification_required: payload.verification_required } : payload,
     { status: backend.status }
   );
-  if (backend.ok) {
+  if (backend.ok && payload.access && payload.refresh) {
     const secure = process.env.NODE_ENV === "production";
     response.cookies.set(accessCookie, payload.access, {
       httpOnly: true,

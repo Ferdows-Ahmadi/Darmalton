@@ -1,6 +1,7 @@
 import secrets
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -48,6 +49,7 @@ def get_or_create_cart(customer, *, lock=False):
 
 def address_snapshot(address):
     return {
+        "address_id": str(address.pk),
         "label": address.label,
         "recipient_name": address.recipient_name,
         "recipient_phone": address.recipient_phone,
@@ -69,13 +71,36 @@ def _order_number():
 
 @transaction.atomic
 def create_order(
-    *, customer, address, pricing_version=None, checkout_version=None, channel="web", preview=False
+    *,
+    customer,
+    address,
+    pricing_version=None,
+    checkout_version=None,
+    channel="web",
+    preview=False,
+    replay=False,
+    delivery_method="STANDARD",
+    payment_method="CASH_ON_DELIVERY",
 ):
     address = (
         CustomerAddress.objects.select_for_update().filter(pk=address.pk, user=customer).first()
     )
     if not address:
         raise ValidationError("The selected address does not belong to this customer.")
+
+    if replay and not preview:
+        if not checkout_version:
+            raise ValidationError({"checkout_version": "A reviewed checkout quote is required."})
+        # All submissions of this quote lock its same owned address first.
+        previous = Order.objects.filter(customer=customer, receipt_key=checkout_version).first()
+        if previous is not None:
+            if (
+                previous.payment_method != payment_method
+                or previous.delivery_method != delivery_method
+                or previous.delivery_address.get("address_id") != str(address.pk)
+            ):
+                raise ValidationError("The request does not match the accepted checkout quote.")
+            return previous
 
     cart = (
         Cart.objects.select_for_update()
@@ -167,7 +192,13 @@ def create_order(
         prepared.append((cart_item, unit_price, line_total, allocations, quote))
 
     snapshot = address_snapshot(address)
-    payable = delivery_quote(address=address, snapshot=snapshot, prices=prices)
+    payable = delivery_quote(
+        address=address,
+        snapshot=snapshot,
+        prices=prices,
+        delivery_method=delivery_method,
+        payment_method=payment_method,
+    )
     if preview:
         return payable
     if checkout_version is not None and checkout_version != payable["checkout_version"]:
@@ -185,11 +216,24 @@ def create_order(
 
     # The pre-quote clients only supported free delivery. A nonzero fee always
     # needs explicit acceptance of an address-bound checkout quote.
-    if checkout_version is None and Decimal(payable["delivery_fee"]) != 0:
+    if checkout_version is None and (
+        Decimal(payable["delivery_fee"]) != 0
+        or payment_method != "CASH_ON_DELIVERY"
+        or delivery_method != "STANDARD"
+    ):
         raise CheckoutChanged(payable)
 
     order = Order.objects.create(
         order_number=_order_number(),
+        receipt_key=checkout_version if replay else None,
+        delivery_method=delivery_method,
+        payment_method=payment_method,
+        transfer_instructions=settings.BANK_TRANSFER_INSTRUCTIONS
+        if payment_method == "BANK_TRANSFER"
+        else "",
+        payment_status=Order.PaymentStatus.PENDING
+        if payment_method == "BANK_TRANSFER"
+        else Order.PaymentStatus.UNPAID,
         customer=customer,
         branch=cart.branch,
         subtotal=Decimal(payable["subtotal"]),
@@ -266,6 +310,8 @@ def transition_order_status(*, order, new_status, actor, note=""):
         return locked
     if new_status not in ALLOWED_TRANSITIONS.get(locked.status, set()):
         raise ValidationError(f"Cannot transition order from {locked.status} to {new_status}.")
+    if new_status in {Order.Status.CANCELLED, Order.Status.REJECTED}:
+        release_reservations(locked, actor)
     previous = locked.status
     locked.status = new_status
     locked.save(update_fields=("status", "updated_at"))
@@ -287,6 +333,10 @@ def cancel_pending_order(*, order_id, customer):
         return order
     if order.status != Order.Status.PENDING:
         raise ValidationError("Only a pending order can be cancelled by its customer.")
+    return transition_order_status(order=order, new_status=Order.Status.CANCELLED, actor=customer)
+
+
+def release_reservations(order, actor):
     # Return only quantities reserved by this checkout. Keep the exact batch
     # allocations and order lines as historical records.
     for allocation in (
@@ -299,9 +349,59 @@ def cancel_pending_order(*, order_id, customer):
             transaction_type=InventoryTransaction.TransactionType.ADJUSTMENT,
             direction=InventoryTransaction.Direction.ADDITION,
             quantity=allocation.quantity,
-            actor=customer,
+            actor=actor,
             order=order,
             reference=order.order_number,
-            notes="Reservation released on customer cancellation.",
+            notes="Reservation released on order cancellation or rejection.",
         )
-    return transition_order_status(order=order, new_status=Order.Status.CANCELLED, actor=customer)
+
+
+@transaction.atomic
+def confirm_bank_transfer(*, order, actor, reference):
+    return record_manual_payment(order=order, actor=actor, reference=reference, bank=True)
+
+
+@transaction.atomic
+def record_manual_payment(*, order, actor, reference, bank=False):
+    from django.db import IntegrityError
+    from rest_framework.exceptions import PermissionDenied
+
+    if not actor.has_perm("commerce.change_order"):
+        raise PermissionDenied()
+    if not isinstance(reference, str) or not 1 <= len(reference.strip()) <= 120:
+        raise ValidationError(
+            {"reference": "Enter the verified transaction or collection reference."}
+        )
+    reference = reference.strip()
+    locked = Order.objects.select_for_update().get(pk=order.pk)
+    method = Order.PaymentMethod.BANK_TRANSFER if bank else Order.PaymentMethod.CASH_ON_DELIVERY
+    if not bank and locked.status != Order.Status.DELIVERED:
+        raise ValidationError("Cash collection can only be recorded for a delivered order.")
+    if locked.payment_method != method or locked.status in {
+        Order.Status.REJECTED,
+        Order.Status.CANCELLED,
+    }:
+        raise ValidationError("This order is not eligible for that payment confirmation.")
+    if locked.payment_status == Order.PaymentStatus.PAID and locked.transfer_reference == reference:
+        return locked
+    if locked.payment_status != (
+        Order.PaymentStatus.PENDING if bank else Order.PaymentStatus.UNPAID
+    ):
+        raise ValidationError("Payment for this order is already settled.")
+    locked.payment_status = Order.PaymentStatus.PAID
+    locked.transfer_reference = reference
+    locked.payment_verified_by = actor
+    locked.payment_verified_at = timezone.now()
+    try:
+        locked.save(
+            update_fields=(
+                "payment_status",
+                "transfer_reference",
+                "payment_verified_by",
+                "payment_verified_at",
+                "updated_at",
+            )
+        )
+    except IntegrityError as e:
+        raise ValidationError({"reference": "This payment reference is already recorded."}) from e
+    return locked

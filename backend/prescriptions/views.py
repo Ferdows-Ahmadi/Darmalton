@@ -40,12 +40,15 @@ class PrescriptionFileMixin:
         except FileNotFoundError as exc:
             raise Http404 from exc
         as_attachment = request.query_params.get("download") == "1"
-        return FileResponse(
+        response = FileResponse(
             handle,
             as_attachment=as_attachment,
             filename=prescription.original_filename,
             content_type=prescription.content_type,
         )
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class PrescriptionViewSet(
@@ -272,6 +275,13 @@ class NotificationViewSet(
         queryset = Notification.objects.filter(user=self.request.user).select_related(
             "prescription", "order"
         )
+        topic = self.request.query_params.get("topic")
+        if topic == "orders":
+            queryset = queryset.filter(order__isnull=False)
+        elif topic == "prescriptions":
+            queryset = queryset.filter(prescription__isnull=False)
+        elif topic == "support":
+            queryset = queryset.filter(support_id__isnull=False)
         if self.request.query_params.get("unread") == "true":
             queryset = queryset.filter(read_at__isnull=True)
         return queryset

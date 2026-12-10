@@ -50,7 +50,7 @@ def add_cart(user, branch, medicine, quantity=1):
     return cart
 
 
-def test_registration_and_authentication(api_client):
+def test_registration_and_authentication(api_client, confirm_account_email):
     payload = {
         "email": "new@example.test",
         "password": "Strong-New-Password-123!",
@@ -61,7 +61,8 @@ def test_registration_and_authentication(api_client):
     response = api_client.post(reverse("register"), payload, format="json")
     assert response.status_code == 201
     assert response.data["user"]["email"] == payload["email"]
-    assert response.data["access"]
+    assert response.data["verification_required"] and "access" not in response.data
+    assert confirm_account_email().status_code == 204
     assert User.objects.get(email=payload["email"]).check_password(payload["password"])
     assert response.data["user"]["phone"] == "+93700123456"
 

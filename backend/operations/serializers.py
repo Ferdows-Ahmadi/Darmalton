@@ -516,10 +516,25 @@ class ReturnStatusHistorySerializer(serializers.ModelSerializer):
         )
 
 
+class CustomerReturnItemSerializer(ReturnItemSerializer):
+    class Meta(ReturnItemSerializer.Meta):
+        fields = tuple(
+            f
+            for f in ReturnItemSerializer.Meta.fields
+            if f not in {"verification_notes", "restock_eligible"}
+        )
+
+
+class CustomerReturnHistorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ReturnStatusHistory
+        fields = ("id", "from_status", "to_status", "created_at")
+
+
 class ReturnRequestCustomerSerializer(serializers.ModelSerializer):
     order_id = serializers.UUIDField(source="order.id", read_only=True)
-    items = ReturnItemSerializer(many=True, read_only=True)
-    status_history = ReturnStatusHistorySerializer(many=True, read_only=True)
+    items = CustomerReturnItemSerializer(many=True, read_only=True)
+    status_history = CustomerReturnHistorySerializer(many=True, read_only=True)
 
     class Meta:
         model = ReturnRequest
@@ -574,6 +589,9 @@ class ReturnRequestCreateSerializer(serializers.Serializer):
 
 
 class ReturnRequestStaffSerializer(ReturnRequestCustomerSerializer):
+    items = ReturnItemSerializer(many=True, read_only=True)
+    status_history = ReturnStatusHistorySerializer(many=True, read_only=True)
+
     customer_id = serializers.UUIDField(source="customer.id", read_only=True)
     customer_email = serializers.EmailField(source="customer.email", read_only=True)
     approved_by_id = serializers.UUIDField(

@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "commerce",
     "prescriptions",
     "operations",
+    "care",
     "cms",
 ]
 
@@ -118,7 +119,8 @@ STORAGES = {
 }
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.getenv("DJANGO_MEDIA_ROOT", str(BASE_DIR / "media")))
-PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+PRIVATE_MEDIA_ROOT = Path(os.getenv("DJANGO_PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private_media")))
+SUPPORT_PHONE = os.getenv("DARMALTON_SUPPORT_PHONE", "").strip()
 PRESCRIPTION_MAX_UPLOAD_BYTES = int(
     os.getenv("PRESCRIPTION_MAX_UPLOAD_BYTES", str(10 * 1024 * 1024))
 )
@@ -163,7 +165,26 @@ if PRODUCTION:
             },
         }
     )
+ANDROID_LINK_PACKAGE = os.getenv("DARMALTON_ANDROID_LINK_PACKAGE", "com.darmalton.pharmacy")
+ANDROID_LINK_FINGERPRINTS = [
+    part.strip()
+    for part in os.getenv("DARMALTON_ANDROID_LINK_FINGERPRINTS", "").split(",")
+    if part.strip()
+]
+APPLE_LINK_APP_ID = os.getenv("DARMALTON_APPLE_LINK_APP_ID", "").strip()
+ACCOUNT_LOGIN_URL = os.getenv("DARMALTON_ACCOUNT_LOGIN_URL", "").strip()
+ACCOUNT_LINK_URL = os.getenv("DARMALTON_ACCOUNT_LINK_URL", "").strip()
+EMAIL_BACKEND = os.getenv("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = os.getenv("DJANGO_EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("DJANGO_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("DJANGO_EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("DJANGO_EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("DJANGO_EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_TIMEOUT = 8
+DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL", "")
+EMAIL_FILE_PATH = os.getenv("DJANGO_EMAIL_FILE_PATH") or None
 SIMPLE_JWT = {
+    "CHECK_REVOKE_TOKEN": True,
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("REFRESH_TOKEN_DAYS", "7"))),
     "ROTATE_REFRESH_TOKENS": True,
@@ -219,3 +240,11 @@ LOGGING = {
 
 # Explicit opt-in for local synthetic inventory fixtures; never enabled in production.
 DEVELOPMENT_SAMPLE_DATA = os.getenv("DEVELOPMENT_SAMPLE_DATA", "false").lower() == "true"
+
+# Explicit operator policy. An unset optional method cannot appear as available.
+DELIVERY_FEE_AFN = os.getenv("DELIVERY_FEE_AFN", "0.00")
+EXPRESS_DELIVERY_FEE_AFN = os.getenv("EXPRESS_DELIVERY_FEE_AFN", "").strip()
+EXPRESS_DELIVERY_CITIES = tuple(
+    v.strip().casefold() for v in os.getenv("EXPRESS_DELIVERY_CITIES", "").split(",") if v.strip()
+)
+BANK_TRANSFER_INSTRUCTIONS = os.getenv("BANK_TRANSFER_INSTRUCTIONS", "").strip()

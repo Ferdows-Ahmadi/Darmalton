@@ -3,6 +3,7 @@
 from io import BytesIO
 
 import pytest
+from django.core.exceptions import ValidationError
 from PIL import Image
 
 from catalog import package_derivatives as media
@@ -24,7 +25,7 @@ def test_exact_pack_illustration_is_separate_from_verified_retail_media(
     medicine.dosage_form = DosageForm.objects.get_or_create(
         name=record["form"], defaults={"code": "agipcin-test"}
     )[0]
-    medicine.source_inventory = {"original_sku": sku, "phase3_synthetic": True}
+    medicine.source_inventory = {"original_sku": sku}
     medicine.prescription_required = True
     medicine.save()
     primary = MedicineImage.objects.create(
@@ -40,6 +41,11 @@ def test_exact_pack_illustration_is_separate_from_verified_retail_media(
     monkeypatch.setattr(media, "OUTPUT", tmp_path)
     media.write_derivatives((folder / filename).read_bytes(), revision)
     monkeypatch.setattr(media, "local_review_store", lambda: "demo")
+    # Exercise the ordinary row first. Adding a synthetic marker is irreversible.
+    assert api_client.get(base).data["retail"]["detail_image_url"] is None
+    assert api_client.get(image, {"size": "detail", "v": revision}).status_code == 404
+    medicine.source_inventory["phase3_synthetic"] = True
+    medicine.save(update_fields=["source_inventory"])
     assert media.storefront_pack_source(medicine) is None
     product = api_client.get(base).data
     retail = product["retail"]
@@ -71,9 +77,9 @@ def test_exact_pack_illustration_is_separate_from_verified_retail_media(
         assert api_client.get(image, {"size": "detail", "v": revision}).status_code == 404
     monkeypatch.setattr(media, "local_review_store", lambda: "demo")
     medicine.source_inventory.pop("phase3_synthetic")
-    medicine.save(update_fields=["source_inventory"])
-    assert api_client.get(base).data["retail"]["detail_image_url"] is None
-    medicine.source_inventory["phase3_synthetic"] = True
+    with pytest.raises(ValidationError):
+        medicine.save(update_fields=["source_inventory"])
+    medicine.refresh_from_db()
     medicine.pack_size = "12 capsules"
     medicine.save(update_fields=["source_inventory", "pack_size"])
     assert api_client.get(image, {"size": "thumbnail", "v": revision}).status_code == 404

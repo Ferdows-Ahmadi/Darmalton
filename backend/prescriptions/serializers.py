@@ -280,6 +280,7 @@ class NotificationSerializer(serializers.ModelSerializer):
             "event_status",
             "prescription_id",
             "order_id",
+            "support_id",
             "read_at",
             "created_at",
         )

@@ -20,7 +20,7 @@ Errors use:
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| POST | `/auth/register/` | `email`, `password`, optional `first_name`, `last_name`, `phone` | `user`, `access`, `refresh` |
+| POST | `/auth/register/` | `email`, `password`, optional `first_name`, `last_name`, `phone`, `preferred_language` | 201 with `user`, `verification_required: true`. Authenticate after email confirmation. |
 | POST | `/auth/login/` | `email`, `password` | `user`, `access`, `refresh` |
 | POST | `/auth/google/challenge/` | Empty body | `id`, `nonce`, `expires_at` |
 | POST | `/auth/google/` | Google ID `id_token`, native `challenge_id` | `user`, `access`, `refresh`, `account_created` |
@@ -28,7 +28,7 @@ Errors use:
 | GET | `/auth/me/` | bearer access token | `User` |
 | GET/PATCH/PUT | `/auth/me/medical-profile/` | `allergies[]`, optional `medical_notes` | Owner's minimal medical profile |
 
-`User`: `id`, `email`, `phone`, `first_name`, `last_name`, `role`.
+`User`: `id`, `email`, `phone`, `first_name`, `last_name`, `role`, `preferred_language`, nullable `email_verified_at`.
 
 `/auth/google/` verifies the Google signature, configured audience, issuer,
 expiry, stable `sub`, and verified email server-side. A stored social identity
@@ -46,9 +46,13 @@ nonce-free Google ID tokens remain compatible. `GOOGLE_CLIENT_ID` configures the
 expected Web/server audience; FCM credentials and Firebase ID tokens are not part
 of this authentication contract.
 
-Sign-in supports email/password, not phone login. Phone is an optional contact
-field. Anonymous password recovery is not implemented; the mobile recovery UI
-explains this limitation and offers the existing support destination.
+Sign-in supports email/password and verified Google identity. Phone is an optional contact field.
+New password accounts require email confirmation. Registration returns no session until the user
+subsequently signs in. Existing password accounts can still sign in. An eligible account may
+request a recovery or verification link at `POST /auth/email/request/`; `POST /auth/email/confirm/`
+consumes it. Mail configuration is required, with HTTP 503 on delivery failure. Password rotation
+invalidates access and refresh sessions. See the [account action contract](qa/stitch-terracotta/IDENTITY.md)
+for password resets, email changes, deletion requests, logout, domain association, and deployment settings.
 
 ## Catalogue
 
@@ -284,7 +288,7 @@ deleting a default promotes a safe replacement when one exists.
 | Method | Path | Request/notes |
 |---|---|---|
 | POST | `/orders/quote/` | Customer-owned `address_id` and optional channel. Reviews the active cart against the selected address, stock and prescription. |
-| POST | `/orders/` | Submit `address_id`, `pricing_version` and `checkout_version` from the reviewed quote to create a cash-on-delivery order. |
+| POST | `/orders/` | Submit `address_id`, `pricing_version` and `checkout_version` from the reviewed quote. The default is cash on delivery. See the native checkout contract below. |
 | GET | `/orders/?page=` | current customer's orders |
 | GET | `/orders/{id}/` | current customer's order |
 | GET | `/orders/{id}/status-history/` | append-only transitions |
@@ -448,3 +452,43 @@ form and reviewed thumbnail reference. Older receipts return the labels original
 Prescription `status` preserves the recorded review outcome. Use `authorization_status`
 for the current entitlement, including `EXPIRED` and `USED`. Registration accepts an
 optional `preferred_language` (`fa`, `en` or `ps`) and defaults to Dari when omitted.
+
+## Native checkout, receipts and returns
+
+All routes below use the existing `/api/v1` prefix and require authentication. Monetary values and the accepted address belong to Django. Only the order owner can read a receipt, place an order from their cart, start a reorder or view a return.
+
+| Method and path | Contract |
+| --- | --- |
+| `POST /orders/quote/` | Send the selected `address_id`, `channel`, optional `delivery_method` and `payment_method`. The response includes the selected values, `delivery_options`, `payment_options` and a quote bound to the address, cart, methods and fees. `STANDARD` and `CASH_ON_DELIVERY` are the defaults. |
+| `POST /orders/` | Submit the reviewed values with both versions. Native clients set `replay: true`. A repeated matching quote returns the same owner-scoped receipt without reallocating stock or sending another notification. Changed selection, price, amount, stock or authorization requires review. |
+| `GET /orders/accepted/?checkout_version=…` | Recover a receipt after a lost submission response. This read cannot place an order. Returns 404 for absent or unowned receipts. |
+| `POST /orders/{id}/reorder/` | For a terminal order, bring each exact SKU up to at least its original quantity in the current cart. Validates current availability, pricing and Rx authorization. An unavailable pack rejects the whole operation. No old prescription is reused and no order is placed. |
+| `POST /orders/{id}/cancel/` | Customer cancellation is allowed while pending. Repeated cancellation is safe. Allocations are released once for cancellation or rejection. No refund or collection is recorded automatically. |
+| `POST /staff/orders/{id}/confirm-transfer/` | Operations staff with the Django `commerce.change_order` permission may attest a received transfer using a unique transaction `reference`. The response sets payment to paid only after this action. |
+| `POST /staff/orders/{id}/confirm-cash/` | The same permission is required to attest actual collection against a delivered COD order using a unique collection reference. Repeating the same reference on the same order is safe. |
+| `GET /returns/?order={uuid}` | Lists only the signed-in customer's return records for the indicated order. The view omits internal inspection notes, restocking decisions and staff email addresses. |
+| `POST /returns/` | Submit a delivered order ID, reason and exact order-line IDs with positive quantities. Concurrent claims serialize and cannot exceed delivered quantity. A return request is never proof of payment or refund. A completed manual refund requires a verified return, a paid order, a positive approved amount and an operator-provided reference. |
+
+`EXPRESS` is offered only for AF addresses whose city matches a configured `EXPRESS_DELIVERY_CITIES` alias and for which `EXPRESS_DELIVERY_FEE_AFN` is set. Without that configuration the server quotes standard delivery using `DELIVERY_FEE_AFN`. Bank transfer appears only when the merchant sets `BANK_TRANSFER_INSTRUCTIONS`; its instructions are frozen on the private order receipt. No online card processor, live courier feed or delivery-time estimate is implied.
+
+## Pharmacist review of one imported workbook pack
+
+`GET /staff/medicines/{id}/dispensing-review/` returns an exact SKU, current identifying information, eligibility and a token bound to that pack and its previous review. An active account with the explicit pharmacist role can post `classification` (`prescription`, `non_prescription` or `unverified`), a nonempty local authority/evidence reference (or a withdrawal reason) and the returned `review_token` to the same endpoint. Administrative privileges alone do not permit this decision.
+
+Django locks the exact medicine, validates the review, keeps the original imported source fields intact and appends a pharmacist decision. A changed clinical identity, barcode, pack size, manufacturer, dosage form, source record or Rx flag invalidates the old decision. An unverified pack cannot be ordered in the commercial workflow. The separate sourced-catalogue publication gate still applies to its own draft records. Synthetic fixtures are ineligible for review. Customer API responses never include the reviewer, evidence or source workbook. This release does not classify, publish or change any existing medicine automatically.
+
+## Customer support, documents and notifications
+
+These paths are relative to `/api/v1`. The channel discovery endpoint is public. The remaining customer routes require the authenticated owner.
+
+| Operation | Behavior |
+| --- | --- |
+| `GET /support/channels/` | Returns whether an active pharmacy reviewer account exists and the configured support phone if available. This does not indicate that a staff member is currently online. |
+| `GET, POST /support/conversations/` | Lists the owner's paginated conversation history or opens a conversation. Send `topic` (prescription, order, payment or return), a UUID `client_id`, and a nonempty body or validated document. Retrying the same key returns the existing conversation. |
+| `GET /support/conversations/{id}/` | Returns topic, open/closed state and timestamps. |
+| `GET, POST /support/conversations/{id}/messages/` | Lists messages newest first or appends one to an open conversation. A message carries an author-scoped client UUID and up to 3,000 characters or a validated image/PDF. The server determines authorship. |
+| `GET /support/conversations/{id}/attachments/{message_id}/` | Streams the authorized attachment from private storage with no-store and nosniff headers. No public media URL or original filename is published. |
+| `/staff/support/conversations/` | Pharmacy staff can list and view conversations, read attachments, reply through the messages endpoint and POST to the close endpoint. Replies generate a private in-app notification without including message text. |
+| `GET /notifications/?topic=support` | Filters the owner's inbox. The response uses `support_id` to open the associated conversation. Orders and prescriptions have their own topic filters. |
+
+Registration, verification, recovery, verified email changes, deletion requests and refresh-token revocation are described in the [identity integration notes](qa/stitch-terracotta/IDENTITY.md). Optional health information uses the separate authenticated `/auth/me/medical-profile/` endpoint. It is excluded from the public catalogue and customer support channel listing.

@@ -41,6 +41,8 @@ class User(AbstractUser):
         PASHTO = "ps", "Pashto"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    verification_required = models.BooleanField(default=False)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
     username = None
     email = models.EmailField(unique=True)
     phone = models.CharField(max_length=32, unique=True, null=True, blank=True)
@@ -61,6 +63,34 @@ class User(AbstractUser):
         self.email = self.email.lower().strip()
         self.phone = normalize_afghan_phone(self.phone, allow_blank=True) or None
         super().save(*args, **kwargs)
+
+
+class EmailAction(models.Model):
+    """Only a digest is persisted. Links are bound to account state and purpose."""
+
+    class Purpose(models.TextChoices):
+        VERIFY = "verify", "Verify email"
+        RESET = "reset", "Reset password"
+        CHANGE = "change", "Confirm new email"
+
+    digest = models.CharField(max_length=64, primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="email_actions")
+    purpose = models.CharField(max_length=8, choices=Purpose.choices)
+    target = models.EmailField()
+    account_state = models.CharField(max_length=64)
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self):
+        return f"{self.purpose} action for account {self.user_id}"
+
+
+class AccountDeletionRequest(models.Model):
+    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="deletion_request")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Account deletion request {self.pk}"
 
 
 class Favorite(models.Model):

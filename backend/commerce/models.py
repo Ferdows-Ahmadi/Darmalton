@@ -111,6 +111,12 @@ class Order(TimeStampedUUIDModel):
     class PaymentMethod(models.TextChoices):
         CASH_ON_DELIVERY = "CASH_ON_DELIVERY", "Cash on delivery"
 
+        BANK_TRANSFER = "BANK_TRANSFER", "Bank transfer"
+
+    class DeliveryMethod(models.TextChoices):
+        STANDARD = "STANDARD", "Standard"
+        EXPRESS = "EXPRESS", "Express"
+
     class PaymentStatus(models.TextChoices):
         UNPAID = "UNPAID", "Unpaid"
         PENDING = "PENDING", "Pending"
@@ -118,6 +124,21 @@ class Order(TimeStampedUUIDModel):
         FAILED = "FAILED", "Failed"
         REFUNDED = "REFUNDED", "Refunded"
 
+    # Nullable on legacy orders. A client may replay a previously accepted quote.
+    receipt_key = models.CharField(max_length=64, null=True, editable=False)
+    delivery_method = models.CharField(
+        max_length=16, choices=DeliveryMethod.choices, default=DeliveryMethod.STANDARD
+    )
+    transfer_instructions = models.TextField(blank=True)
+    transfer_reference = models.CharField(max_length=120, null=True, editable=False, unique=True)
+    payment_verified_at = models.DateTimeField(null=True, editable=False)
+    payment_verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        editable=False,
+    )
     order_number = models.CharField(max_length=32, unique=True)
     customer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.RESTRICT, related_name="orders"
@@ -149,6 +170,11 @@ class Order(TimeStampedUUIDModel):
 
     class Meta:
         ordering = ("-placed_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("customer", "receipt_key"), name="order_owner_receipt_key"
+            ),
+        ]
         indexes = [
             models.Index(fields=("customer", "-placed_at")),
             models.Index(fields=("branch", "status", "-placed_at")),

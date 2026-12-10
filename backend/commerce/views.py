@@ -1,6 +1,7 @@
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import filters, generics, mixins, response, status, viewsets
 from rest_framework.decorators import action
 
@@ -16,8 +17,10 @@ from .serializers import (
     CheckoutAddressSerializer,
     CheckoutQuoteSerializer,
     CheckoutSerializer,
+    ManualPaymentReceiptSerializer,
     OrderSerializer,
     OrderStatusHistorySerializer,
+    ReorderedCartSerializer,
     StaffOrderSerializer,
 )
 from .services import create_order, get_or_create_cart, transition_order_status
@@ -123,7 +126,10 @@ class AddressViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         with transaction.atomic():
-            user = instance.user
+            user = get_user_model().objects.select_for_update().get(pk=instance.user_id)
+            instance = get_object_or_404(
+                CustomerAddress.objects.select_for_update(), pk=instance.pk, user=user
+            )
             was_default = instance.is_default
             instance.delete()
             if was_default:
@@ -160,6 +166,8 @@ class OrderViewSet(
                 address=form.validated_data["address"],
                 channel=form.checkout_channel(form.validated_data),
                 preview=True,
+                payment_method=form.validated_data["payment_method"],
+                delivery_method=form.validated_data["delivery_method"],
             )
         )
 
@@ -172,6 +180,55 @@ class OrderViewSet(
             OrderSerializer(order, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @extend_schema(
+        parameters=[OpenApiParameter("checkout_version", str, required=True)],
+        responses=OrderSerializer,
+    )
+    @action(detail=False, methods=["get"])
+    def accepted(self, request):
+        """A read-only recovery after a lost response; never retries placement."""
+        from rest_framework.exceptions import NotFound
+
+        version = request.query_params.get("checkout_version", "")
+        if len(version) != 64:
+            raise NotFound()
+        order = get_object_or_404(self.get_queryset(), receipt_key=version)
+        return response.Response(self.get_serializer(order).data)
+
+    @extend_schema(request=None, responses=ReorderedCartSerializer)
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def reorder(self, request, pk=None):
+        """Restore exact packs into a cart. Repeating this request never adds duplicates."""
+        order = self.get_object()
+        if order.status not in {
+            Order.Status.DELIVERED,
+            Order.Status.CANCELLED,
+            Order.Status.REJECTED,
+        }:
+            from rest_framework.exceptions import ValidationError
+
+            raise ValidationError("Only a past order can be reordered.")
+        cart = get_or_create_cart(request.user, lock=True)
+        _, channel = request_pricing_context(request)
+        for line in order.items.select_related("medicine").order_by("medicine_id"):
+            existing = cart.items.filter(medicine_id=line.medicine_id).first()
+            # Active Rx clearance must belong to the current cart. Never copy a used grant.
+            serializer = CartItemSerializer(
+                existing,
+                data={
+                    "medicine_id": str(line.medicine_id),
+                    "quantity": max(line.quantity, existing.quantity if existing else 0),
+                },
+                context={"request": request, "cart": cart, "channel": channel},
+            )
+            serializer.is_valid(raise_exception=True)
+            if existing:
+                serializer.save()
+            else:
+                serializer.save(cart=cart)
+        return response.Response({"cart_id": str(cart.id)})
 
     @action(detail=True, methods=["get"], url_path="status-history")
     def status_history(self, request, pk=None):
@@ -218,6 +275,30 @@ class StaffOrderViewSet(
             if value:
                 queryset = queryset.filter(**{field: value})
         return queryset
+
+    @extend_schema(request=ManualPaymentReceiptSerializer, responses=StaffOrderSerializer)
+    @action(detail=True, methods=("post",), url_path="confirm-cash")
+    def confirm_cash(self, request, pk=None):
+        from .services import record_manual_payment
+
+        order = record_manual_payment(
+            order=self.get_object(), actor=request.user, reference=request.data.get("reference")
+        )
+        return response.Response(self.get_serializer(order).data)
+
+    @extend_schema(request=ManualPaymentReceiptSerializer, responses=StaffOrderSerializer)
+    @action(detail=True, methods=("post",), url_path="confirm-transfer")
+    def confirm_transfer(self, request, pk=None):
+        from rest_framework.exceptions import PermissionDenied
+
+        from .services import confirm_bank_transfer
+
+        if not request.user.has_perm("commerce.change_order"):
+            raise PermissionDenied()
+        order = confirm_bank_transfer(
+            order=self.get_object(), actor=request.user, reference=request.data.get("reference")
+        )
+        return response.Response(self.get_serializer(order).data)
 
     @action(detail=True, methods=("post",))
     def transition(self, request, pk=None):

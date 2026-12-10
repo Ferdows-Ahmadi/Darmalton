@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fa-AF" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>درملتون · Darmalton</title><style>
+body{font:1rem/1.65 system-ui,sans-serif;background:#faf7f2;color:#191715;margin:0;min-height:100vh;display:grid;place-items:center}
+main{width:min(90vw,25rem)}button,input{box-sizing:border-box;font:inherit;border-radius:1rem;padding:.7rem 1rem}
+button{background:#a54829;border:0;color:white;cursor:pointer}input{border:1px solid #ddd5cd;width:100%;margin:.5rem 0 1rem}
+button:disabled{opacity:.6} [role=status]{min-height:2rem}
+</style><main><h1>درملتون · Darmalton</h1>
+<form id="form"><p id="intro"></p><label id="pw" hidden>رمز عبور جدید · New password<input id="password" type="password" minlength="8" maxlength="1024" autocomplete="new-password" dir="ltr"></label>
+<button id="submit">تأیید · Confirm</button></form><p role="status" aria-live="polite" id="message"></p>{% if login_url %}<a href="{{ login_url }}">ورود به حساب · Sign in</a>{% endif %}</main>
+<script>
+const data=new URLSearchParams(location.hash.slice(1)), token=data.get('token'), mode=data.get('mode');
+history.replaceState(null,'',location.pathname);
+const form=document.querySelector('#form'),pw=document.querySelector('#pw'),password=document.querySelector('#password'),button=document.querySelector('#submit'),message=document.querySelector('#message');
+if(!['verify','change','reset'].includes(mode)||!/^[a-zA-Z0-9_-]{43}$/.test(token||'')){
+ form.hidden=true;message.textContent='لینک نامعتبر است. · Invalid link.';
+} else {
+ document.querySelector('#intro').textContent=mode==='reset'?'رمز عبور جدید را وارد کنید. · Choose a new password.':'اگر خودتان درخواست داده‌اید، ایمیل خود را تأیید کنید. · Confirm only if you requested this email.';
+ pw.hidden=mode!=='reset';password.required=mode==='reset';
+ form.onsubmit=async event=>{
+  event.preventDefault();button.disabled=true;
+  try{const response=await fetch('/api/v1/auth/email/confirm/',{method:'POST',mode:'same-origin',credentials:'omit',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,token,...(mode==='reset'?{new_password:password.value}:{})})});
+   if(response.ok){password.value='';form.hidden=true;message.textContent='تأیید شد. اکنون وارد حساب خود شوید. · Confirmed. You can now sign in.';}
+   else {const data=await response.json().catch(()=>({}));message.textContent=data.error?.code==='invalid_email_link'?'لینک نامعتبر یا منقضی است. · Invalid or expired link.':'معلومات را بررسی و دوباره کوشش کنید. · Check your details and try again.';}
+  }catch{message.textContent='ارتباط برقرار نشد. · Connection failed. Try again.';}
+  finally{button.disabled=false;}
+ };
+}
+</script></html>

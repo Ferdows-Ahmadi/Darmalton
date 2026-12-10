@@ -68,6 +68,9 @@ def test_return_workflow_restores_verified_stock_and_records_manual_refund(
     batch = medicine.batches.get()
     assert batch.available_quantity == 3
 
+    # This scenario refunds an actual paid receipt.
+    Order.objects.filter(pk=order.pk).update(payment_status=Order.PaymentStatus.PAID)
+    order.refresh_from_db()
     created = request_return(authenticated_client, order, pickup_required=True)
     assert created.status_code == 201
     return_request = ReturnRequest.objects.get(pk=created.data["id"])
@@ -162,7 +165,7 @@ def test_return_workflow_restores_verified_stock_and_records_manual_refund(
     assert return_request.refund_status == ReturnRequest.RefundStatus.COMPLETED
     assert return_request.refund_reference == "MANUAL-REFUND-001"
     assert return_request.refund_processed_by == returns_staff
-    assert order.payment_status == Order.PaymentStatus.UNPAID
+    assert order.payment_status == Order.PaymentStatus.PAID
 
 
 @pytest.mark.django_db

@@ -136,6 +136,7 @@ class Notification(TimeStampedUUIDModel):
         PRESCRIPTION_REJECTED = "PRESCRIPTION_REJECTED", "Prescription rejected"
         PRESCRIPTION_EXPIRED = "PRESCRIPTION_EXPIRED", "Prescription expired"
         PRESCRIPTION_CANCELLED = "PRESCRIPTION_CANCELLED", "Prescription cancelled"
+        SUPPORT_REPLY = "SUPPORT_REPLY", "Support reply"
         ORDER_PLACED = "ORDER_PLACED", "Order placed"
         ORDER_STATUS_CHANGED = "ORDER_STATUS_CHANGED", "Order status changed"
 
@@ -164,6 +165,7 @@ class Notification(TimeStampedUUIDModel):
         on_delete=models.CASCADE,
         related_name="notifications",
     )
+    support_id = models.UUIDField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

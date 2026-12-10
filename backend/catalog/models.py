@@ -158,6 +158,14 @@ class SourcedMedicineQuerySet(models.QuerySet):
 
         with transaction.atomic():
             sourced = self.select_for_update().filter(source_inventory__has_key="sourced_catalogue")
+            if "source_inventory" in kwargs:
+                sourced = self.select_for_update().filter(
+                    Q(source_inventory__has_key="sourced_catalogue")
+                    | Q(source_inventory__has_key="Medicine Code / SKU")
+                    | Q(source_inventory__has_key="original_sku")
+                    | Q(source_inventory__has_key="test_fixture")
+                    | Q(source_inventory__has_key="phase3_synthetic")
+                )
             for original in sourced:
                 candidate = copy(original)
                 for field, value in kwargs.items():
@@ -209,6 +217,14 @@ class Medicine(TimeStampedUUIDModel):
     storage_instructions = models.TextField(blank=True)
     country_of_manufacture = models.CharField(max_length=120, blank=True)
     source_inventory = models.JSONField(default=dict, blank=True)
+    current_dispensing_review = models.ForeignKey(
+        "DispensingReview",
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
     list_price = models.DecimalField(
         max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
     )
@@ -256,6 +272,68 @@ class Medicine(TimeStampedUUIDModel):
     def save(self, *args, **kwargs):
         self._validate_sourced_write()
         super().save(*args, **kwargs)
+
+
+class DispensingAuditQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Issue a new pharmacist review to supersede this decision.")
+
+    def delete(self):
+        raise ValidationError("Dispensing reviews are historical records.")
+
+
+class DispensingReview(TimeStampedUUIDModel):
+    """Immutable pharmacist decision for one source workbook SKU and exact pack."""
+
+    objects = DispensingAuditQuerySet.as_manager()
+    medicine = models.ForeignKey(
+        Medicine, on_delete=models.PROTECT, related_name="dispensing_reviews"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    evidence = models.CharField(max_length=300)
+    classification = models.CharField(
+        max_length=20,
+        choices=(
+            ("prescription", "Prescription required"),
+            ("non_prescription", "Non-prescription"),
+            ("unverified", "Withdraw verification"),
+        ),
+    )
+    source = models.JSONField()
+    sku = models.CharField(max_length=64)
+    brand_name = models.CharField(max_length=180)
+    brand_name_dari = models.CharField(max_length=180)
+    brand_name_pashto = models.CharField(max_length=180)
+    generic_name = models.CharField(max_length=180)
+    generic_name_dari = models.CharField(max_length=180)
+    generic_name_pashto = models.CharField(max_length=180)
+    strength = models.CharField(max_length=100)
+    pack_size = models.CharField(max_length=100)
+    barcode = models.CharField(max_length=64)
+    manufacturer_key = models.UUIDField()
+    dosage_form_key = models.UUIDField()
+    form_code = models.CharField(max_length=40, default="")
+    form_name = models.CharField(max_length=80, default="")
+    form_name_dari = models.CharField(max_length=80, default="")
+    form_name_pashto = models.CharField(max_length=80, default="")
+    maker_name = models.CharField(max_length=180, default="")
+    maker_name_dari = models.CharField(max_length=180, default="")
+    maker_name_pashto = models.CharField(max_length=180, default="")
+    maker_country = models.CharField(max_length=2, default="")
+    country_of_manufacture = models.CharField(max_length=120)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Issue a new dispensing decision to supersede this one.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Dispensing reviews are historical records.")
 
 
 class MedicineImportJob(TimeStampedUUIDModel):

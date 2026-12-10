@@ -5,9 +5,13 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from accounts.favorites import FavoritesView
+from accounts.web_actions import account_action_page, android_association, apple_association
 from pharmacy.health import HealthView
 
 urlpatterns = [
+    path(".well-known/assetlinks.json", android_association),
+    path(".well-known/apple-app-site-association", apple_association),
+    path("account/action", account_action_page, name="account-action-page"),
     path("api/v1/accounts/favorites/", FavoritesView.as_view(), name="account-favorites"),
     path("admin/", admin.site.urls),
     path("api/v1/health/", HealthView.as_view(), name="health"),
@@ -18,6 +22,7 @@ urlpatterns = [
     path("api/v1/", include("commerce.urls")),
     path("api/v1/", include("prescriptions.urls")),
     path("api/v1/", include("operations.urls")),
+    path("api/v1/", include("care.urls")),
     path("api/v1/", include("cms.urls")),
 ]
 

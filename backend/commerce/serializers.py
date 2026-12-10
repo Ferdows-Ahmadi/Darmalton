@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
@@ -55,7 +56,7 @@ class AddressSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        user = self.context["request"].user
+        user = get_user_model().objects.select_for_update().get(pk=self.context["request"].user.pk)
         if not user.addresses.exists():
             validated_data["is_default"] = True
         if validated_data.get("is_default") is True:
@@ -64,6 +65,10 @@ class AddressSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def update(self, instance, validated_data):
+        get_user_model().objects.select_for_update().get(pk=instance.user_id)
+        instance = CustomerAddress.objects.select_for_update().get(
+            pk=instance.pk, user_id=instance.user_id
+        )
         if validated_data.get("is_default") is True:
             instance.user.addresses.exclude(pk=instance.pk).update(is_default=False)
         return super().update(instance, validated_data)
@@ -416,6 +421,8 @@ class OrderSerializer(serializers.ModelSerializer):
             "pack_count",
             "gross_subtotal",
             "delivery_address",
+            "delivery_method",
+            "transfer_instructions",
             "prescription_id",
             "prescription_status_snapshot",
             "prescription_expires_at_snapshot",
@@ -441,6 +448,13 @@ class StaffOrderSerializer(OrderSerializer):
 
 
 class CheckoutAddressSerializer(serializers.Serializer):
+    delivery_method = serializers.ChoiceField(
+        choices=Order.DeliveryMethod.choices, default="STANDARD"
+    )
+    payment_method = serializers.ChoiceField(
+        choices=Order.PaymentMethod.choices, default="CASH_ON_DELIVERY"
+    )
+
     address_id = serializers.PrimaryKeyRelatedField(
         source="address", queryset=CustomerAddress.objects.none()
     )
@@ -463,6 +477,8 @@ class CheckoutAddressSerializer(serializers.Serializer):
 
 
 class CheckoutSerializer(CheckoutAddressSerializer):
+    replay = serializers.BooleanField(default=False)
+
     pricing_version = serializers.CharField(required=False, allow_blank=False, max_length=64)
     checkout_version = serializers.CharField(required=False, allow_blank=False, max_length=64)
 
@@ -472,11 +488,19 @@ class CheckoutSerializer(CheckoutAddressSerializer):
             address=validated_data["address"],
             pricing_version=validated_data.get("pricing_version"),
             checkout_version=validated_data.get("checkout_version"),
+            replay=validated_data["replay"],
+            delivery_method=validated_data["delivery_method"],
+            payment_method=validated_data["payment_method"],
             channel=self.checkout_channel(validated_data),
         )
 
 
 class CheckoutQuoteSerializer(serializers.Serializer):
+    payment_options = serializers.ListField(child=serializers.CharField())
+    delivery_options = serializers.ListField(child=serializers.CharField())
+    payment_method = serializers.CharField()
+    delivery_method = serializers.CharField()
+
     address_id = serializers.UUIDField()
     pricing_version = serializers.CharField()
     checkout_version = serializers.CharField()
@@ -488,3 +512,11 @@ class CheckoutQuoteSerializer(serializers.Serializer):
     discount_total = serializers.DecimalField(max_digits=14, decimal_places=2)
     delivery_fee = serializers.DecimalField(max_digits=14, decimal_places=2)
     total = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+
+class ReorderedCartSerializer(serializers.Serializer):
+    cart_id = serializers.UUIDField()
+
+
+class ManualPaymentReceiptSerializer(serializers.Serializer):
+    reference = serializers.CharField(max_length=120)

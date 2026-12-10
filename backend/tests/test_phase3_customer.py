@@ -94,6 +94,10 @@ def test_workbook_and_projected_records_held_at_both_commerce_boundaries(
     assert result.status_code == 400 and not Order.objects.exists()
     settings.CUSTOMER_DEMO = True
     assert demo_purchase_mode(medicine) is None
+
+
+def test_projected_fixture_requires_explicit_demo_setting(medicine, settings):
+    settings.CUSTOMER_DEMO = True
     medicine.source_inventory = {"test_fixture": "phase2", "phase3_synthetic": True}
     medicine.save()
     assert demo_purchase_mode(medicine) == "standard"

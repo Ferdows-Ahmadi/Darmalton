@@ -20,6 +20,7 @@ from django.db.models import (
 )
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseNotModified
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema
 from rest_framework import filters, permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -58,6 +59,8 @@ from .retail import CURATED_SKUS, label_receipts
 from .retail_media import DOCUMENTED_PACKS
 from .serializers import (
     CategorySerializer,
+    DispensingReviewInputSerializer,
+    DispensingReviewSummarySerializer,
     DosageFormSerializer,
     ManufacturerSerializer,
     MedicineImageSerializer,
@@ -258,7 +261,7 @@ class MedicineViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = (
         Medicine.objects.filter(status=Medicine.Status.ACTIVE)
         .exclude(sku__startswith="DEMO-")
-        .select_related("manufacturer", "category", "dosage_form")
+        .select_related("manufacturer", "category", "dosage_form", "current_dispensing_review")
         .prefetch_related("images")
     )
 
@@ -718,10 +721,59 @@ class StaffMedicineViewSet(MedicineViewSet, viewsets.ModelViewSet):
     ordering = ("brand_name",)
     http_method_names = ("get", "post", "patch", "put", "head", "options")
     queryset = (
-        Medicine.objects.select_related("manufacturer", "category", "dosage_form")
+        Medicine.objects.select_related(
+            "manufacturer", "category", "dosage_form", "current_dispensing_review"
+        )
         .prefetch_related("images", "batches__branch")
         .all()
     )
+
+    @extend_schema(methods=["GET"], responses=DispensingReviewSummarySerializer)
+    @extend_schema(
+        methods=["POST"],
+        request=DispensingReviewInputSerializer,
+        responses=DispensingReviewSummarySerializer,
+    )
+    @action(detail=True, methods=("get", "post"), url_path="dispensing-review")
+    def dispensing_review(self, request, pk=None):
+        from .dispensing import dispensing_status
+        from .dispensing_review import (
+            classify_workbook_pack,
+            require_pharmacist,
+            review_eligible,
+            review_token,
+        )
+
+        require_pharmacist(request.user)
+        medicine = self.get_object()
+        if request.method == "POST":
+            form = DispensingReviewInputSerializer(data=request.data)
+            form.is_valid(raise_exception=True)
+            medicine = classify_workbook_pack(
+                actor=request.user,
+                medicine_id=medicine.pk,
+                classification=form.validated_data["classification"],
+                evidence=form.validated_data["evidence"],
+                token=form.validated_data["review_token"],
+            )
+        return Response(
+            {
+                "medicine_id": str(medicine.pk),
+                "sku": medicine.sku,
+                "review_eligible": review_eligible(medicine),
+                "brand_name": medicine.brand_name,
+                "generic_name": medicine.generic_name,
+                "strength": medicine.strength,
+                "pack_size": medicine.pack_size,
+                "dosage_form": medicine.dosage_form.name,
+                "manufacturer": medicine.manufacturer.name if medicine.manufacturer else "",
+                "dispensing_status": dispensing_status(medicine),
+                "review_token": review_token(medicine),
+                "review_id": str(medicine.current_dispensing_review_id)
+                if medicine.current_dispensing_review_id
+                else None,
+            }
+        )
 
     def get_queryset(self):
         queryset = self.queryset

@@ -2,7 +2,11 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from common.phones import normalize_afghan_phone
 
@@ -19,9 +23,10 @@ class UserSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "role",
+            "email_verified_at",
             "preferred_language",
         )
-        read_only_fields = ("id", "email", "role")
+        read_only_fields = ("id", "email", "email_verified_at", "role")
 
     def validate_phone(self, value):
         return normalize_afghan_phone(value, allow_blank=True) or None
@@ -283,3 +288,16 @@ class GoogleSignInChallengeSerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
     nonce = serializers.CharField(read_only=True)
     expires_at = serializers.DateTimeField(read_only=True)
+
+
+class AccountRefreshSerializer(TokenRefreshSerializer):
+    """Enforce password revocation on rotation as well as API access."""
+
+    def validate(self, attrs):
+        token = self.token_class(attrs["refresh"])
+        user = User.objects.filter(pk=token.get("user_id"), is_active=True).first()
+        if not user or token.get(api_settings.REVOKE_TOKEN_CLAIM) != get_md5_hash_password(
+            user.password
+        ):
+            raise AuthenticationFailed("Session expired.", code="session_expired")
+        return super().validate(attrs)

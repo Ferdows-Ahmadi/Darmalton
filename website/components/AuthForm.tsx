@@ -19,6 +19,7 @@ import styles from "./AuthForm.module.css";
 
 type AuthErrorPayload = {
   user?: User;
+  verification_required?: boolean;
   error?: {
     fields?: Record<string, unknown>;
     code?: string;
@@ -70,6 +71,10 @@ export function AuthForm({
   const feedback = useFormFeedback(locale);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [mailStatus, setMailStatus] = useState("");
+  const accountText = (en: string, fa: string, ps: string) =>
+    locale === "en" ? en : locale === "fa-AF" ? fa : ps;
   const customerCopy = locale === "en"
     ? { secure: "Secure customer access", create: "Create your account", welcome: "Welcome back", registerBody: "Enter your details to order and follow updates.", loginBody: "Sign in to view your cart and orders.", returnNote: "After signing in, you will return to the previous page and your cart will be kept.", first: "First name", last: "Last name", phone: "Phone number (optional)", wait: "Please wait…", createButton: "Create account", loginButton: "Sign in", or: "or", registered: "Already registered?", new: "New to Darmalton?", continue: "Continue without signing in", invalid: "Check the information and try again.", connection: "Could not connect to the server. Check your connection.", googleMissing: "Google did not return valid sign-in information. Try again.", googleChanged: "Google sign-in settings changed. Refresh the page.", googleLoad: "Google sign-in could not load. Check your connection." }
     : locale === "fa-AF"
@@ -144,7 +149,15 @@ export function AuthForm({
       const payload = (await response
         .json()
         .catch(() => ({}))) as AuthErrorPayload;
-      if (response.ok) {
+      if (payload.verification_required || payload.error?.code === "email_verification_required") {
+        setPendingEmail(String(body.email || ""));
+        setMailStatus("");
+        setError(locale === "en" ? "Confirm the link in your email before signing in." :
+          locale === "fa-AF" ? "پیش از ورود، لینک تأیید را در ایمیل خود باز کنید." : "له ننوتلو مخکې په خپل برېښنالیک کې لینک تایید کړئ.");
+      } else if (payload.error?.code === "account_email_unavailable") {
+        setError(locale === "en" ? "Account email is temporarily unavailable. Try again later." :
+          locale === "fa-AF" ? "ارسال ایمیل فعلاً در دسترس نیست. بعداً کوشش کنید." : "اوس برېښنالیک نشي لېږل کېدای. وروسته بیا هڅه وکړئ.");
+      } else if (response.ok) {
         await finishAuthentication(payload.user);
       } else {
         if (!feedback.show(element, payload.error?.fields)) {
@@ -250,6 +263,21 @@ export function AuthForm({
           {error}
         </p>
       )}
+      {pendingEmail && <div>
+        <button type="button" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try {
+            const response = await fetch("/api/backend/auth/email/request", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: pendingEmail, mode: "verify" })
+            });
+            setMailStatus(response.ok ? accountText("Check your inbox.", "صندوق ایمیل خود را بررسی کنید.", "خپل برېښنالیک وګورئ.") :
+              accountText("Please wait and try again.", "کمی صبر کنید و دوباره کوشش کنید.", "لږ تم شئ او بیا هڅه وکړئ."));
+          } catch { setMailStatus(customerCopy.connection); }
+          finally { setBusy(false); }
+        }}>{accountText("Resend verification email", "ارسال دوباره ایمیل تأیید", "د تایید برېښنالیک بیا ولېږئ")}</button>
+        <span role="status">{mailStatus}</span>
+      </div>}
       <button className="primary wide" disabled={busy}>
         {busy ? customerCopy.wait : register ? customerCopy.createButton : customerCopy.loginButton}
       </button>

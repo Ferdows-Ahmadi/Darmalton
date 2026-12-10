@@ -412,3 +412,26 @@ class MedicineImportJobSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = fields
+
+
+class DispensingReviewInputSerializer(serializers.Serializer):
+    classification = serializers.ChoiceField(
+        choices=["prescription", "non_prescription", "unverified"]
+    )
+    evidence = serializers.CharField(max_length=300)
+    review_token = serializers.RegexField(r"^[0-9a-f]{64}$")
+
+
+class DispensingReviewSummarySerializer(serializers.Serializer):
+    medicine_id = serializers.UUIDField()
+    sku = serializers.CharField()
+    review_eligible = serializers.BooleanField()
+    brand_name = serializers.CharField()
+    generic_name = serializers.CharField()
+    strength = serializers.CharField()
+    pack_size = serializers.CharField()
+    dosage_form = serializers.CharField()
+    manufacturer = serializers.CharField()
+    dispensing_status = serializers.CharField()
+    review_token = serializers.CharField()
+    review_id = serializers.UUIDField(allow_null=True)

@@ -291,6 +291,14 @@ def validate_sourced_medicine_write(medicine, *, original=None):
     local authorization/classification and a review bound to current fields.
     Existing ordinary catalogue writes are deliberately unaffected.
     """
+    if original is not None:
+        previous = original.source_inventory or {}
+        proposed = medicine.source_inventory or {}
+        for marker in ("Medicine Code / SKU", "original_sku", "test_fixture", "phase3_synthetic"):
+            if marker in previous and proposed.get(marker) != previous[marker]:
+                raise ValidationError(
+                    {"source_inventory": "Keep the original inventory source markers."}
+                )
     old = _provenance(original) if original is not None else {}
     metadata = _provenance(medicine)
     if not old and not metadata:

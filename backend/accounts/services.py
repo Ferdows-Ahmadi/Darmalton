@@ -181,6 +181,9 @@ def _eligible_customer(user: User):
 
 def _returning_identity(identity: SocialIdentity, claims: GoogleClaims) -> GoogleAuthentication:
     _eligible_customer(identity.user)
+    if identity.user.email_verified_at is None and claims.email == identity.user.email:
+        identity.user.email_verified_at = timezone.now()
+        identity.user.save(update_fields=["email_verified_at", "updated_at"])
     identity.email_at_link = claims.email
     identity.last_login_at = timezone.now()
     identity.save(update_fields=("email_at_link", "last_login_at"))
@@ -211,6 +214,7 @@ def _authenticate_customer(claims: GoogleClaims) -> GoogleAuthentication:
             user = User.objects.create_user(
                 email=claims.email,
                 password=None,
+                email_verified_at=timezone.now(),
                 first_name=claims.first_name,
                 last_name=claims.last_name,
             )
