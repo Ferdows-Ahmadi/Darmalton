@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 import { useLocale } from "./LocaleProvider";
@@ -88,24 +88,20 @@ export function HeroCarousel({ slides, imageSizes = "100vw" }: { slides: PublicB
       }}
     >
       <div className="hero-carousel-media" aria-hidden={!alt}>
-        {current?.mobile_image_url && (
-          <Image
-            className="hero-mobile-image"
-            src={current.mobile_image_url}
-            alt={alt}
-            fill
-            priority
-            sizes={imageSizes}
-          />
-        )}
+        <picture>
+        {current?.mobile_image_url && <source media="(max-width: 767px)" sizes={imageSizes}
+          srcSet={getImageProps({ src: current.mobile_image_url, fill: true, alt, sizes: imageSizes }).props.srcSet} />}
         <Image
           className="hero-desktop-image"
           src={current?.image_url || "/campaigns/health-delivered.webp"}
           alt={alt}
           fill
-          priority
+          priority={!current?.mobile_image_url}
+          loading={current?.mobile_image_url ? "eager" : undefined}
+          fetchPriority="high"
           sizes={imageSizes}
         />
+        </picture>
       </div>
       <div className="hero-carousel-shade" aria-hidden="true" />
       <div className="wrap hero-carousel-content">

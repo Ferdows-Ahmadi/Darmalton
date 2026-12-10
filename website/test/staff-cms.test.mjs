@@ -100,7 +100,7 @@ test("API client preserves browser multipart boundaries for image uploads", asyn
     const body = new FormData();
     body.append("title_dari", "بنر آزمایشی");
     await apiFetch("cms/banners/", { method: "POST", body });
-    assert.equal(captured.url, "/api/backend/cms/banners/");
+    assert.equal(captured.url, "/api/backend/cms/banners");
     assert.equal(new Headers(captured.options.headers).has("Content-Type"), false);
   } finally {
     globalThis.fetch = originalFetch;

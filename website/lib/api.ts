@@ -7,15 +7,24 @@ type ApiErrorBody = {
 };
 
 export class ApiError extends Error {
+  code?: string;
   status: number;
   fields: Record<string, string[] | string>;
 
   constructor(status: number, body: ApiErrorBody) {
     super(body.error?.message || "درخواست انجام نشد. دوباره کوشش کنید.");
     this.status = status;
+    this.code = body.error?.code;
     this.fields = body.error?.fields || {};
   }
 }
+export function backendProxyPath(path: string) {
+  const queryAt = path.indexOf("?");
+  const pathname = queryAt < 0 ? path : path.slice(0, queryAt);
+  const query = queryAt < 0 ? "" : path.slice(queryAt);
+  return `/api/backend/${pathname.replace(/^\/+|\/+$/g, "")}${query}`;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {}
@@ -26,7 +35,7 @@ export async function apiFetch<T>(
   if (!isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(`/api/backend/${path.replace(/^\/+/, "")}`, {
+  const response = await fetch(backendProxyPath(path), {
     ...options,
     headers,
     cache: "no-store"
@@ -35,6 +44,8 @@ export async function apiFetch<T>(
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     throw new ApiError(response.status, body);
   }
+  if (typeof window !== "undefined" && options.method && !["GET","HEAD"].includes(options.method.toUpperCase()) &&
+      /^(?:cart(?:\/|$)|orders\/?$|orders\/(?:checkout|place)|prescriptions\/[^/]+\/add)/.test(path.replace(/^\/+/, ""))) window.dispatchEvent(new Event("darmalton-cart-changed"));
   if (response.status === 204) {
     return undefined as T;
   }

@@ -20,9 +20,10 @@ Errors use:
 
 | Method | Path | Request | Response |
 |---|---|---|---|
-| POST | `/auth/register/` | `email`, `password`, `first_name`, `last_name`, optional `phone` | `user`, `access`, `refresh` |
+| POST | `/auth/register/` | `email`, `password`, optional `first_name`, `last_name`, `phone` | `user`, `access`, `refresh` |
 | POST | `/auth/login/` | `email`, `password` | `user`, `access`, `refresh` |
-| POST | `/auth/google/` | Google Identity Services `id_token` | `user`, `access`, `refresh` |
+| POST | `/auth/google/challenge/` | Empty body | `id`, `nonce`, `expires_at` |
+| POST | `/auth/google/` | Google ID `id_token`, native `challenge_id` | `user`, `access`, `refresh`, `account_created` |
 | POST | `/auth/refresh/` | `refresh` | `access` and rotated `refresh` |
 | GET | `/auth/me/` | bearer access token | `User` |
 | GET/PATCH/PUT | `/auth/me/medical-profile/` | `allergies[]`, optional `medical_notes` | Owner's minimal medical profile |
@@ -32,9 +33,22 @@ Errors use:
 `/auth/google/` verifies the Google signature, configured audience, issuer,
 expiry, stable `sub`, and verified email server-side. A stored social identity
 is keyed by provider and subject. A new verified identity creates a customer
-with an unusable local password. Automatic linking to an existing email is
-limited to Gmail or Google Workspace accounts for which Google is authoritative;
-otherwise the endpoint returns `google_link_required`.
+with an unusable local password. Only active customer accounts are eligible.
+Matching an existing email never links accounts automatically: an unlinked
+identity returns HTTP 409 `google_link_required`, requiring the existing sign-in
+method. Returning linked identities do not overwrite customer-edited profiles.
+
+Android requests obtain a five-minute challenge and pass its nonce to Google's
+native identity flow. The verified token's signed nonce must match the stored
+nonce hash; successful exchange consumes the challenge atomically. A nonce-bound
+token cannot omit `challenge_id`. Existing website exchanges with verified,
+nonce-free Google ID tokens remain compatible. `GOOGLE_CLIENT_ID` configures the
+expected Web/server audience; FCM credentials and Firebase ID tokens are not part
+of this authentication contract.
+
+Sign-in supports email/password, not phone login. Phone is an optional contact
+field. Anonymous password recovery is not implemented; the mobile recovery UI
+explains this limitation and offers the existing support destination.
 
 ## Catalogue
 
@@ -43,7 +57,7 @@ otherwise the endpoint returns `google_link_required`.
 | GET | `/categories/` | Active categories |
 | GET | `/categories/{id}/image/` | Public category image or safe fallback |
 | GET | `/dosage-forms/` | Public read-only dosage-form lookup |
-| GET | `/medicines/?search=&category=&page=` | Active medicines, paginated |
+| GET | `/medicines/?search=&category=&page=&page_size=` | Active medicines, 12 per page by default. A client may request up to 60 per page. |
 | GET | `/medicines/{id}/` | Medicine detail |
 | GET/POST | `/staff/medicines/` | Operational medicine list/create |
 | GET/PATCH/PUT | `/staff/medicines/{id}/` | Operational medicine detail/update |
@@ -56,6 +70,57 @@ otherwise the endpoint returns `google_link_required`.
 | GET | `/staff/medicine-imports/template/` | Administrator-only two-sheet XLSX template |
 | POST | `/staff/medicine-imports/preview/` | Administrator-only XLSX/CSV validation; no catalogue mutation |
 | POST | `/staff/medicine-imports/{id}/confirm/` | Atomically confirm the caller's error-free preview |
+
+Storefront listings use `family_listing=true&include_variants=false`. Each
+record is the exact matching SKU with the lexically lowest SKU code in its
+family. Blank family codes identify standalone SKUs. Filters apply before
+selection, so an offer shows an eligible pack. Sorting orders the displayed
+representatives by their own values. Counts and pagination apply to families.
+Each representative retains its own strength, package, image, stock,
+prescription flag and branch/channel price.
+
+The optional `retail` object contains concise `name`, `strength` and `pack`
+maps keyed by `en`, `fa` and `ps`. Its nullable `image_url` identifies the
+reviewed retail visual for that pack. On detail responses,
+`retail.source_detail.ingredients` preserves the original declared ingredients
+when the pack has a source receipt. The source gallery remains available on
+details. `dispensing_status` distinguishes `unverified`, `prescription` and
+`non_prescription`. Unverified imports are ineligible for ordinary checkout
+and non-prescription collections. The isolated demo can separately report
+`demo_purchase_mode` as `standard` or `prescription` to exercise its workflows.
+
+### Account favorites
+
+Authenticated `GET /accounts/favorites/` returns the user's exact saved pack
+UUIDs in `medicine_ids`. `PATCH` at the same URL accepts disjoint `add` and
+`remove` UUID lists, up to 500 entries in each. Clients send deltas on guest
+merge and reconnection. Repeating a committed delta is idempotent. The reply
+includes the complete current list and optionally `unavailable_ids` for
+submitted additions that are no longer public. An optional `X-Favorites-Owner`
+header binds an in-flight device request to its intended user. A mismatch
+returns HTTP 409 before any mutation.
+
+The optional `ids` filter accepts 1–60 comma-separated exact medicine UUIDs.
+Grouped results select only among the requested active IDs. For details,
+`GET /medicines/{id}/?include_variants=true` returns the requested pack and its
+complete active family together, including a one-item array for a singleton.
+Alternatively, filter by `family_code` alone to page through all active member
+SKUs, or add `family_listing=true&include_variants=true` to return the members
+in `family_variants`. Grouped requests include members by default except when
+filtering by offers. Without family grouping, `offers=true` returns every
+eligible SKU. Featured CMS placements expose the original `medicine_id`
+and its read-only `family_code` for the storefront.
+
+Public category, manufacturer and dosage-form responses fill blank Dari and
+Pashto labels for recognized legacy catalog names. The same labels appear in
+nested medicine details. Supplied translations take precedence. Staff endpoints
+return the stored fields for editing.
+
+Medicine listings accept `collection=daily-supplements`, `iron-supplements`, or
+`everyday-care`. Membership uses the recorded category or shopper department.
+The everyday care collection also requires a non-prescription classification.
+Other filters, sorting, family grouping and pagination still apply.
+Unknown collection identifiers return HTTP 400.
 
 `Medicine`: `id`, `sku`, `brand_name`, optional `brand_name_dari`,
 `generic_name`, `manufacturer{name}`, `category{id,name,name_dari,slug}`,
@@ -173,6 +238,10 @@ private storage names are never emitted as public page dependencies.
 `Cart`: `id`, `items[]`, `item_count`, `subtotal`. Each item includes `id`,
 `medicine`, `quantity`, `unit_price`, `line_total`, and `available_quantity`.
 Prices are informational until checkout and always computed by Django.
+Each cart line keeps its exact SKU. Add a different strength or pack as a new
+item. For a prescription-only pack, include the approved `prescription_id`
+on creation. A quantity-only edit reuses that authorization and enforces the
+approved quantity and available stock.
 
 ## Addresses
 
@@ -191,7 +260,7 @@ deleting a default promotes a safe replacement when one exists.
 
 ## Corrected Phase 2 customer preferences and catalogue filters
 
-- `/auth/me/` reads and updates `preferred_language` (`fa` or `en`). New users
+- `/auth/me/` reads and updates `preferred_language` (`fa`, `en` or `ps`). New users
   default to Dari. Customer phone input accepts common Afghan local/`0093`/`+93`
   forms and Persian/Arabic digits, then stores compact E.164.
 - `GET /manufacturers/` is anonymous and read-only, returns active records in
@@ -214,10 +283,12 @@ deleting a default promotes a safe replacement when one exists.
 
 | Method | Path | Request/notes |
 |---|---|---|
-| POST | `/orders/` | `address_id`; creates cash-on-delivery order |
+| POST | `/orders/quote/` | Customer-owned `address_id` and optional channel. Reviews the active cart against the selected address, stock and prescription. |
+| POST | `/orders/` | Submit `address_id`, `pricing_version` and `checkout_version` from the reviewed quote to create a cash-on-delivery order. |
 | GET | `/orders/?page=` | current customer's orders |
 | GET | `/orders/{id}/` | current customer's order |
 | GET | `/orders/{id}/status-history/` | append-only transitions |
+| POST | `/orders/{id}/cancel/` | Customer cancels their pending order. Releases its exact reserved batches once and retains its history. |
 
 Each successful order placement and staff status transition creates an
 owner-scoped persistent in-app notification. Notification copy never claims a
@@ -240,10 +311,17 @@ inventory, ownership, payment-status, or order-status field.
 | GET | `/prescriptions/{id}/` | Owner-scoped prescription detail and authorization state |
 | POST | `/prescriptions/{id}/respond/` | Submit required clarification |
 | POST | `/prescriptions/{id}/cancel/` | Cancel only from customer-cancellable states |
-| POST | `/prescriptions/{id}/add-authorized-to-cart/` | Atomically merge one unit of every approved medicine into the active cart |
+| POST | `/prescriptions/{id}/add-selected-to-cart/` | Add one unit of a specific authorized SKU to the active cart |
+| POST | `/prescriptions/{id}/add-authorized-to-cart/` | Add the approved bundle to the active cart |
 | GET | `/notifications/?unread=true` | Owner-scoped persistent event list; optional unread filter |
 | POST | `/notifications/{id}/read/` | Mark one owner-scoped notification read |
 | POST | `/notifications/read-all/` | Mark the caller's visible notifications read |
+
+An add from a medicine page sends `{"medicine_id": "<selected SKU UUID>"}`
+to `add-selected-to-cart/`. The SKU must be authorized by that prescription.
+General prescription history sends `{}` to `add-authorized-to-cart/` to add one
+unit of each authorized medicine. Repeating either request preserves existing
+quantities.
 
 The approved bundle action is idempotent: a matching prescription item already
 in the cart is left unchanged. It preserves unrelated non-prescription cart
@@ -329,3 +407,44 @@ prices. Return quantities are capped across active requests. Only staff-verified
 unopened items allocated from active, approved, unexpired source batches can be
 restocked. Refund completion records an internal/manual reference and does not
 call a payment gateway.
+
+## Automatic exact-SKU promotions
+
+Development implementation: `GET /medicines/?offers=true` lists only currently
+eligible exact SKUs. Medicine `price` is the backend effective selling price;
+the new `pricing` object supplies legitimate FEFO regular price, selling price,
+AFN/2-decimal precision, promotion ID, version, percentage, branch/channel,
+start/end, quote expiry, server time and eligibility. Channel defaults to `web`;
+Flutter uses `X-Darmalton-Channel: mobile`. An optional active branch header/query
+must agree with the authenticated customer's Cart before any mutation.
+
+Cart includes line quotes, aggregate `pricing_version`, `review_required`,
+`quote_expires_at`, `server_time` and `discount_total`. `POST /orders/` accepts
+the reviewed `pricing_version`; stale or missing required promotion acceptance
+returns error code `pricing_changed` and current Cart under `error.fields.cart`.
+The customer must review and confirm again. New OrderItem `pricing_snapshot`
+records applied unit/reference price and promotion information; existing
+historical rows are not backfilled. See `MOBILE_AUTOMATIC_PROMOTIONS.md` for
+rounding, administration, scope and guarded development seeding details.
+
+The checkout quote reports distinct exact SKU lines as `product_count` and total
+ordered units as `pack_count`. Monetary strings have two decimal places.
+`gross_subtotal - discount_total = subtotal` and `subtotal + delivery_fee = total`.
+The existing local delivery policy charges 0.00 AFN. The version covers the
+delivery address contents and the authoritative cart prices and quantities.
+Changes return `checkout_changed` with the refreshed quote at
+`error.fields.quote`. Both customer clients show the new amount for explicit confirmation.
+Older free-delivery clients retain their existing cart pricing checks. Any nonzero
+delivery fee also requires a current checkout version. Quoting never allocates stock.
+
+Customer cart lines with a prescription expose `authorization.status`, `max_quantity`,
+`remaining_quantity` and `expires_at`. The remaining quantity counts additional packs
+that can be added to the current cart. The owner-scoped prescription list accepts
+`medicine_id` to return usable approvals for that exact SKU. Its grant rows include
+`pack` and the additional quantity available. A used or expired grant has zero remaining.
+New order line `pack` records freeze the exact SKU, localized display labels, size,
+form and reviewed thumbnail reference. Older receipts return the labels originally recorded.
+
+Prescription `status` preserves the recorded review outcome. Use `authorization_status`
+for the current entitlement, including `EXPIRED` and `USED`. Registration accepts an
+optional `preferred_language` (`fa`, `en` or `ps`) and defaults to Dari when omitted.

@@ -12,22 +12,22 @@ export function PublicAnnouncements({
 }) {
   if (announcements.length === 0) return null;
   return (
-    <section className="public-announcements" aria-label={locale === "ps-AF" ? "د درملتون خبرتیاوې" : "اطلاعیه‌های درملتون"}>
+    <section className="public-announcements" aria-label={locale === "en" ? "Pharmacy announcements" : locale === "ps-AF" ? "د درملتون خبرتیاوې" : "اطلاعیه‌های درملتون"}>
       {announcements.map((announcement) => (
         <article
           className={`public-announcement announcement-${announcement.level.toLowerCase()}`}
           key={announcement.id}
         >
           <div>
-            <strong>{(locale === "ps-AF" ? cmsText(announcement.title, announcement.title_dari, locale) : announcement.title_dari || announcement.title)}</strong>
-            <p>{(locale === "ps-AF" ? cmsText(announcement.body, announcement.body_dari, locale) : announcement.body_dari || announcement.body)}</p>
+            <strong>{cmsText(announcement.title, announcement.title_dari, locale)}</strong>
+            <p>{cmsText(announcement.body, announcement.body_dari, locale)}</p>
           </div>
           {announcement.action_url &&
-            ((locale === "ps-AF" ? cmsText(announcement.action_label, announcement.action_label_dari, locale) : announcement.action_label_dari || announcement.action_label)) && (
+            (cmsText(announcement.action_label, announcement.action_label_dari, locale)) && (
               <CmsActionLink
                 className="announcement-action"
                 href={announcement.action_url}
-                label={(locale === "ps-AF" ? cmsText(announcement.action_label, announcement.action_label_dari, locale) : announcement.action_label_dari || announcement.action_label)}
+                label={cmsText(announcement.action_label, announcement.action_label_dari, locale)}
               />
             )}
         </article>

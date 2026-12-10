@@ -26,6 +26,27 @@ export type Medicine = {
   brand_name: string;
   brand_name_dari: string;
   brand_name_pashto: string;
+  retail?: {
+    name: Record<"en" | "fa" | "ps", string>;
+    strength: Record<"en" | "fa" | "ps", string>;
+    pack: Record<"en" | "fa" | "ps", string>;
+    image_url: string | null;
+    thumbnail_url?: string | null;
+    detail_image_url?: string | null;
+    form?: Record<"en" | "fa" | "ps", string>;
+    variant_label?: Record<"en" | "fa" | "ps", string>;
+    generic_name?: Record<"en" | "fa" | "ps", string>;
+    description?: Record<"en" | "fa" | "ps", string>;
+    use?: Record<"en" | "fa" | "ps", string>;
+    storage?: Record<"en" | "fa" | "ps", string>;
+    image_kind: string;
+    curated?: boolean;
+    related_skus: string[];
+    source_detail?: { ingredients: string[]; source_url: string; source_sha256: string } | null;
+  };
+  pricing?: { regular_price: string | null; selling_price: string | null; promotion_id: string | null; discount_percent: number | string | null };
+  dispensing_status?: "unverified" | "prescription" | "non_prescription";
+  demo_purchase_mode?: "standard" | "prescription" | null;
   generic_name: string;
   generic_name_dari: string;
   generic_name_pashto: string;
@@ -96,6 +117,7 @@ export type DosageForm = {
 };
 
 export type CartItem = {
+  authorization?: { status: string; max_quantity: number; remaining_quantity: number; expires_at: string | null } | null;
   id: string;
   medicine: Medicine;
   quantity: number;
@@ -111,6 +133,21 @@ export type Cart = {
   items: CartItem[];
   item_count: number;
   subtotal: string;
+  pricing_version?: string;
+  discount_total?: string;
+};
+
+export type CheckoutQuote = {
+  address_id: string; pricing_version: string; checkout_version: string;
+  gross_subtotal: string; subtotal: string; discount_total: string;
+  delivery_fee: string; total: string; product_count: number; pack_count: number;
+};
+
+export type PackSnapshot = {
+  sku?: string | null; name_en?: string | null; name_fa?: string | null; name_ps?: string | null;
+  strength?: string | null; strength_fa?: string | null; strength_ps?: string | null;
+  pack_size?: string | null; pack_size_fa?: string | null; pack_size_ps?: string | null;
+  dosage_form?: string | null; dosage_form_fa?: string | null; dosage_form_ps?: string | null; thumbnail_url?: string | null;
 };
 
 export type Address = {
@@ -131,6 +168,7 @@ export type Address = {
 };
 
 export type OrderItem = {
+  pack?: PackSnapshot | null;
   id: string;
   medicine_id: string | null;
   medicine_name: string;
@@ -179,6 +217,8 @@ export type PrescriptionHistory = {
 };
 
 export type AuthorizedMedicine = {
+  pack?: PackSnapshot | null;
+  remaining_quantity?: number;
   id: string;
   medicine_id: string;
   medicine_name: string;
@@ -187,6 +227,7 @@ export type AuthorizedMedicine = {
 };
 
 export type Prescription = {
+  authorization_status?: string;
   id: string;
   document_url: string;
   original_filename: string;
@@ -217,6 +258,8 @@ export type AppNotification = {
   message: string;
   title_en: string;
   message_en: string;
+  title_ps?: string;
+  message_ps?: string;
   prescription_id: string | null;
   order_id: string | null;
   read_at: string | null;
@@ -293,6 +336,7 @@ export type PublicContentPage = {
 export type PublicFeaturedMedicine = {
   id: string;
   medicine_id: string;
+  family_code: string;
   medicine_name: string;
   medicine_name_dari: string;
   placement:

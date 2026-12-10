@@ -1,5 +1,21 @@
 import type { Locale } from "./locale";
 
+export function fieldFeedback(name: string, detail: unknown, locale: Locale): string {
+  const index = locale === "en" ? 0 : locale === "fa-AF" ? 1 : 2;
+  const reason = Array.isArray(detail) ? detail[0] : detail;
+  if (typeof reason === "string" && /already exists|already in use/i.test(reason))
+    return ["This value is already in use. Check it or sign in to your account.", "این معلومات قبلاً ثبت شده است. آن را بررسی کنید یا وارد حساب خود شوید.", "دا معلومات مخکې ثبت شوي دي. ویې ګورئ یا خپل حساب ته ننوځئ."][index];
+  if (name === "phone" || name === "recipient_phone")
+    return ["Enter an Afghan phone number, for example 0700123456.", "یک شماره تماس افغانستان وارد کنید، مانند ۰۷۰۰۱۲۳۴۵۶.", "د افغانستان د اړیکې شمېره ولیکئ، لکه ۰۷۰۰۱۲۳۴۵۶."][index];
+  if (name === "password")
+    return ["Choose a less common password of at least eight characters, including letters.", "رمزی با حداقل هشت نویسه و شامل حروف انتخاب کنید که رایج نباشد.", "لږ تر لږه اته توري لرونکی پټنوم وټاکئ چې عام نه وي او لیکونه ولري."][index];
+  if (name === "email")
+    return ["Enter a valid email address.", "آدرس ایمیل معتبر وارد کنید.", "سم برېښنالیک ولیکئ."][index];
+  if (typeof reason === "string" && /required|blank/i.test(reason))
+    return ["Complete this field.", "این بخش را تکمیل کنید.", "دا برخه بشپړه کړئ."][index];
+  return ["Check the value in this field.", "معلومات این بخش را بررسی کنید.", "د دې برخې معلومات وګورئ."][index];
+}
+
 const messages: Record<string, readonly [string, string]> = {
   "Please correct the highlighted fields.": ["معلومات واردشده را بررسی و اصلاح کنید.", "لیکل شوي معلومات وګورئ او سم یې کړئ."],
   "The request could not be completed.": ["درخواست انجام نشد. دوباره کوشش کنید.", "غوښتنه ترسره نه شوه. بیا هڅه وکړئ."],
@@ -22,8 +38,9 @@ export function accountError(error: unknown, locale: Locale, fallback: string): 
     if (failure?.status === 413) return "The file is too large. Choose a smaller file.";
     if (failure?.status === 429) return "Too many requests. Try again shortly.";
     if (failure?.status && failure.status >= 500) return "The service is temporarily unavailable. Try again shortly.";
+    if (failure?.message === "Please correct the highlighted fields.") return "Check your information and try again.";
     if (failure && Object.hasOwn(messages, failure.message) && !["Failed to fetch", "NetworkError when attempting to fetch resource."].includes(failure.message)) return failure.message;
-    if (failure?.status === 400 || failure?.status === 422) return "Please correct the highlighted fields.";
+    if (failure?.status === 400 || failure?.status === 422) return "Check your information and try again.";
     return fallback;
   }
   const message = error instanceof Error ? error.message : "";

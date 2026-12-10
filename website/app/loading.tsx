@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale } from "@/components/LocaleProvider";
+import { MedicineGrid } from "@/components/MedicineGrid";
 import styles from "@/components/ApplicationState.module.css";
 
 export default function LoadingPage() {
@@ -11,11 +12,11 @@ export default function LoadingPage() {
       <div aria-hidden="true">
         <span className="skeleton skeleton-heading" />
         <span className="skeleton skeleton-copy" />
-        <div className="skeleton-grid">
+        <MedicineGrid>
           {Array.from({ length: 6 }, (_, index) => (
             <span className="skeleton skeleton-card" key={index} />
           ))}
-        </div>
+        </MedicineGrid>
       </div>
     </div>
   );

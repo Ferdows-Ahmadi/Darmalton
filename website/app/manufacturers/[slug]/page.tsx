@@ -5,6 +5,7 @@ import { State } from "@/components/StoreUI";
 import { catalogueApiQuery, matchesManufacturerRoute, type CatalogueContext } from "@/lib/catalogue-context";
 import { publicApi } from "@/lib/server-api";
 import { serverLocale } from "@/lib/server-locale";
+import { manufacturerName } from "@/lib/storefront";
 import type { Category, Manufacturer, Medicine, PageResult } from "@/lib/types";
 import styles from "../../shop/shop.module.css";
 
@@ -24,8 +25,8 @@ export default async function DetailPage({ params, searchParams }: {
   ]);
   const manufacturer = manufacturers?.find(item => matchesManufacturerRoute(item.name, slug));
   if (manufacturers && !manufacturer) notFound();
-  const title = manufacturer?.name || slug;
-  const context: CatalogueContext = { kind: "manufacturer", value: title, label: title };
+  const title = manufacturer ? manufacturerName(manufacturer, locale) : slug;
+  const context: CatalogueContext = { kind: "manufacturer", value: manufacturer?.name || slug, label: title };
   const medicines = await publicApi<PageResult<Medicine>>(
     `medicines/?${catalogueApiQuery(query, context)}`
   ).catch(() => null);

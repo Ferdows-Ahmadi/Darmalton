@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { medicineImageQuery } from "@/lib/normalize-backend-payload";
 
 const apiBase =
   process.env.API_INTERNAL_URL || "http://localhost:8000/api/v1";
@@ -7,7 +8,7 @@ const forwardedProto = process.env.API_INTERNAL_FORWARDED_PROTO || "http";
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   const { path } = await context.params;
   const isStoredAsset =
     path.length >= 2 && ["media", "static"].includes(path[0]);
@@ -31,8 +32,8 @@ export async function GET(_request: Request, context: RouteContext) {
     normalizedPath[0] === "api" &&
     normalizedPath[1] === "v1" &&
     normalizedPath[2] === "cms" &&
-    ["banners", "pages", "health-articles"].includes(normalizedPath[3]) &&
-    normalizedPath[5] === "image";
+    ((["banners", "pages", "health-articles"].includes(normalizedPath[3]) && normalizedPath[5] === "image") ||
+      (normalizedPath[3] === "banners" && normalizedPath[5] === "mobile-image"));
 
   if (
     path.some((segment) => segment === "..") ||
@@ -45,7 +46,8 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 
   const backendPath = normalizedPath.join("/");
-  const backend = await fetch(`${backendOrigin}/${backendPath}`, {
+  const derivative = isNormalizedMedicineContent ? medicineImageQuery(new URL(request.url).searchParams) : "";
+  const backend = await fetch(`${backendOrigin}/${backendPath}${derivative}`, {
     headers: { "X-Forwarded-Proto": forwardedProto },
     // The backend response carries the public browser cache policy. Avoid
     // persisting a temporary fallback response in Next's server data cache,

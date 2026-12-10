@@ -32,6 +32,23 @@ function text(tree) {
 }
 const failure = (message, status, fields) => Object.assign(new Error(message), { status, fields });
 
+test("notification cards change language while retaining their account destination", () => {
+  const item = { id: "notice", title: "سفارش", message: "وضعیت سفارش", title_en: "Order",
+    message_en: "Order status changed", order_id: "order", created_at: "2026-09-01T09:00:00Z" };
+  for (const language of ["en", "fa-AF"]) {
+    const { default: page } = component("../app/notifications/page.tsx", {
+      react: { useState: initial => [initial === null ? [item] : initial, () => {}], useCallback: fn => fn, useEffect: () => {} },
+      "next/navigation": { useRouter: () => ({}) },
+      "@/components/AuthStateProvider": { useAuthenticated: () => true },
+      "@/components/LocaleProvider": { useLocale: () => ({ locale: language, t: key => locale.textFor(language, key) }) },
+    });
+    const card = nodes(page()).find(node => node.props.href === "/account/orders/order");
+    assert.ok(card);
+    assert.ok(text(card).includes(language === "en" ? item.message_en : item.message));
+    assert.ok(!text(card).includes(language === "en" ? item.message : item.message_en));
+  }
+});
+
 test("Pashto history timestamps avoid English ICU fallback and preserve Dari and English formatting", () => {
   const value = "2026-09-20T15:42:30Z";
   const options = { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" };
@@ -85,11 +102,70 @@ test("product locales share exact structure, SKU routes, stock, price and origin
   assert.equal(cmsText("Original English", "اصل دری", "ps-AF"), "Original English");
 });
 
+test("detail loads the complete family for the selected SKU and only renders choices for multiple variants", async () => {
+  const { ProductDetail } = component("../components/ProductDetail.tsx", {
+    "./MedicineMedia": { MedicineMedia: "medicine-image" },
+    "./ProductPurchase": { ProductPurchase: "purchase" }
+  });
+  const variants = Array.from({ length: 65 }, (_, index) => ({
+    id: `pack-${index}`, family_code: "same-family", sku: `SKU-${index}`, brand_name: "Example",
+    strength: `${index + 1} mg`, pack_size: `${index + 1} tablets`, dosage_form: { name: "Tablet" },
+    price: String(index + 100), in_stock: index % 2 === 0, available_quantity: index % 2 === 0 ? 2 : 0,
+    prescription_required: index % 2 === 0, image_url: `/pack-${index}.png`
+  }));
+  const selected = variants[64];
+  variants[63] = { ...variants[63], strength: selected.strength, pack_size: selected.pack_size,
+    dosage_form: { name: "Capsule" } };
+  let members = variants;
+  let embedded = false;
+  let familyQueries = 0;
+  const { default: page } = component("../app/medicines/[id]/page.tsx", {
+    "@/components/ProductDetail": { ProductDetail },
+    "@/lib/server-locale": { serverLocale: () => "en" },
+    "@/lib/server-api": { publicApi: async path => {
+      if (path === `medicines/${selected.id}/?include_variants=true`) {
+        return embedded ? { ...selected, family_variants: members } : selected;
+      }
+      familyQueries++;
+      const url = new URL(path, "https://example.test/");
+      assert.equal(url.pathname, "/medicines/");
+      assert.equal(url.searchParams.get("family_code"), selected.family_code);
+      assert.equal(url.searchParams.get("include_variants"), "true");
+      assert.equal(url.searchParams.get("family_listing"), "true");
+      return { count: 1, results: [{ ...members[0], family_variants: members }] };
+    } }
+  });
+  async function render() {
+    const detail = await page({ params: Promise.resolve({ id: selected.id }) });
+    const elements = nodes(detail.type(detail.props));
+    assert.deepEqual(elements.find(element => element.type === "purchase").props.medicine, selected);
+    assert.equal(elements.find(element => element.type === "medicine-image").props.imageUrl, selected.image_url);
+    assert.ok(elements.some(element => element.type === "strong" && text(element) === "164 AFN"));
+    return elements;
+  }
+  const options = elements => elements.filter(element => element.props.href?.startsWith("/medicines/"));
+  const choices = options(await render());
+  assert.deepEqual(choices.map(element => element.props.href), variants.map(variant => `/medicines/${variant.id}`));
+  assert.equal(choices.find(element => element.props["aria-current"]).props.href, "/medicines/pack-64");
+  assert.match(text(choices[63]), /Capsule.*SKU-63/);
+  assert.match(text(choices[64]), /Tablet.*SKU-64/);
+  assert.doesNotMatch(text(choices[0]), /SKU-/);
+  embedded = true;
+  assert.deepEqual(options(await render()).map(element => element.props.href), choices.map(element => element.props.href));
+  members = [selected];
+  const single = await render();
+  assert.equal(options(single).length, 0);
+  assert.ok(single.some(element => element.type === "dd" && text(element) === "65 mg"));
+  assert.ok(single.some(element => element.type === "dd" && text(element) === "65 tablets"));
+  assert.equal(familyQueries, 1);
+});
+
 test("Pashto profile save keeps the existing API language preference instead of sending unsupported ps-AF", async () => {
   for (const language of ["ps-AF", "fa-AF", "en"]) {
     const requests = [];
     let state = 0;
     const { ProfileEditor } = component("../components/ProfileEditor.tsx", {
+      "./useFormFeedback": { useFormFeedback: () => ({ props: () => ({}), message: () => null, clear: () => {} }) },
       react: { useState: () => [[{ first_name: "", last_name: "", email: "", phone: "" }, () => {}], [false, () => {}], ["", () => {}]][state++], useEffect: () => {} },
       "./LocaleProvider": { useLocale: () => ({ locale: language, t: key => locale.textFor(language, key) }) },
       "next/navigation": { useRouter: () => ({}) },

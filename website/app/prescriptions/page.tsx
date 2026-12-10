@@ -1,17 +1,23 @@
 "use client";
 
+import Image from "next/image";
+import { CareIcon } from "@/components/design/CareIcon";
+import { words } from "@/lib/design-copy";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, apiFetch, backendProxyPath } from "@/lib/api";
 import { accountError } from "@/lib/account-feedback";
 import { loginPath } from "@/lib/auth-navigation";
+import { approvedCartAction, prescriptionPath } from "@/lib/prescription-selection";
 import { AccountShell } from "@/components/AccountShell";
-import { useAuthenticated } from "@/components/AuthStateProvider";
+import { DemoPrescription } from "@/components/DemoPrescription";
+import { useAuthenticated, useCustomerSession } from "@/components/AuthStateProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { Toast } from "@/components/Toast";
-import { prescriptionStatus } from "@/lib/status";
+import { prescriptionNote, prescriptionStatus } from "@/lib/status";
+import { PrescriptionPacks } from "@/components/PrescriptionPacks";
 import { formatDateTime, formatNumber } from "@/lib/locale";
 import type { PageResult, Prescription } from "@/lib/types";
 
@@ -22,7 +28,7 @@ function uploadWithProgress(
 ) {
   return new Promise<Prescription>((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open("POST", "/api/backend/prescriptions/");
+    request.open("POST", backendProxyPath("prescriptions"));
     request.responseType = "json";
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) {
@@ -47,9 +53,11 @@ function uploadWithProgress(
 
 export default function PrescriptionsPage() {
   const authenticated = useAuthenticated();
+  const {demo} = useCustomerSession();
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedMedicineId = searchParams.get("medicineId");
+  const returnPath = prescriptionPath("/account/prescriptions", requestedMedicineId);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Prescription[] | null>(null);
@@ -61,6 +69,7 @@ export default function PrescriptionsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [responses, setResponses] = useState<Record<string, string>>({});
+  const [adding, setAdding] = useState(false);
   const { locale, t } = useLocale();
   const copy = locale === "en"
     ? { kicker: "Private pharmacist review", new: "Submit a new prescription", none: "Drop a file here or choose from your device", preview: "Prescription preview", select: "Choose a prescription photo or document first.", replace: "Replace file", removeFile: "Remove file", camera: "Camera, gallery or document", uploadFailure: "The prescription could not be submitted. Check the file and connection.", history: "Prescription history", historyBody: "Review status will appear here after submission.", customer: "Customer prescription", requested: "Clarification requested", upTo: "up to", units: "units", added: "approved medicines were added to your cart. Review your cart and confirm checkout yourself.", already: "The approved medicines are already in your cart.", addFailure: "The medicines could not be added to the cart.", addNote: "No order is created yet. Review price, availability, address and cash payment before final confirmation.", cancelling: "Cancel request", uploading: "Uploading…", uploaded: "uploaded", submitFailure: "The request could not be completed." }
@@ -70,7 +79,7 @@ export default function PrescriptionsPage() {
 
   const load = useCallback(async () => {
     if (!authenticated) {
-      router.replace(loginPath("/account/prescriptions"));
+      router.replace(loginPath(returnPath));
       return;
     }
     try {
@@ -78,12 +87,12 @@ export default function PrescriptionsPage() {
       setItems(data.results);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        router.push(loginPath("/account/prescriptions"));
+        router.replace(loginPath(returnPath));
         return;
       }
       setError(accountError(err, locale, t("connection")));
     }
-  }, [authenticated, locale, router, t]);
+  }, [authenticated, locale, returnPath, router, t]);
 
   useEffect(() => {
     load();
@@ -127,7 +136,7 @@ export default function PrescriptionsPage() {
       setSelectedFile(null);
       setProgress(null);
       formRef.current?.reset();
-      router.push(`/prescriptions/success/${created.id}`);
+      router.push(prescriptionPath(`/prescriptions/success/${created.id}`, requestedMedicineId));
     } catch (err) {
       setError(accountError(err, locale, copy.uploadFailure));
     } finally {
@@ -152,21 +161,30 @@ export default function PrescriptionsPage() {
     }
   }
 
-  async function addAuthorizedBundle(prescriptionId: string) {
+  async function addApproved(prescription: Prescription) {
+    const action = approvedCartAction(prescription, requestedMedicineId);
+    if (adding || !action) return;
+    setAdding(true);
     setError("");
     try {
-      const result = await apiFetch<{added_count: number; already_present_count: number}>(`prescriptions/${prescriptionId}/add-authorized-to-cart/`, {
+      const result = await apiFetch<{added_count: number; already_present_count: number}>(action.path, {
         method: "POST",
-        body: JSON.stringify({})
+        body: JSON.stringify(action.body)
       });
       setSuccess(result.added_count > 0
         ? `${formatNumber(result.added_count, locale)} ${copy.added}`
         : copy.already);
       router.push("/cart");
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.replace(loginPath(returnPath));
+        return;
+      }
       setError(
         accountError(err, locale, copy.addFailure)
       );
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -176,16 +194,16 @@ export default function PrescriptionsPage() {
       <div className="prescription-heading">
         <div>
           <p className="eyebrow">{copy.kicker}</p>
-          <h1>{t("rxList")}</h1>
+          <h1>{t("rx")}</h1>
           <p className="muted">{t("rxPrivate")}</p>
         </div>
-        <span aria-hidden="true">Rx</span>
+        <Image src="/redesign/rx.webp" width={560} height={320} sizes="(max-width:767px) 88vw, 380px" alt="" priority/>
       </div>
 
       {<nav className="account-jump" aria-label={t("rxList")}><a href="#prescription-upload">{copy.new}</a><a href="#prescription-history">{copy.history}</a></nav>}
       <form id="prescription-upload" ref={formRef} className="panel prescription-form" onSubmit={submit}>
         <h2>{copy.new}</h2>
-        <p className="muted">{t("uploadHint")}</p>
+        {demo ? <DemoPrescription requested={requestedMedicineId} onFile={setSelectedFile} onError={setError} /> : <><p className="muted">{t("uploadHint")}</p>
         <label
           className={`file-drop${dragging ? " is-dragging" : ""}${selectedFile ? " has-file" : ""}`}
           onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
@@ -196,11 +214,7 @@ export default function PrescriptionsPage() {
             chooseFile(event.dataTransfer.files?.[0] || null);
           }}
         >
-          <span className="file-drop-icon" aria-hidden="true">＋</span>
-          <strong>{selectedFile ? selectedFile.name : copy.none}</strong>
-          <span className="file-drop-action">{selectedFile ? copy.replace : t("chooseFile")}</span>
-          <small>{copy.camera}</small>
-          <small>{t("uploadHint")}</small>
+          <CareIcon name="photo"/><strong>{selectedFile ? selectedFile.name : copy.none}</strong><span>{selectedFile ? copy.replace : t("chooseFile")}</span>
           <input
             ref={inputRef}
             className="sr-only"
@@ -209,18 +223,22 @@ export default function PrescriptionsPage() {
             accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
             onChange={(event) => chooseFile(event.target.files?.[0] || null)}
           />
-        </label>
+        </label><div className="care-file-actions">
+          <label><CareIcon name="camera"/>{words(locale,"Take a photo","عکس بگیرید","عکس واخلئ")}<input aria-label={words(locale,"Take a photo","عکس بگیرید","عکس واخلئ")} type="file" accept="image/jpeg,image/png" capture="environment" onChange={e=>{chooseFile(e.target.files?.[0]||null);e.target.value=""}}/></label>
+          <label><CareIcon name="photo"/>{words(locale,"Choose from gallery","انتخاب از گالری","له انځورونو وټاکئ")}<input aria-label={words(locale,"Choose from gallery","انتخاب از گالری","له انځورونو وټاکئ")} type="file" accept="image/jpeg,image/png" onChange={e=>{chooseFile(e.target.files?.[0]||null);e.target.value=""}}/></label>
+          <label><CareIcon name="rx"/>{words(locale,"Upload PDF","ارسال فایل PDF","PDF ولېږئ")}<input aria-label={words(locale,"Upload PDF","ارسال فایل PDF","PDF ولېږئ")} type="file" accept="application/pdf" onChange={e=>{chooseFile(e.target.files?.[0]||null);e.target.value=""}}/></label>
+        </div></>}
         {selectedFile && <div className="prescription-file-preview">
           {preview && (
             // eslint-disable-next-line @next/next/no-img-element
             <img className="prescription-preview" src={preview} alt={copy.preview} />
           )}
           <div className="actions">
-            <button type="button" className="secondary" onClick={() => inputRef.current?.click()}>{copy.replace}</button>
+            {!demo && <button type="button" className="secondary" onClick={() => inputRef.current?.click()}>{copy.replace}</button>}
             <button type="button" className="danger-link" onClick={() => { setSelectedFile(null); if (inputRef.current) inputRef.current.value = ""; }}>{copy.removeFile}</button>
           </div>
         </div>}
-        <div className="form-grid">
+        {!demo && <div className="form-grid">
           <label>
             <span>{t("patient")} ({t("optional")})</span>
             <input name="patient_name" maxLength={180} />
@@ -233,7 +251,7 @@ export default function PrescriptionsPage() {
             <span>{t("notes")} ({t("optional")})</span>
             <input name="customer_note" maxLength={1000} />
           </label>
-        </div>
+        </div>}
         {progress !== null && (
           <div className="upload-progress" aria-live="polite">
             <span style={{ width: `${progress}%` }} />
@@ -242,7 +260,7 @@ export default function PrescriptionsPage() {
         )}
         {error && <Toast kind="error" message={error} />}
         {success && <Toast kind="success" message={success} />}
-        <button className="wide" disabled={busy}>
+        <button className="wide" disabled={busy || (demo && !selectedFile)}>
           {busy ? copy.uploading : t("submitRx")}
         </button>
       </form>
@@ -260,8 +278,8 @@ export default function PrescriptionsPage() {
           <article className="prescription-card" key={item.id}>
             <div className="prescription-card-title">
               <div>
-                <span className={`status status-${item.status.toLowerCase()}`}>
-                  {prescriptionStatus(item.status, locale)}
+                <span className={`status status-${(item.authorization_status || item.status).toLowerCase()}`}>
+                  {prescriptionStatus(item.authorization_status || item.status, locale)}
                 </span>
                 <h3>{item.patient_name || copy.customer}</h3>
                 <small>
@@ -269,11 +287,12 @@ export default function PrescriptionsPage() {
                 </small>
               </div>
               {<div className="actions">
-                <Link className="secondary button" href={`/account/prescriptions/${item.id}`}>{t("view")}</Link>
+                <Link className="secondary button" href={prescriptionPath(`/account/prescriptions/${item.id}`, requestedMedicineId)}>{t("view")}</Link>
                 <Link className="secondary button" href={`/api/backend/prescriptions/${item.id}/file/?download=1`}>{t("file")}</Link>
               </div>}
             </div>
-            {item.customer_visible_note && <p>{item.customer_visible_note}</p>}
+            {item.customer_visible_note && <p>{prescriptionNote(item.customer_visible_note, locale)}</p>}
+            {["EXPIRED", "REJECTED"].includes(item.authorization_status || item.status) && <Link className="button secondary" href={prescriptionPath("/prescriptions/upload", requestedMedicineId)}>{t("resubmitRx")}</Link>}
             {item.clarification_request && (
               <div className="clarification-box">
                 <strong>{copy.requested}</strong>
@@ -302,19 +321,11 @@ export default function PrescriptionsPage() {
             {item.authorized_medicines.length > 0 && (
               <div className="authorized-list">
                 <strong>{t("authorized")}</strong>
-                {item.authorized_medicines.map((authorized) => (
-                  <div className="authorized-row" key={authorized.id}>
-                    <p>
-                      {authorized.medicine_name} — {copy.upTo}{" "}
-                      {formatNumber(authorized.max_quantity, locale)} {copy.units}
-                    </p>
-                  </div>
-                ))}
-                {item.can_add_to_cart &&
-                  (requestedMedicineId === null || item.authorized_medicines.some((authorized) => authorized.medicine_id === requestedMedicineId)) && (
+                <PrescriptionPacks item={item} locale={locale}/>
+                {approvedCartAction(item, requestedMedicineId) && (
                   <div className="authorized-bundle-action">
-                    <button onClick={() => addAuthorizedBundle(item.id)}>
-                      {t("addBundle")}
+                    <button disabled={adding} onClick={() => addApproved(item)}>
+                      {t(requestedMedicineId === null ? "addBundle" : "add")}
                     </button>
                     <small>{copy.addNote}</small>
                   </div>

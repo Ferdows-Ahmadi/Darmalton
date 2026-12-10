@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ProductDetail } from "@/components/ProductDetail";
+import { RelatedMedicines } from "@/components/RelatedMedicines";
 import { publicApi } from "@/lib/server-api";
 import { serverLocale } from "@/lib/server-locale";
 import type { Medicine, PageResult } from "@/lib/types";
@@ -9,16 +11,28 @@ export default async function MedicinePage({ params }: { params: Promise<{ id: s
   const locale = await serverLocale();
   let medicine: Medicine;
   try {
-    medicine = await publicApi<Medicine>(`medicines/${id}/`);
+    medicine = await publicApi<Medicine>(`medicines/${id}/?include_variants=true`);
   } catch {
     notFound();
   }
 
-  const family = medicine.family_code
-    ? await publicApi<PageResult<Medicine>>(
-        `medicines/?family_code=${encodeURIComponent(medicine.family_code)}&ordering=name`
-      ).catch(() => null)
-    : null;
-  const variants = family?.results.length ? family.results : [medicine];
-  return <ProductDetail locale={locale} medicine={medicine} variants={variants}/>;
+  const { family_variants: supplied, ...selected } = medicine;
+  let variants = supplied ?? [selected];
+  if (supplied === undefined && selected.family_code) {
+    // Pagination here applies to families. The one matching row includes every active SKU.
+    const query = new URLSearchParams({
+      family_code: medicine.family_code,
+      family_listing: "true",
+      include_variants: "true",
+      page_size: "1"
+    });
+    const family = await publicApi<PageResult<Medicine>>(`medicines/?${query}`);
+    const members = family.results[0]?.family_variants;
+    if (!members?.some(member => member.id === medicine.id)) {
+      throw new Error("Could not load the medicine family.");
+    }
+    variants = members;
+  }
+  return <ProductDetail key={selected.id} locale={locale} medicine={selected} variants={variants}
+    related={<Suspense fallback={null}><RelatedMedicines medicine={selected} locale={locale} /></Suspense>} />;
 }

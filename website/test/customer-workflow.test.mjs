@@ -24,17 +24,19 @@ const medicineDetail = readFileSync(
 const header = readFileSync(new URL("../components/Header.tsx", import.meta.url), "utf8");
 
 test("approved prescriptions use the atomic server bundle action", () => {
-  assert.match(prescriptions, /add-authorized-to-cart/);
+  assert.match(prescriptions, /approvedCartAction\(prescription, requestedMedicineId\)/);
   assert.doesNotMatch(prescriptions, /cart\/items\/.*authorized\.medicine_id/s);
   assert.match(prescriptions, /سفارش ساخته نمی‌شود/);
 });
 
-test("family cards require a strength choice before adding an exact SKU", () => {
-  assert.match(medicineCard, /variants\.length>1/);
-  assert.match(medicineCard, /chooseStrength/);
+test("family cards add only the displayed SKU and details link to explicit alternatives", () => {
+  assert.doesNotMatch(medicineCard, /variants\.some|variants\.map/);
+  assert.doesNotMatch(medicineCard, /chooseStrength/);
   assert.match(medicineCard, /<AddToCart medicine=\{medicine\}/);
   assert.match(medicineDetail, /href=\{`\/medicines\/\$\{variant\.id\}`\}/);
-  assert.match(medicineDetail, /<AddToCart medicine=\{medicine\}/);
+  assert.match(medicineDetail, /<ProductPurchase key=\{medicine.id\} medicine=\{medicine\}/);
+  const purchase = readFileSync(new URL("../components/ProductPurchase.tsx", import.meta.url), "utf8");
+  assert.match(purchase, /<AddToCart medicine=\{medicine\} quantity=\{quantity\}/);
 });
 
 test("logout clears the Google chooser before returning home", () => {

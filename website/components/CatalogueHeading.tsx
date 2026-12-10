@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatNumber, textFor, type Locale } from "@/lib/locale";
+import { productResultCount, textFor, type Locale } from "@/lib/locale";
 
 export function CatalogueHeading({ title, parent, count, locale }: {
   title: string;
@@ -14,6 +14,6 @@ export function CatalogueHeading({ title, parent, count, locale }: {
       <bdi>{title}</bdi>
     </div>
     <h1><bdi>{title}</bdi></h1>
-    {count !== undefined && <p>{formatNumber(count, locale)} {textFor(locale, "results")}</p>}
+    {count !== undefined && <p>{productResultCount(count, locale)}</p>}
   </div></header>;
 }

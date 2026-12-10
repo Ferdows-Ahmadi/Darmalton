@@ -9,24 +9,20 @@ import { addGuestCartItem } from "@/lib/guest-cart";
 import { checkoutError } from "@/lib/checkout-feedback";
 import type { CartItem, Medicine } from "@/lib/types";
 
-export function AddToCart({
-  medicine,
-  disabled,
-  prescriptionRequired = false
-}: {
-  medicine: Medicine;
-  disabled: boolean;
-  prescriptionRequired?: boolean;
-  localizedFeedback?: boolean;
-}) {
+import { purchaseMode } from "@/lib/storefront";
+
+export function AddToCart({ medicine, quantity = 1, openDetailsForPrescription = false }: { medicine: Medicine; quantity?: number; openDetailsForPrescription?: boolean }) {
   const {t,locale}=useLocale();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
+  const mode = purchaseMode(medicine);
+  const disabled = mode === "review" || !medicine.in_stock || medicine.price === null;
 
   async function add() {
-    if (prescriptionRequired) {
-      router.push(`/prescriptions/upload?medicineId=${encodeURIComponent(medicine.id)}`);
+    if (disabled || busy) return;
+    if (mode === "prescription") {
+      router.push(openDetailsForPrescription ? `/medicines/${medicine.id}` : `/prescriptions/upload?medicineId=${encodeURIComponent(medicine.id)}`);
       return;
     }
     setBusy(true);
@@ -34,12 +30,12 @@ export function AddToCart({
     try {
       await apiFetch<CartItem>("cart/items/", {
         method: "POST",
-        body: JSON.stringify({ medicine_id: medicine.id, quantity: 1 })
+        body: JSON.stringify({ medicine_id: medicine.id, quantity })
       });
       router.push("/cart");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        addGuestCartItem(medicine);
+        addGuestCartItem(medicine, quantity);
         router.push("/cart");
       } else {
         setMessage(
@@ -60,10 +56,11 @@ export function AddToCart({
       >
         {busy
           ? t("adding")
+          : mode === "review" ? t("pendingReview")
           : disabled
-            ? t("outOfStock")
-            : prescriptionRequired
-              ? t("rx")
+            ? t(medicine.in_stock ? "noPrice" : "outOfStock")
+            : mode === "prescription"
+              ? t(openDetailsForPrescription ? "rxOptions" : "rx")
               : t("add")}
       </button>
       {message && (

@@ -37,6 +37,8 @@ test("public CMS reads only anonymous visibility-filtered collections", () => {
 });
 
 test("public CMS media remains behind the same-site guarded asset proxy", () => {
+  assert.equal(proxiedAssetUrl("/api/v1/cms/banners/id/mobile-image/"), "/api/assets/api/v1/cms/banners/id/mobile-image");
+  assert.equal(proxiedAssetUrl("/api/v1/cms/pages/id/mobile-image/"), "/api/v1/cms/pages/id/mobile-image/");
   assert.equal(
     proxiedAssetUrl("http://backend:8000/api/v1/cms/banners/id/image/"),
     "/api/assets/api/v1/cms/banners/id/image"

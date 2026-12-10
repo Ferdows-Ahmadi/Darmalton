@@ -13,22 +13,23 @@ test("customer chrome covers utility and detail routes but excludes internal nam
   }
 });
 
-test("catalogue child routes select their desktop parent and the mobile Shop section", () => {
+test("catalogue child routes select their desktop parent and the Categories tab", () => {
   for (const [path, desktop] of [["/shop", "/shop"], ["/medicines/sku", "/shop"], ["/categories/antibiotic", "/categories"], ["/manufacturers/Getz", "/manufacturers"]]) {
     assert.equal(desktopCustomerSection(path), desktop, path);
-    assert.equal(mobileCustomerSection(path), "/shop", path);
+    assert.equal(mobileCustomerSection(path), "/categories", path);
   }
 });
 
 test("account aliases and prescription entry points keep distinct mobile sections", () => {
-  for (const path of ["/account", "/account/profile", "/account/prescriptions/id", "/orders", "/orders/id", "/orders/success/id", "/notifications"]) {
+  for (const path of ["/account", "/account/profile", "/account/prescriptions/id", "/notifications"]) {
     assert.equal(mobileCustomerSection(path), "/account", path);
   }
   for (const path of ["/prescriptions", "/prescriptions/upload", "/prescriptions/success/id"]) {
     assert.equal(mobileCustomerSection(path), "/prescriptions/upload", path);
     assert.equal(desktopCustomerSection(path), "/prescriptions/upload", path);
   }
-  assert.equal(mobileCustomerSection("/checkout/login"), "/cart");
+  for(const path of ["/orders","/orders/id","/orders/success/id","/account/orders","/account/orders/id"]) assert.equal(mobileCustomerSection(path),"/orders");
+  assert.equal(mobileCustomerSection("/checkout/login"), undefined);
 });
 
 test("health aliases share a parent and unrelated utility routes stay unselected", () => {

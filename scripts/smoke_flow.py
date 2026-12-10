@@ -72,7 +72,13 @@ def main():
         },
         token,
     )
-    order_payload = request("orders/", "POST", {"address_id": address["id"]}, token)
+    quote = request("orders/quote/", "POST", {"address_id": address["id"]}, token)
+    order_payload = request("orders/", "POST", {
+        "address_id": address["id"],
+        "pricing_version": quote["pricing_version"],
+        "checkout_version": quote["checkout_version"],
+    }, token)
+    assert order_payload["grand_total"] == quote["total"]
     order = Order.objects.get(pk=order_payload["id"])
     admin = User.objects.get(email=os.getenv("DEMO_ADMIN_EMAIL", "admin@example.test"))
     transition_order_status(

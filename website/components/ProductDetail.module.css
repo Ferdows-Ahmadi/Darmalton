@@ -29,8 +29,6 @@
 .variants a[aria-current] { border-color: #28795e; background: #eef7f1; box-shadow: inset 0 0 0 1px #28795e; }
 .variants a:hover { border-color: #28795e; }
 .variants a:focus-visible, .breadcrumb a:focus-visible { outline: 2px solid #28795e; outline-offset: 3px; }
-.singleVariant { display: flex; flex-wrap: wrap; gap: 12px; margin-block: 14px; font-size: 12px; }
-.singleVariant > span { color: #60766a; }
 .purchase { display: grid; gap: 9px; margin-top: 12px; }
 .rx, .nonRx { display: flex; align-items: center; gap: 9px; font-size: 11px; margin: 0; line-height: 1.8; }
 .rx { color: #7d5730; }
@@ -74,3 +72,21 @@
   .facts { gap: 0 14px; margin-top: 14px; }
   .description { margin-top: 18px; padding: 12px; }
 }
+
+.gallery,.description,.priceRow {border-radius:12px;}
+.gallery {background:linear-gradient(145deg,#fff,#f0f6f3);}
+.priceRow {background:#edf6f2;}
+.description,.facts {font-size:.85rem;}
+.description p,.generic {font-size:.85rem;overflow-wrap:break-word;}
+.variants a {border-radius:8px;}
+
+.sourceLink {display:inline-flex;align-items:center;min-height:44px;color:#0a6757;text-decoration:underline;}
+.ingredients summary { cursor: pointer; line-height: 1.5; padding-block: 12px; font-weight: 650; }
+.ingredients li { overflow-wrap: break-word; margin-block: 3px; }
+.gallery{position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 55% 40%,#f9fcff 0%,#d5e9ec 68%,#e0edf5 100%);border:0;border-radius:22px;padding:10px 14px}
+.image:before{position:absolute;content:"";inset-inline:5%;bottom:4%;height:12%;background:linear-gradient(160deg,#fff,#abcfd5);border-radius:50%;box-shadow:0 8px 12px #14394316}
+.image img{mix-blend-mode:multiply}.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.facts>div{display:block;padding:9px;background:#fff;border:1px solid #d8e7eb;border-radius:12px}.facts>div:last-child{grid-column:1/-1;display:flex;gap:12px}
+.description{padding:14px 18px;background:white;border-radius:18px;border:1px solid #dce6eb}
+.description details{border-bottom:1px solid #dfebee}.description summary{padding-block:13px;font-weight:650}
+@media(max-width:767px){.gallery .image{height:190px;width:85%}.information h1{font-size:1.4rem;line-height:1.25}.gallery .sku{margin-top:2px}.breadcrumb{margin-bottom:6px}}

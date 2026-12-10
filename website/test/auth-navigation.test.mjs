@@ -11,8 +11,10 @@ import {
 
 test("public return paths stay local", () => {
   assert.equal(safeReturnPath("/orders?status=open"), "/orders?status=open");
-  assert.equal(safeReturnPath("https://evil.example/staff"), "/shop");
-  assert.equal(safeReturnPath("//evil.example/staff"), "/shop");
+  assert.equal(safeReturnPath("/checkout/login?returnTo=/checkout"), "/");
+  assert.equal(safeReturnPath("/login/"), "/");
+  assert.equal(safeReturnPath("https://evil.example/staff"), "/");
+  assert.equal(safeReturnPath("//evil.example/staff"), "/");
 });
 
 test("staff return paths cannot escape the staff portal", () => {
@@ -43,6 +45,7 @@ test("post-login routing separates staff and customer roles", () => {
     );
   }
   assert.equal(isStaffRole("CUSTOMER"), false);
-  assert.equal(postLoginPath("CUSTOMER", "customer"), "/shop");
+  assert.equal(postLoginPath("CUSTOMER", "customer"), "/");
+  assert.equal(postLoginPath("CUSTOMER", "customer", "/checkout?step=delivery"), "/checkout?step=delivery");
   assert.equal(postLoginPath("CUSTOMER", "staff", "/staff"), null);
 });

@@ -35,7 +35,6 @@
 .railHeading { display: flex; align-items: center; justify-content: space-between; min-height: 25px; padding: 0 8px 3px; gap: 8px; }
 .railHeading > a { font-size: 10px; white-space: nowrap; }
 .railHeading > p { font-size: 10px; margin: 0; }
-.track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 21px) / 8); justify-content: start; gap: 3px; overflow-x: auto; scrollbar-width: thin; }
 .rose { --rail-color: #c93455; background: #c93455; }
 .cream { --rail-color: #f5dfab; background: #fff6df; }
 .green { --rail-color: #609632; background: #609632; }
@@ -47,11 +46,6 @@
 .band .railHeading > a { margin-top: 12px; padding: 4px 10px; border: 1px solid #ffffff90; border-radius: 4px; }
 .band .railHeading > a:hover { color: #fff; background: #ffffff20; }
 .railSymbol { font-size: 34px; font-weight: 300; line-height: 1; margin-bottom: 9px; }
-.band .track { flex: 1; min-width: 0; grid-auto-columns: calc((100% - 18px) / 7); }
-.nine .track { grid-auto-columns: calc((100% - 24px) / 9); }
-.sparse { width: fit-content; max-width: 100%; }
-.sparse .track { grid-auto-columns: 150px; }
-.sparse.band .railHeading { flex-basis: 150px; }
 
 .fourBanners, .twoBanners { display: grid; gap: 8px; margin-bottom: 8px; }
 .fourBanners { grid-template-columns: repeat(4, minmax(0,1fr)); }
@@ -115,11 +109,6 @@
 /* The approved 1440px composition above remains the desktop baseline. */
 @media (max-width: 1399px) {
   .content { width: calc(100% - 48px); }
-  .track { grid-auto-columns: minmax(142px,calc((100% - 21px) / 8)); }
-  .band .track { grid-auto-columns: minmax(142px,calc((100% - 18px) / 7)); }
-  .nine .track { grid-auto-columns: minmax(142px,calc((100% - 24px) / 9)); }
-  .track { scroll-snap-type: x proximity; }
-  .track > article { scroll-snap-align: start; }
 }
 @media (max-width: 1199px) {
   .content { width: calc(100% - 32px); }
@@ -170,7 +159,6 @@
   .shortcutIcon, .shortcuts > a:first-child img, .shortcuts > a:nth-child(2) img { width: 38px; height: 38px; }
   .shortcutIcon img { width: 30px; height: 30px; }
   .rail { padding: 4px; }
-  .track, .nine .track, .band .track { grid-auto-columns: 148px; gap: 4px; padding-bottom: 3px; }
   .band { display: block; }
   .band .railHeading { flex-direction: row; justify-content: flex-start; text-align: start; gap: 7px; padding: 0 4px 3px; }
   .band .railHeading h2 { font-size: 13px; line-height: 1.5; }
@@ -201,6 +189,8 @@
   .discovery a > span { width: 54px; height: 54px; }
   .discovery strong { font-size: 9px; line-height: 1.7; }
   .brands { padding: 3px 7px 6px; }
+  .brands > div:last-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  .brands > div:last-child a { min-width: 0; overflow-wrap: anywhere; }
   .helpGrid { gap: 6px; }
   .helpGrid > div { padding: 8px; }
   .helpGrid a { font-size: 10px; }
@@ -214,7 +204,6 @@
 @media (max-width: 359px) {
   .hero :global(.hero-carousel-copy h1) { font-size: 19px; }
   .hero :global(.hero-carousel-copy) { width: 59%; }
-  .track, .nine .track, .band .track { grid-auto-columns: 142px; }
   .campaign > span { width: 60%; padding: 6px; }
   .campaign strong { font-size: 10px; }
   .shortcuts strong { font-size: 8px; }
@@ -228,3 +217,15 @@
   :global([dir=ltr]) .fallbackHero :global(.hero-carousel-media img) { left: auto !important; right: -22% !important; object-position: 37% 25%; mask-image: linear-gradient(270deg,#000 40%,transparent 100%); }
   :global([dir=ltr]) .fallbackHero :global(.hero-carousel-shade) { background: linear-gradient(90deg,#173f3c 2%,#173f3cee 35%,#173f3c40 65%,transparent 85%); }
 }
+
+.rail.rose,.rail.cream,.rail.green {background:#f4f8f6;--rail-color:#dfeae6;}
+.rail {padding:clamp(6px,1vw,14px);margin-block:16px;border-radius:14px;}
+.rail .railHeading {padding:0 2px 8px;min-height:39px;}
+.rail .railHeading h2 {color:#163e37;font-size:clamp(.92rem,1.25vw,1.22rem);}
+.railHeading > a {color:#096858;font-size:.77rem;}
+.home{background:transparent}.rail{border-radius:18px;box-shadow:0 5px 15px #2345520b;background:#f9fcfd}
+.railHeading h2,.smallHeading h2{font-size:clamp(1.08rem,2vw,1.45rem);letter-spacing:-.02em}
+@media(max-width:767px){.content{width:calc(100% - 22px)}.rail{padding:7px;margin-block:12px}.railHeading{padding:4px 0}}
+
+@media(min-width:768px){.home .content{width:min(1160px,92%);max-width:1160px}.home .rail :global([data-medicine-grid]){grid-template-columns:repeat(var(--shelf-columns,6),minmax(0,1fr))}}
+@media(min-width:768px) and (max-width:960px){.home .rail :global([data-medicine-grid]){grid-template-columns:repeat(3,minmax(0,1fr))}}

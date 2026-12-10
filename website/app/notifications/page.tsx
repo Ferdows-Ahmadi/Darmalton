@@ -78,6 +78,6 @@ export default function NotificationsPage() {
       onClick={async (event) => { event.preventDefault(); try { router.push(await destination(item)); } catch (caught) { setError(accountError(caught, locale, t("connection"))); } }}
       className={`notification-card ${item.read_at ? "is-read" : "is-unread"}`}
       key={item.id}
-    ><span aria-hidden="true">{item.order_id ? "🚚" : "Rx"}</span><div><strong>{item.title}</strong><p>{item.message}</p><small>{formatDateTime(item.created_at, locale)}</small></div>{!item.read_at && <i aria-label={copy.unread}/>}</Link>)}</div>
+    ><span aria-hidden="true">{item.order_id ? "🚚" : "Rx"}</span><div><strong>{locale === "en" ? item.title_en || copy.kicker : locale === "ps-AF" ? item.title_ps || copy.kicker : item.title}</strong><p>{locale === "en" ? item.message_en || copy.body : locale === "ps-AF" ? item.message_ps || copy.body : item.message}</p><small>{formatDateTime(item.created_at, locale)}</small></div>{!item.read_at && <i aria-label={copy.unread}/>}</Link>)}</div>
   </AccountShell></section>;
 }

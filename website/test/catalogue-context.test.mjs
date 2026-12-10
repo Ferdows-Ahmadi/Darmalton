@@ -7,6 +7,13 @@ const contexts = [
   { kind: "manufacturer", value: "Getz pharma", label: "Getz pharma" }
 ];
 
+test("a collection keeps its bound category on filter changes and paging", () => {
+  const ctx = {kind: "collection", value: "daily-supplements", label: "Supplements"};
+  const query = new URLSearchParams({collection:"everyday-care", search:"iron"});
+  assert.equal(catalogueApiQuery(query, ctx).get("collection"), "daily-supplements");
+  assert.equal(catalogueUrl(query, "page", "2", ctx), "/collections/daily-supplements?search=iron&page=2");
+});
+
 for (const context of contexts) {
   test(`${context.kind}: pagination retains the path and every supported active filter`, () => {
     const query = new URLSearchParams("search=am&category=antibiotic&manufacturer=Getz+pharma&shopper_category=medicines&ordering=-price&in_stock=true&min_price=10&max_price=900&prescription_required=true&page=1");
@@ -17,6 +24,7 @@ for (const context of contexts) {
       assert.equal(api.get(key), key === "page" ? "2" : key === context.kind ? context.value : value, key);
     }
     assert.equal(api.get("family_listing"), "true");
+    assert.equal(api.get("include_variants"), "false");
   });
 
   test(`${context.kind}: sort resets pagination and cannot override the path constraint`, () => {
@@ -49,6 +57,9 @@ for (const context of contexts) {
 }
 
 test("Shop remains independent and manufacturer names are encoded exactly once", () => {
+  const offers = new URLSearchParams("offers=true");
+  assert.equal(catalogueApiQuery(offers).get("offers"), "true");
+  assert.match(catalogueUrl(offers, "page", "2"), /offers=true/);
   assert.equal(cataloguePath(), "/shop");
   const sorted = new URL(catalogueUrl(new URLSearchParams("category=antibiotic&page=2&manufacturer=Getz+pharma"), "ordering", "price"), "http://local");
   assert.equal(sorted.pathname, "/shop");

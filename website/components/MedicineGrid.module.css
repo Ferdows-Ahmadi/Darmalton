@@ -1,0 +1,19 @@
+.grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  container: medicine-grid / inline-size;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(4px, 1.5vw, 9px);
+  }
+}
+
+.grid[data-layout=category-list]{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:920px){.grid[data-layout=category-list]{grid-template-columns:minmax(0,1fr)}}
+

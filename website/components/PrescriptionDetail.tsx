@@ -2,21 +2,25 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { AccountShell } from "./AccountShell";
+import { PrescriptionPacks } from "./PrescriptionPacks";
 import { useLocale } from "./LocaleProvider";
 import { State } from "./StoreUI";
 import { ApiError, apiFetch } from "@/lib/api";
 import { accountError } from "@/lib/account-feedback";
 import { loginPath } from "@/lib/auth-navigation";
-import { prescriptionStatus } from "@/lib/status";
-import { formatDateTime, formatNumber } from "@/lib/locale";
+import { approvedCartAction, prescriptionPath } from "@/lib/prescription-selection";
+import { prescriptionNote, prescriptionStatus } from "@/lib/status";
+import { formatDateTime } from "@/lib/locale";
 import type { Prescription } from "@/lib/types";
 
 export function PrescriptionDetail({ id }: { id: string }) {
   const { locale, t } = useLocale();
   const router = useRouter();
+  const medicineId = useSearchParams().get("medicineId");
+  const returnPath = prescriptionPath(`/account/prescriptions/${id}`, medicineId);
   const [item, setItem] = useState<Prescription | null>(null);
   const [response, setResponse] = useState("");
   const [error, setError] = useState("");
@@ -27,12 +31,12 @@ export function PrescriptionDetail({ id }: { id: string }) {
       setError("");
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        router.push(loginPath(`/account/prescriptions/${id}`));
+        router.replace(loginPath(returnPath));
         return;
       }
       setError(accountError(caught, locale, t("connection")));
     }
-  }, [id, locale, router, t]);
+  }, [id, locale, returnPath, router, t]);
 
   useEffect(() => {
     void load();
@@ -52,13 +56,19 @@ export function PrescriptionDetail({ id }: { id: string }) {
   }
 
   async function addApproved() {
+    const action = item && approvedCartAction(item, medicineId);
+    if (!action) return;
     try {
-      await apiFetch(`prescriptions/${id}/add-authorized-to-cart/`, {
+      await apiFetch(action.path, {
         method: "POST",
-        body: "{}"
+        body: JSON.stringify(action.body)
       });
       router.push("/cart");
     } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401) {
+        router.replace(loginPath(returnPath));
+        return;
+      }
       setError(accountError(caught, locale, t("connection")));
     }
   }
@@ -75,7 +85,7 @@ export function PrescriptionDetail({ id }: { id: string }) {
                 <p className="eyebrow">{t("rxList")}</p>
                 <h1>{item.patient_name || t("rx")}</h1>
               </div>
-              <span className="status">{prescriptionStatus(item.status, locale)}</span>
+              <span className="status">{prescriptionStatus(item.authorization_status || item.status, locale)}</span>
             </header>
             <div className="panel">
               <div className="summary-row">
@@ -89,7 +99,9 @@ export function PrescriptionDetail({ id }: { id: string }) {
                 {t("file")}
               </Link>
             </div>
-            {item.customer_visible_note && <div className="panel"><p>{item.customer_visible_note}</p></div>}
+            {item.customer_visible_note && <div className="panel"><p>{prescriptionNote(item.customer_visible_note, locale)}</p></div>}
+            {["REJECTED","EXPIRED"].includes(item.authorization_status || item.status) &&
+              <Link className="button" href={prescriptionPath("/prescriptions/upload", medicineId)}>{t("resubmitRx")}</Link>}
             {item.clarification_request && (
               <div className="panel">
                 <h2>{t("response")}</h2>
@@ -107,14 +119,9 @@ export function PrescriptionDetail({ id }: { id: string }) {
             {item.authorized_medicines.length > 0 && (
               <div className="panel">
                 <h2>{t("authorized")}</h2>
-                {item.authorized_medicines.map((medicine) => (
-                  <div className="summary-row" key={medicine.id}>
-                    <span>{medicine.medicine_name}</span>
-                    <strong>{formatNumber(medicine.max_quantity, locale)}</strong>
-                  </div>
-                ))}
-                {item.can_add_to_cart && (
-                  <button onClick={() => void addApproved()}>{t("addBundle")}</button>
+                <PrescriptionPacks item={item} locale={locale}/>
+                {approvedCartAction(item, medicineId) && (
+                  <button onClick={() => void addApproved()}>{t(medicineId === null ? "addBundle" : "add")}</button>
                 )}
               </div>
             )}

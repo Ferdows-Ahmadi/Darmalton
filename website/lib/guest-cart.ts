@@ -34,9 +34,11 @@ function saveEntries(entries: GuestCartEntry[]) {
   if (typeof window === "undefined") return;
   if (!entries.length) {
     window.localStorage.removeItem(storageKey);
+    window.dispatchEvent(new Event("darmalton-cart-changed"));
     return;
   }
   window.localStorage.setItem(storageKey, JSON.stringify(entries));
+  window.dispatchEvent(new Event("darmalton-cart-changed"));
 }
 
 export function addGuestCartItem(medicine: Medicine, quantity = 1) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { words } from "@/lib/design-copy";
 import Link from "next/link";
 import { customerText } from "@/lib/customer-copy";
 import { useCallback, useEffect, useState } from "react";
@@ -10,25 +11,30 @@ import { checkoutError } from "@/lib/checkout-feedback";
 import {
   guestCart,
   removeGuestCartItem,
+  synchronizeGuestCart,
   updateGuestCartItem
 } from "@/lib/guest-cart";
 import { MedicineMedia } from "@/components/MedicineMedia";
 import { useAuthenticated } from "@/components/AuthStateProvider";
-import { MedicineCard } from "@/components/MedicineCard";
+
 import { Toast } from "@/components/Toast";
 import { Icon } from "@/components/StoreUI";
 import { useLocale } from "@/components/LocaleProvider";
-import { formatMoney, formatNumber, productName } from "@/lib/locale";
-import { groupMedicineFamilies, localizedPackSize } from "@/lib/storefront";
-import type { Cart, Medicine, PageResult } from "@/lib/types";
+import { formatDateTime, formatMoney, formatNumber, localizeDigits, productName, productPackCount } from "@/lib/locale";
+import { retailPack } from "@/lib/storefront";
+import { prescriptionStatus } from "@/lib/status";
+import { RecentMedicines } from "@/components/RecentMedicines";
+import type { Cart } from "@/lib/types";
 import styles from "./cart.module.css";
 
 export default function CartPage() {
   const authenticated = useAuthenticated();
   const [cart, setCart] = useState<Cart | null>(null);
   const [error, setError] = useState("");
+  const [pendingGuest, setPendingGuest] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [guest, setGuest] = useState(false);
-  const [recommendations, setRecommendations] = useState<Medicine[]>([]);
+
   const { locale, t } = useLocale();
   const copy = locale === "en"
     ? { kicker: "Your selections", count: "items in your cart", server: "Prices and availability come from the pharmacy server.", load: "The cart could not be loaded.", update: "The cart could not be updated.", remove: "The item could not be removed.", choose: "Choose an available product.", decrease: "Decrease quantity", increase: "Increase quantity" }
@@ -46,6 +52,7 @@ export default function CartPage() {
     try {
       setCart(await apiFetch<Cart>("cart/"));
       setGuest(false);
+      setPendingGuest(guestCart().items.length > 0);
       setError("");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -62,12 +69,20 @@ export default function CartPage() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (cart?.items.length !== 0 || recommendations.length) return;
-    apiFetch<PageResult<Medicine>>("medicines/?family_listing=true&ordering=name")
-      .then((result) => setRecommendations(result.results))
-      .catch(() => undefined);
-  }, [cart, recommendations.length]);
+
+
+  async function retryGuestCart() {
+    setSyncing(true);
+    try {
+      await synchronizeGuestCart();
+      await load();
+    } catch (caught) {
+      await load();
+      setError(checkoutError(caught, locale, copy.update));
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   async function update(id: string, quantity: number) {
     if (quantity < 1) return;
@@ -108,14 +123,18 @@ export default function CartPage() {
       <h1>{t("cart")}</h1>
       <p className="muted">
         {cart
-          ? `${formatNumber(cart.item_count, locale)} ${copy.count}`
-          : copy.server}
+          ? productPackCount(cart.items.length, cart.item_count, locale)
+          : ""}
       </p>
       {guest && (
         <p className="guest-cart-note">
           {t("guestCart")}
         </p>
       )}
+      {authenticated && pendingGuest && <div className="guest-cart-note">
+        <p>{locale === "en" ? "Some items on this device still need to be added to your cart." : locale === "fa-AF" ? "چند قلم از خریدهای مهمان هنوز به سبد حسابتان اضافه نشده است." : "د دې وسیلې ځینې توکي لا ستاسو د حساب ټوکرۍ ته نه دي زیات شوي."}</p>
+        <button type="button" onClick={retryGuestCart} disabled={syncing}>{t(syncing ? "loading" : "retry")}</button>
+      </div>}
       {error && <Toast kind="error" message={error} />}
       {!cart && !error && <div className="loading">{t("loading")}</div>}
       {cart && !cart.items.length && (
@@ -126,12 +145,7 @@ export default function CartPage() {
               <Link className="button" href="/shop">{t("continueShopping")}</Link>
             </div>
           </div>
-          {recommendations.length > 0 && <section className="section empty-cart-recommendations">
-            <div className="section-heading"><h2>{t("popularMedicines")}</h2><Link href="/shop">{t("viewAll")}</Link></div>
-            <div className="product-rail">
-              {groupMedicineFamilies(recommendations).slice(0, 6).map((family) => <MedicineCard key={family.code} medicine={family.medicine} variants={family.variants} presentation={"marketplace"} />)}
-            </div>
-          </section>}
+          <RecentMedicines />
         </>
       )}
       {cart && cart.items.length > 0 && (
@@ -139,18 +153,26 @@ export default function CartPage() {
           <div className="cart-list">
             {cart.items.map((item, index) => {
               const name = productName(item.medicine, locale);
-              const media = <MedicineMedia imageUrl={item.medicine.image_url} alt={name} width={92} height={92} sizes="92px" priority={index === 0}/>;
+              const selected = retailPack(item.medicine, locale);
+              const approval = item.authorization;
+              const capped = !!approval && (approval.status !== "APPROVED" || approval.remaining_quantity <= 0);
+              const media = <MedicineMedia imageUrl={selected.image} form={item.medicine.dosage_form?.name} alt={name} width={92} height={92} sizes="92px" priority={index === 0}/>;
               return (
                 <article key={item.id} className="cart-row">
                   {<Link className={styles.photo} href={`/medicines/${item.medicine.id}`}>{media}</Link>}
                   <div className="cart-item-copy">
                     <h2>{<Link href={`/medicines/${item.medicine.id}`}>{name}</Link>}</h2>
-                    <p dir="ltr">
-                      {item.medicine.brand_name} · {item.medicine.strength}
+                    <p>
+                      <bdi>{localizeDigits(selected.strength, locale)}</bdi>
                     </p>
                     {<>
-                      <p>{localizedPackSize(item.medicine.pack_size, locale)}</p>
-                      {item.medicine.prescription_required && <span className={styles.rx}>{t("requiresRx")}</span>}
+                      <p>{localizeDigits(selected.pack, locale)}</p>
+                      {approval ? <div className="cart-authorization">
+                        <strong>{approval.status === "APPROVED" ? t("approvedRx") : prescriptionStatus(approval.status,locale)}</strong>
+                        <small>{t("allowedQty")} · {formatNumber(approval.max_quantity,locale)} / {t("remainingQty")} · {formatNumber(approval.remaining_quantity,locale)}</small>
+                        {approval.expires_at && <small>{t("expires")} · {formatDateTime(approval.expires_at,locale)}</small>}
+                        {capped && approval.status === "APPROVED" && <small>{t("limitReached")}</small>}
+                      </div> : item.medicine.prescription_required && item.medicine.dispensing_status !== "unverified" && <span className={styles.rx}>{t("requiresRx")}</span>}
                       <p className={styles.unitPrice}>{customerText(locale, "قیمت واحد")} <b>{formatMoney(item.unit_price, locale)}</b></p>
                     </>}
                   </div>
@@ -169,7 +191,7 @@ export default function CartPage() {
                     <span>{formatNumber(item.quantity, locale)}</span>
                     <button
                       onClick={() => update(item.id, item.quantity + 1)}
-                      disabled={item.quantity >= item.available_quantity}
+                      disabled={capped || item.quantity >= item.available_quantity}
                       aria-label={copy.increase}
                     >
                       +
@@ -188,7 +210,9 @@ export default function CartPage() {
           </div>
           <aside className="summary">
             <h2>{t("summary")}</h2>
-            <div className="summary-row"><span>{t("subtotal")}</span><strong>{formatMoney(cart.subtotal, locale)}</strong></div>
+            {cart.discount_total && Number(cart.discount_total)>0&&<><div className="summary-row"><span>{t("subtotal")}</span><bdi>{formatMoney((Number(cart.subtotal)+Number(cart.discount_total)).toFixed(2),locale)}</bdi></div><div className="summary-row"><span>{t("savings")}</span><bdi>− {formatMoney(cart.discount_total,locale)}</bdi></div></>}
+            <div className="summary-row"><span>{t("deliveryFee")}</span><small>{words(locale,"Calculated at checkout","هنگام ثبت سفارش محاسبه می‌شود","د فرمایش د ثبت پر مهال حسابېږي")}</small></div>
+            <div className="summary-row total"><span>{words(locale,"Items total","مجموع اقلام","د توکو ټولټال")}</span><strong>{formatMoney(cart.subtotal, locale)}</strong></div>
             <small>{t("finalPrice")}</small>
             <Link
               className="button wide"

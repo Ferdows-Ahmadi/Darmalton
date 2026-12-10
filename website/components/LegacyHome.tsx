@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { MedicineCard } from "@/components/MedicineCard";
+import { MedicineGrid } from "@/components/MedicineGrid";
 import { PublicAnnouncements } from "@/components/PublicAnnouncements";
 import { State } from "@/components/StoreUI";
 import { textFor, type Locale, type TextKey } from "@/lib/locale";
@@ -26,13 +27,12 @@ function ProductRail({ title, families, href = "/shop" }: {
       <h2>{title}</h2>
       <Link href={href} aria-label={title}><span aria-hidden="true">↗</span></Link>
     </div>
-    <div className="product-rail">
+    <MedicineGrid>
       {families.slice(0, 6).map((family) => <MedicineCard
         key={family.code}
         medicine={family.medicine}
-        variants={family.variants}
       />)}
-    </div>
+    </MedicineGrid>
   </section>;
 }
 
@@ -91,8 +91,7 @@ export function LegacyHome({ locale, cms, pages }: {
   const { heroes, announcements, featuredMedicines, articles } = cms;
   const allFamilies = groupMedicineFamilies(pages.flatMap((page) => page.results));
   const used = new Set<string>();
-  const cmsFamilies = groupMedicineFamilies(featuredMedicines.map(({ medicine }) => medicine))
-    .map((family) => allFamilies.find(({ code }) => code === family.code) || family);
+  const cmsFamilies = groupMedicineFamilies(featuredMedicines.map(({ medicine }) => medicine));
   const featured = cmsFamilies.length ? takeUnused(cmsFamilies, used) : takeUnused(allFamilies, used);
   const popular = takeUnused(allFamilies, used);
   const vitamins = takeUnused(allFamilies, used, 6, ({ medicine }) => medicine.shopper_category === "vitamins-supplements");
@@ -103,7 +102,7 @@ export function LegacyHome({ locale, cms, pages }: {
   const copy = editorialCopy(locale);
 
   return <>
-    <PublicAnnouncements announcements={announcements} />
+    <PublicAnnouncements locale={locale} announcements={announcements} />
     <HeroCarousel slides={heroes} imageSizes={locale === "fa-AF" ? "(min-width: 1200px) 1px, 100vw" : "100vw"} />
     <div className="wrap home-content">
       <section className="rx-strip home-rx-strip">

@@ -1,3 +1,4 @@
+import { accessCookie, refreshCookie } from "@/lib/session-cookies";
 import { NextRequest, NextResponse } from "next/server";
 
 const apiBase = process.env.API_INTERNAL_URL || "http://localhost:8000/api/v1";
@@ -21,14 +22,14 @@ export async function authRequest(request: NextRequest, endpoint: string) {
   );
   if (backend.ok) {
     const secure = process.env.NODE_ENV === "production";
-    response.cookies.set("pharmacy_access", payload.access, {
+    response.cookies.set(accessCookie, payload.access, {
       httpOnly: true,
       sameSite: "lax",
       secure,
       path: "/",
       maxAge: 15 * 60
     });
-    response.cookies.set("pharmacy_refresh", payload.refresh, {
+    response.cookies.set(refreshCookie, payload.refresh, {
       httpOnly: true,
       sameSite: "lax",
       secure,

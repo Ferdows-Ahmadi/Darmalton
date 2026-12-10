@@ -2,6 +2,53 @@ export type Locale = "en" | "fa-AF" | "ps-AF";
 export const locales: Locale[] = ["en", "fa-AF", "ps-AF"];
 export function validLocale(value?: string): Locale { return locales.includes(value as Locale) ? value as Locale : "fa-AF"; }
 const words = {
+  noPrescription: ["No prescription required","بدون نسخه","بې نسخې"],
+  rxTab:["Prescription","نسخه","نسخه"],
+  quotePending: ["Calculating delivery and total…", "هزینۀ تحویل و مبلغ نهایی محاسبه می‌شود…", "د سپارلو لګښت او ټولټال حسابېږي…"],
+  quoteChanged: ["Your order total or availability changed. Review the updated order before placing it.", "مبلغ یا موجودی سفارش تغییر کرد. پیش از ثبت، سفارش تازه را بررسی کنید.", "بیه یا موجودي بدله شوه. له ثبت مخکې تازه فرمایش وګورئ."],
+  quoteFailed: ["Your delivery total could not be confirmed.", "مبلغ نهایی تحویل تأیید نشد.", "د سپارلو ټولټال تایید نه شو."],
+  deliveryFee: ["Delivery fee", "هزینۀ تحویل", "د سپارلو لګښت"],
+  savings: ["Discount", "تخفیف", "تخفیف"],
+  payable: ["Total payable", "مبلغ قابل پرداخت", "د ورکړې ټولټال"],
+  unitPrice: ["Unit price", "قیمت هر بسته", "د یوې بستې بیه"],
+  lineTotal: ["Line total", "مجموع این قلم", "د توکي ټولټال"],
+  approvedRx: ["Prescription approved", "نسخه تأیید شده", "نسخه تایید شوې"],
+  limitReached: ["Prescription quantity limit reached", "به حد مجاز این نسخه رسیده‌اید", "د نسخې اجازه شوی شمېر پوره شو"],
+  allowedQty: ["Authorized packs", "بسته‌های مجاز", "اجازه شوې بستې"],
+  remainingQty: ["Remaining allowance", "باقی‌ماندۀ مجاز", "پاتې اجازه شوې بستې"],
+  expires: ["Expires", "تاریخ انقضا", "د پای نېټه"],
+  resubmitRx: ["Submit a new prescription", "ارسال نسخۀ جدید", "نوې نسخه ولېږئ"],
+  originalRecord: ["Original catalog record", "مشخصات اصلی ثبت‌شده", "اصلي ثبت شوي معلومات"],
+  productUse: ["Use", "موارد استفاده", "کارونه"],
+  productStorage: ["Storage", "شرایط نگهداری", "ساتنه"],
+  imagePending: ["Pack photo unavailable", "عکس این بسته موجود نیست", "د دې بستې عکس نشته"],
+  clearance: ["Awaiting pharmacy clearance", "در انتظار تأیید دواخانه", "د درملتون د تایید په تمه"],
+  checkRx: ["Checking prescription…", "نسخه بررسی می‌شود…", "نسخه کتل کېږي…"],
+  backToShop: ["Back to shop", "بازگشت به فروشگاه", "پلورنځي ته ستنېدل"],
+  rxOptions: ["Prescription", "نسخه", "نسخه"],
+  reviewCart: ["Review in cart", "بررسی در سبد خرید", "ټوکرۍ کې وګورئ"],
+  minusPack: ["Decrease quantity", "کاهش تعداد", "شمېر کمول"],
+  plusPack: ["Increase quantity", "افزایش تعداد", "شمېر زیاتول"],
+  favorites: ["Favorites", "علاقه‌مندی‌ها", "خوښې"],
+  specialOffers: ["Special offers", "تخفیف‌ها", "تخفیفونه"],
+  saveFavorite: ["Save to favorites", "افزودن به علاقه‌مندی‌ها", "خوښو ته زیاتول"],
+  removeFavorite: ["Remove from favorites", "حذف از علاقه‌مندی‌ها", "له خوښو لرې کول"],
+  syncedFavorites: ["Your saved packs sync when you are online.", "بسته‌های دلخواه شما هنگام اتصال به انترنت همگام می‌شوند.", "ستاسو د خوښې بستې له انټرنېټ سره د نښلېدو پر مهال همغږې کېږي."],
+  recentlyViewed: ["Recently viewed", "آخرین بازدیدها", "په دې وروستیو کې کتل شوي"],
+  pendingReview: ["Under review", "در حال بررسی", "تر ارزونې لاندې"],
+  demoLabel: ["Customer demo · Simulated prices and orders", "نسخهٔ نمایشی · قیمت‌ها و سفارش‌ها آزمایشی است", "ازمایښتي پلورنځی · بیې او فرمایشونه ازمایښتي دي"],
+  sourceLabel: ["Original package label", "برچسب اصلی بسته", "د بستې اصلي لېبل"],
+  declaredIngredients: ["Ingredients on the source label", "ترکیبات درج‌شده روی برچسب اصلی", "پر اصلي لېبل لیکل شوي ترکیبات"],
+  cancelOrder: ["Cancel order", "لغو سفارش", "فرمایش لغوه کړئ"],
+  confirmCancellation: ["Cancel this pending order?", "این سفارش در انتظار را لغو می‌کنید؟", "دا پاتې فرمایش لغوه کوئ؟"],
+  simulateDelivery: ["Simulate next order update", "شبیه‌سازی مرحلهٔ بعدی سفارش", "د فرمایش بل پړاو وازمویئ"],
+  demoApprove: ["Choose approval sample", "انتخاب نمونهٔ تأیید", "د تایید نمونه وټاکئ"],
+  demoReject: ["Choose rejection sample", "انتخاب نمونهٔ رد", "د رد نمونه وټاکئ"],
+  demoRx: ["Use a sample prescription for this demonstration.", "برای این نمایش از نسخهٔ آزمایشی استفاده کنید.", "د دې نندارې لپاره ازمایښتي نسخه وکاروئ."],
+  deviceFavorites: ["Your favorite packs are saved on this device.", "بسته‌های دلخواه شما در این دستگاه ذخیره می‌شوند.", "ستاسو د خوښې بستې په دې وسیله خوندي کېږي."],
+  emptyFavorites: ["No favorites yet", "هنوز بسته‌ای ذخیره نکرده‌اید", "تر اوسه کومه بسته نه ده خوندي شوې"],
+  favoriteFailed: ["This browser could not save your change.", "مرورگر نتوانست تغییر شما را ذخیره کند.", "براوزر ستاسو بدلون خوندي نه کړ."],
+  relatedMedicines: ["Related products", "محصولات مرتبط", "اړوند توکي"],
   home: ["Home", "خانه", "کور"], shop: ["Shop medicines", "فروشگاه دارو", "د درملو پلورنځی"],
   categories: ["Categories", "دسته‌بندی‌ها", "کټګورۍ"], manufacturers: ["Manufacturers", "تولیدکنندگان", "جوړوونکي"],
   search: ["Search medicines, vitamins and more…", "جستجوی دارو، ویتامین و محصولات…", "درمل، ویټامینونه او نور ولټوئ…"],
@@ -110,9 +157,29 @@ export function formatNumber(value: number | string, locale: Locale) {
   const digits = sign ? integer.slice(1) : integer;
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const ascii = `${sign}${grouped}${fraction === undefined ? "" : `.${fraction}`}`;
-  return locale === "en" ? ascii : ascii.replace(/\d/g, digit => easternArabicDigits[Number(digit)]);
+  return localizeDigits(ascii, locale);
 }
-export function formatMoney(value: string | null, locale: Locale) { return value === null ? textFor(locale,"noPrice") : `${formatNumber(value,locale)} ${textFor(locale,"afn")}`; }
+export function localizeDigits(value: string, locale: Locale) {
+  if (locale === "en") return value;
+  return value.replace(/(?<=[\d۰-۹])[.,](?=[\d۰-۹])/g, mark => mark === "." ? "٫" : "٬")
+    .replace(/\d/g, digit => easternArabicDigits[Number(digit)]);
+}
+export function formatMoney(value: string | null, locale: Locale) {
+  if (value === null || !value.trim() || !Number.isFinite(Number(value))) return textFor(locale,"noPrice");
+  const parts = Number(value).toFixed(2).split(".");
+  const formatted = formatNumber(parts[0], locale) + (parts[1] === "00" ? "" : (locale === "en" ? "." : "٫") + localizeDigits(parts[1], locale));
+  return `${formatted} ${textFor(locale,"afn")}`;
+}
+export function productResultCount(count: number, locale: Locale) {
+  const label = count === 1 && locale === "en" ? "product"
+    : count === 1 && locale === "ps-AF" ? "توکی" : textFor(locale, "results");
+  return `${formatNumber(count, locale)} ${label}`;
+}
+export function productPackCount(products: number, packs: number, locale: Locale) {
+  const n = formatNumber(products, locale), q = formatNumber(packs, locale);
+  if (locale === "en") return `${productResultCount(products, locale)} · ${q} pack${packs === 1 ? "" : "s"}`;
+  return locale === "fa-AF" ? `${n} قلم · ${q} بسته` : `${n} توکي · ${q} بستې`;
+}
 export function formatDateTime(value: string, locale: Locale, options?: Intl.DateTimeFormatOptions) {
   const date = new Date(value);
   if (locale !== "ps-AF") return date.toLocaleString(locale, options);
@@ -125,7 +192,9 @@ export function formatDateTime(value: string, locale: Locale, options?: Intl.Dat
     hourCycle: "h23", timeZone: options?.timeZone
   }).replace(/\d/g, digit => easternArabicDigits[Number(digit)]);
 }
-export function productName(m: {brand_name: string; brand_name_dari: string; brand_name_pashto?: string}, locale: Locale) {
+export function productName(m: {brand_name: string; brand_name_dari: string; brand_name_pashto?: string; retail?: { name: Record<"en" | "fa" | "ps", string> }}, locale: Locale) {
+  const concise = m.retail?.name[locale === "en" ? "en" : locale === "fa-AF" ? "fa" : "ps"];
+  if (concise) return concise;
   if (locale === "en") return m.brand_name;
   if (locale === "ps-AF") return m.brand_name_pashto || m.brand_name_dari || m.brand_name;
   return m.brand_name_dari || m.brand_name;

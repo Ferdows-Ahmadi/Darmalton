@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useFormFeedback } from "./useFormFeedback";
 import { AccountShell } from "./AccountShell";
 import { useLocale } from "./LocaleProvider";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -24,6 +25,7 @@ const fields = [
 
 export function AddressEditor({ id }: { id?: string }) {
   const { locale, t } = useLocale();
+  const feedback = useFormFeedback(locale);
   const router = useRouter();
   const [address, setAddress] = useState<Address | null>(null);
   const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -62,6 +64,8 @@ export function AddressEditor({ id }: { id?: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const element = event.currentTarget;
+    feedback.clear();
     setBusy(true);
     setError("");
     const form = new FormData(event.currentTarget);
@@ -79,7 +83,9 @@ export function AddressEditor({ id }: { id?: string }) {
       router.push("/account/addresses");
       router.refresh();
     } catch (caught) {
-      setError(accountError(caught, locale, t("connection")));
+      if (!(caught instanceof ApiError && feedback.show(element, caught.fields))) {
+        setError(accountError(caught, locale, t("connection")));
+      }
       setBusy(false);
     }
   }
@@ -97,11 +103,13 @@ export function AddressEditor({ id }: { id?: string }) {
             >
               <span>{t(name)}</span>
               <input
+                {...feedback.props(name)}
                 name={name}
                 defaultValue={address?.[name] || ""}
                 dir={name === "recipient_phone" ? "ltr" : undefined}
                 required={["recipient_name", "recipient_phone", "province", "city", "street_address"].includes(name)}
               />
+              {feedback.message(name)}
             </label>
           ))}
           <label className="check-label full">
@@ -113,7 +121,7 @@ export function AddressEditor({ id }: { id?: string }) {
           </button>
           <button disabled={busy}>{busy ? t("loading") : t("save")}</button>
           {coordinates && <p className="success-banner full">{t("saved")}</p>}
-          {error && <p className="form-error full">{error}</p>}
+          {error && <p className="form-error full" role="alert">{error}</p>}
         </form>
         {locationPrompt && <div className="location-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setLocationPrompt(false); }}>
           <section className="location-dialog" role="dialog" aria-modal="true" aria-labelledby="location-dialog-title">

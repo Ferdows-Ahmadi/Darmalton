@@ -1,5 +1,5 @@
 import type { Locale } from "./locale";
-import type { Category, Manufacturer, Medicine } from "./types";
+import type { Category, Manufacturer, Medicine, PackSnapshot } from "./types";
 
 export const shopperCategories = [
   {
@@ -89,39 +89,89 @@ export function dosageFormName(medicine: Medicine, locale: Locale) {
   return translated?.[locale === "fa-AF" ? 0 : 1] || medicine.dosage_form.name;
 }
 
+// Regulatory pack descriptions use dose forms, packaging qualifiers and nested quantities.
+const packageTerms: [RegExp, string, string][] = [
+  [/\borganic vegan capsules?\b(?:\(s\))?/gi, "کپسول گیاهی ارگانیک", "عضوي نباتي کپسول"],
+  [/\bliquid veggie softgels?\b(?:\(s\))?/gi, "کپسول نرم گیاهی مایع", "مایع نباتي نرم کپسول"],
+  [/\b(?:veggie|vegetarian) softgels?\b(?:\(s\))?/gi, "کپسول نرم گیاهی", "نباتي نرم کپسول"],
+  [/\b(?:(?:veggie|vegetarian) capsules?|vegetable caps?|v-caps?)\b(?:\(s\))?/gi, "کپسول گیاهی", "نباتي کپسول"],
+  [/\bvegetarian tablets?\b(?:\(s\))?/gi, "قرص گیاهی", "نباتي ګولۍ"],
+  [/\bpremium tablets?\b(?:\(s\))?/gi, "قرص ممتاز", "ممتازه ګولۍ"],
+  [/\bcoated tablets?\b(?:\(s\))?/gi, "قرص روکش‌دار", "پوښ لرونکې ګولۍ"],
+  [/\bpharmacy bulk package\b/gi, "بستهٔ عمدهٔ داروخانه", "د درملتون عمده بسته"],
+  [/\bretail packs?\b/gi, "بسته فروش", "پرچون بسته"],
+  [/\bfilm coated\b/gi, "با روکش نازک", "نری پوښ لرونکی"],
+  [/\bsugar coated\b/gi, "با روکش قندی", "قندي پوښ لرونکی"],
+  [/\bgelatin coated\b/gi, "با روکش ژلاتینی", "جلاتیني پوښ لرونکی"],
+  [/\bcoated\b/gi, "روکش‌دار", "پوښ لرونکی"],
+  [/\bdelayed release pellets\b/gi, "دانه‌های دیررهش", "د ځنډني ازادېدو دانې"],
+  [/\bdelayed release\b/gi, "دیررهش", "ځنډنی ازادېدونکی"],
+  [/\bextended release\b/gi, "آهسته‌رهش", "اوږدمهاله ازادېدونکی"],
+  [/\bsingle-dose\b/gi, "تک‌دوز", "یو دوز"],
+  [/\bmulti-dose\b/gi, "چنددوز", "څو دوزه"],
+  [/\bunit-dose\b/gi, "دوز واحد", "یو دوز"],
+  [/\bfor solution\b/gi, "برای تهیهٔ محلول", "د محلول جوړولو لپاره"],
+  [/\blyophilized\b/gi, "خشک‌شده با انجماد", "په یخولو وچ شوی"],
+  [/\b(?:fluid ounces?\b(?:\(s\))?|fl\.?\s*oz\b\.?)/gi, "اونس مایع", "مایع اونس"],
+  [/\bteaspoons?\b(?:\(s\))?/gi, "قاشق چای‌خوری", "د چای کاشوغه"],
+  [/\b(?:tablespoons?|tbsp)\b(?:\(s\))?/gi, "قاشق غذاخوری", "د خوړو کاشوغه"],
+  [/\bgrams?\b(?:\(s\))?/gi, "گرام", "ګرام"],
+  [/\btablets?\b(?:\(s\))?/gi, "قرص", "ګولۍ"],
+  [/\bcapsules?\b(?:\(s\))?/gi, "کپسول", "کپسول"],
+  [/\bsoftgels?\b(?:\(s\))?/gi, "کپسول نرم", "نرم کپسول"],
+  [/\b(?:gummies|gummy)\b(?:\(ies\))?/gi, "پاستیل", "ژوول کېدونکې ټوټه"],
+  [/\bvials?\b/gi, "ویال", "ویال"],
+  [/\bbottles?\b/gi, "بوتل", "بوتل"],
+  [/\b(?:packs?|packages?|packets?)\b(?:\(s\))?/gi, "بسته", "بسته"],
+  [/\bstrips?\b(?:\(s\))?/gi, "ورق", "پټه"],
+  [/\bblisters?\b/gi, "بلیستر", "بلیسټر"],
+  [/\b(?:ampoules?|ampules?)\b/gi, "امپول", "امپول"],
+  [/\bcartons?\b/gi, "کارتن", "کارتن"],
+  [/\badministration cards?\b/gi, "کارت مصرف دوا", "د درملو د استعمال کارت"],
+  [/\bcases?\b/gi, "جعبهٔ حمل", "د لېږد بکس"],
+  [/\b(?:box|boxes)\b/gi, "جعبه", "بکس"],
+  [/\bcontainers?\b/gi, "ظرف", "لوښی"],
+  [/\btubes?\b/gi, "تیوب", "ټیوب"],
+  [/\btrays?\b/gi, "سینی", "پتنوس"],
+  [/\bcans?\b/gi, "قوطی", "قوطی"],
+  [/\bcups?\b/gi, "پیاله", "پیاله"],
+  [/\bbags?\b/gi, "کیسه", "کڅوړه"],
+  [/\bpouch(?:es)?\b/gi, "پاکت", "پاکټ"],
+  [/\bsyringes?\b/gi, "سرنج", "سرنج"],
+  [/\bpatch(?:es)?\b/gi, "چسب دارویی", "درملیز چسپ"],
+  [/\bsuspensions?\b/gi, "سوسپانسیون", "تعلیق"],
+  [/\bdrops?\b(?:\(s\))?/gi, "قطره", "څاڅکي"],
+  [/\binfusions?\b/gi, "انفیوژن", "انفیوژن"],
+  [/\binjections?\b/gi, "تزریق", "پیچکاري"],
+  [/\bpowder\b/gi, "پودر", "پوډر"],
+  [/\bplastic\b/gi, "پلاستیکی", "پلاستیکي"],
+];
+
 export function localizedPackSize(value: string, locale: Locale) {
-  if (locale === "en") return value;
-  const spacedValue = value.replace(
-    /(\d)(?=(?:suspensions?|tablets?|capsules?|vials?|bottles?|packs?|drops?|infusions?)\b)/gi,
-    "$1 "
-  );
-  const replacements: [RegExp, string][] = locale === "fa-AF"
-    ? [
-        [/\bretail packs?\b/gi, "بسته فروش"],
-        [/\btablets?\b/gi, "قرص"],
-        [/\bcapsules?\b/gi, "کپسول"],
-        [/\bvials?\b/gi, "ویال"],
-        [/\bbottles?\b/gi, "بوتل"],
-        [/\bpacks?\b/gi, "بسته"],
-        [/\bsuspensions?\b/gi, "سوسپانسیون"],
-        [/\bdrops?\b/gi, "قطره"],
-        [/\binfusions?\b/gi, "انفیوژن"]
-      ]
-    : [
-        [/\bretail packs?\b/gi, "پرچون بسته"],
-        [/\btablets?\b/gi, "ګولۍ"],
-        [/\bcapsules?\b/gi, "کپسول"],
-        [/\bvials?\b/gi, "ویال"],
-        [/\bbottles?\b/gi, "بوتل"],
-        [/\bpacks?\b/gi, "بسته"],
-        [/\bsuspensions?\b/gi, "تعلیق"],
-        [/\bdrops?\b/gi, "څاڅکي"],
-        [/\binfusions?\b/gi, "انفیوژن"]
-      ];
-  return replacements.reduce(
-    (result, [pattern, replacement]) => result.replace(pattern, replacement),
-    spacedValue
-  );
+  if (locale === "en" || !value) return value;
+  let result = value.replace(/(\d)(?=(?:suspensions?|tablets?|capsules?|vials?|bottles?|packs?|drops?|infusions?)\b)/gi, "$1 ");
+  for (const [pattern, dari, pashto] of packageTerms) {
+    result = result.replace(pattern, locale === "fa-AF" ? dari : pashto);
+  }
+  // A pack can contain several nested statements separated by a slash.
+  return result.replace(/\bin\s+(\d+(?:\.\d+)?\s+[^/]*?\S)(?=\s*(?:\/|$))/gi,
+    locale === "fa-AF" ? "در $1" : "په $1 کې");
+}
+
+type DisplayStrength = Pick<Medicine, "strength"> & Partial<Pick<Medicine, "generic_name" | "generic_name_dari" | "generic_name_pashto">>;
+
+export function localizedStrength(medicine: DisplayStrength, locale: Locale) {
+  const value = medicine.strength;
+  if (!value || locale === "en") return value;
+  const measurement = value.search(/\b\d/);
+  if (measurement < 0) return value;
+  const prefix = value.slice(0, measurement);
+  const generic = medicine.generic_name?.trim();
+  const translated = locale === "fa-AF" ? medicine.generic_name_dari : medicine.generic_name_pashto || medicine.generic_name_dari;
+  const name = generic && translated && prefix.trim().toLowerCase() === generic.toLowerCase()
+    ? prefix.replace(prefix.trim(), () => translated) : prefix;
+  const suffix = localizedPackSize(value.slice(measurement), locale).replace(/\bper\b/gi, locale === "fa-AF" ? "در هر" : "په هر");
+  return name + suffix;
 }
 
 export function localizedGenericName(medicine: Medicine, locale: Locale) {
@@ -149,27 +199,18 @@ export function categoryImage(name: string) {
 export type MedicineFamily = {
   code: string;
   medicine: Medicine;
-  variants: Medicine[];
 };
 
 export function groupMedicineFamilies(medicines: Medicine[]): MedicineFamily[] {
-  const groups = new Map<string, Medicine[]>();
+  const representatives = new Map<string, Medicine>();
   for (const medicine of medicines) {
-    const code = medicine.family_code || `sku-${medicine.sku}`;
-    const supplied = medicine.family_variants?.length
-      ? medicine.family_variants
-      : [medicine];
-    const known = new Map((groups.get(code) || []).map((variant) => [variant.id, variant]));
-    supplied.forEach((variant) => known.set(variant.id, variant));
-    groups.set(code, [...known.values()]);
+    const code = medicine.family_code || `sku:${medicine.sku}`;
+    const previous = representatives.get(code);
+    if (!previous || medicine.sku < previous.sku || (medicine.sku === previous.sku && medicine.id < previous.id)) {
+      representatives.set(code, medicine);
+    }
   }
-  return [...groups.entries()].map(([code, variants]) => ({
-    code,
-    medicine: variants[0],
-    variants: [...variants].sort((left, right) =>
-      left.strength.localeCompare(right.strength)
-    )
-  }));
+  return [...representatives].map(([code, medicine]) => ({ code, medicine }));
 }
 
 type HealthNeedPresentation = {
@@ -217,4 +258,62 @@ export function shopperHealthNeeds(
     });
   }
   return [...visible.values()];
+}
+
+// Older local guest carts and receipts can predate the image_kind field.
+// Match the withdrawn image revisions, so a sourced replacement for the same SKU remains eligible.
+const retiredPackRevisions = new Set([
+  "1f067b15ccf829c237ba5518a60d1aee1152937b0145f91e6aadcb4da723ed90",
+  "814936d0da3cf38bfd193d517332089664873a44636f242a99bd33a77fdc6ecd"
+]);
+
+function retiredPackImage(url: string | null | undefined) {
+  if (!url || !url.includes("?")) return false;
+  try {
+    return new URL(url, "https://darmalton.invalid").searchParams
+      .getAll("v").some(revision => retiredPackRevisions.has(revision));
+  } catch {
+    return false;
+  }
+}
+
+export function excludedPackImage(kind: string | undefined, ...urls: (string | null | undefined)[]) {
+  return kind === "fallback" || kind === "owner-directed prelaunch pack artwork" || urls.some(retiredPackImage);
+}
+
+export function retailPack(medicine: Medicine, locale: Locale, size: "thumbnail" | "detail" = "thumbnail") {
+  const lang = locale === "en" ? "en" : locale === "fa-AF" ? "fa" : "ps";
+  const retail = medicine.retail;
+  const image = retail
+    ? excludedPackImage(retail.image_kind, retail.thumbnail_url, retail.detail_image_url, retail.image_url)
+      ? "" : (size === "detail" ? retail.detail_image_url : retail.thumbnail_url) || retail.image_url || ""
+    : retiredPackImage(medicine.image_url) ? "" : medicine.image_url;
+  return {
+    strength: medicine.retail?.strength[lang] ?? localizedStrength(medicine, locale),
+    pack: medicine.retail?.pack[lang] ?? localizedPackSize(medicine.pack_size, locale),
+    image,
+  };
+}
+
+export function snapshotPack(pack: PackSnapshot | null | undefined, locale: Locale, legacy: {medicine_name: string; strength?: string; dosage_form?: string}) {
+  const dari = locale === "fa-AF", pashto = locale === "ps-AF";
+  return {
+    name: (dari && pack?.name_fa) || (pashto && pack?.name_ps) || pack?.name_en || legacy.medicine_name,
+    strength: (dari && pack?.strength_fa) || (pashto && pack?.strength_ps) || pack?.strength || legacy.strength || "",
+    form: (dari && pack?.dosage_form_fa) || (pashto && pack?.dosage_form_ps) || pack?.dosage_form || legacy.dosage_form || "",
+    pack: (dari && pack?.pack_size_fa) || (pashto && pack?.pack_size_ps) || pack?.pack_size || "",
+    image: retiredPackImage(pack?.thumbnail_url) ? "" : pack?.thumbnail_url || "",
+  };
+}
+
+export function purchaseMode(medicine: Medicine) {
+  if (medicine.demo_purchase_mode) return medicine.demo_purchase_mode;
+  if (medicine.dispensing_status === "unverified") return "review";
+  return medicine.prescription_required || medicine.dispensing_status === "prescription" ? "prescription" : "standard";
+}
+
+export function activeOffer(medicine: Medicine) {
+  const q = medicine.pricing;
+  if (!q?.promotion_id || !q.regular_price || !medicine.price || Number(q.regular_price) <= Number(medicine.price)) return null;
+  return { original: q.regular_price, percent: Number(q.discount_percent) };
 }

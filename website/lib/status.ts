@@ -1,7 +1,7 @@
 import type { Locale } from "./locale";
 
 const orderLabels: Record<string, [string, string, string]> = {
-  PENDING: ["Pending", "در انتظار", "په تمه"],
+  PENDING: ["Order received", "سفارش دریافت شد", "فرمایش ترلاسه شو"],
   CONFIRMED: ["Confirmed", "تأیید شده", "تایید شوی"],
   PREPARING: ["Preparing", "در حال آماده‌سازی", "چمتو کېږي"],
   READY_FOR_DELIVERY: ["Ready for delivery", "آماده تحویل", "سپارلو ته چمتو"],
@@ -12,6 +12,7 @@ const orderLabels: Record<string, [string, string, string]> = {
 };
 
 const prescriptionLabels: Record<string, [string, string, string]> = {
+  USED: ["Used for an order", "برای یک سفارش استفاده شده", "په فرمایش کې کارول شوې"],
   SUBMITTED: ["Submitted", "ارسال‌شده", "لېږل شوې"],
   UNDER_REVIEW: ["Under review", "در حال بررسی", "د ارزونې لاندې"],
   CLARIFICATION_REQUESTED: ["Clarification requested", "نیازمند توضیح", "وضاحت غوښتل شوی"],
@@ -32,4 +33,9 @@ export function orderStatus(status: string, locale: Locale) {
 
 export function prescriptionStatus(status: string, locale: Locale) {
   return select(locale, prescriptionLabels[status]) || status.replaceAll("_", " ");
+}
+
+export function prescriptionNote(note: string, locale: Locale) {
+  if (note !== "Demo sample rejected." || locale === "en") return note;
+  return locale === "fa-AF" ? "نسخهٔ آزمایشی رد شد." : "ازمایښتي نسخه رد شوه.";
 }

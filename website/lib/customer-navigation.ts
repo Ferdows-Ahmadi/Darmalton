@@ -7,7 +7,8 @@ export function isCustomerRoute(path: string) {
 }
 
 const desktopSections = [
-  ["/shop", ["/shop", "/medicines"]],
+  ["/shop", ["/shop", "/medicines", "/collections"]],
+  ["/favorites", ["/favorites"]],
   ["/categories", ["/categories"]],
   ["/manufacturers", ["/manufacturers"]],
   ["/prescriptions/upload", ["/prescriptions"]],
@@ -16,9 +17,9 @@ const desktopSections = [
 ] as const;
 
 const mobileSections = [
-  ["/shop", ["/shop", "/medicines", "/categories", "/manufacturers"]],
-  ["/cart", ["/cart", "/checkout"]],
-  ["/account", ["/account", "/orders", "/notifications"]],
+  ["/categories", ["/shop", "/medicines", "/categories", "/manufacturers", "/collections", "/favorites"]],
+  ["/orders", ["/orders", "/account/orders"]],
+  ["/account", ["/account", "/notifications"]],
   // Account prescription history/detail stay in Account; standalone upload,
   // combined prescriptions and upload success stay in the Rx section.
   ["/prescriptions/upload", ["/prescriptions"]]

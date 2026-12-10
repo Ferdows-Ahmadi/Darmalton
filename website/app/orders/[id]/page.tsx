@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { CareIcon } from "@/components/design/CareIcon";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
@@ -7,14 +9,19 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { accountError } from "@/lib/account-feedback";
 import { loginPath } from "@/lib/auth-navigation";
 import { AccountShell } from "@/components/AccountShell";
-import { useAuthenticated } from "@/components/AuthStateProvider";
+import { useAuthenticated, useCustomerSession } from "@/components/AuthStateProvider";
 import { useLocale } from "@/components/LocaleProvider";
-import { formatDateTime, formatMoney, formatNumber } from "@/lib/locale";
+import { formatDateTime, formatMoney, formatNumber, localizeDigits, productPackCount } from "@/lib/locale";
+import { snapshotPack } from "@/lib/storefront";
+import { MedicineMedia } from "@/components/MedicineMedia";
 import { orderStatus } from "@/lib/status";
 import type { Order } from "@/lib/types";
 
 export default function OrderPage() {
   const authenticated = useAuthenticated();
+  const {demo} = useCustomerSession();
+  const [changing,setChanging] = useState(false);
+  const [changeError,setChangeError] = useState("");
   const { id } = useParams<{ id: string }>();
   const query = useSearchParams();
   const router = useRouter();
@@ -47,6 +54,16 @@ export default function OrderPage() {
     void load();
   }, [load]);
 
+  async function changeOrder(advance: boolean) {
+    if (changing || (!advance && !window.confirm(t("confirmCancellation")))) return;
+    setChanging(true);setChangeError("");
+    try {
+      await apiFetch(advance ? `demo/orders/${id}/advance/` : `orders/${id}/cancel/`, {method:"POST",body:"{}"});
+      await load();
+    } catch (error) {setChangeError(accountError(error,locale,t("connection")));}
+    finally {setChanging(false);}
+  }
+
   if (error) {
     const content = (
         <div className="empty-state error-state">
@@ -67,7 +84,7 @@ export default function OrderPage() {
   return (
     <section className="page-section narrow">
       <AccountShell>
-      {query.get("placed") && (
+      {query.get("placed") && order.status === "PENDING" && (
         <div className="success-banner">
           {copy.placed}
         </div>
@@ -90,6 +107,12 @@ export default function OrderPage() {
           {copy.refresh}
         </button>
       </div>
+      <div className="actions">{order.status === "PENDING" && <button className="secondary" disabled={changing} onClick={()=>changeOrder(false)}>{t("cancelOrder")}</button>}
+        {demo && !["CANCELLED","DELIVERED"].includes(order.status) && <button className="secondary" disabled={changing} onClick={()=>changeOrder(true)}>{t("simulateDelivery")}</button>}
+      </div>{changeError && <p role="alert">{changeError}</p>}
+      <section className="care-tracking"><header><i><CareIcon name="truck" size={30}/></i><div><strong>{orderStatus(order.status,locale)}</strong><small dir="ltr">{order.order_number}</small></div></header>
+        {!["CANCELLED","REJECTED"].includes(order.status) && <ol className="care-progress">{["PENDING","CONFIRMED","PREPARING","READY_FOR_DELIVERY","OUT_FOR_DELIVERY","DELIVERED"].map(stage=><li key={stage} aria-current={stage===order.status?"step":undefined} data-reached={stage===order.status||order.status_history.some(h=>h.to_status===stage)}><span/><small>{orderStatus(stage,locale)}</small></li>)}</ol>}
+        <Link href="/contact">{t("contact")}</Link></section>
       <div className="status-timeline">
         {order.status_history.map((item) => (
           <div key={item.id}>
@@ -107,15 +130,19 @@ export default function OrderPage() {
       </div>
       <div className="panel">
         <h2>{copy.items}</h2>
-        {order.items.map((item) => (
-          <div className="summary-row" key={item.id}>
-            <span>
-              {formatNumber(item.quantity, locale)} × {item.medicine_name}{" "}
-              <bdi dir="ltr">{item.strength}</bdi>
-            </span>
-            <strong>{formatMoney(item.line_total, locale)}</strong>
-          </div>
-        ))}
+        <p>{productPackCount(order.items.length, order.items.reduce((sum, item) => sum + item.quantity, 0), locale)}</p>
+        {order.items.map(item => {
+          const pack = snapshotPack(item.pack, locale, item);
+          return <div className="order-pack-line" key={item.id}>
+            <MedicineMedia imageUrl={pack.image} form={pack.form} alt={pack.name} width={64} height={64} sizes="64px"/>
+            <div><strong><bdi>{pack.name}</bdi></strong><small><bdi>{localizeDigits([...new Set([pack.strength,pack.form,pack.pack].filter(Boolean))].join(" · "),locale)}</bdi></small>
+              <small>{formatNumber(item.quantity,locale)} × {formatMoney(item.unit_price, locale)}</small></div>
+            <div><small>{t("lineTotal")}</small><strong>{formatMoney(item.line_total, locale)}</strong></div>
+          </div>;
+        })}
+        <div className="summary-row"><span>{t("subtotal")}</span><strong>{formatMoney((Number(order.subtotal) + Number(order.discount_total)).toFixed(2), locale)}</strong></div>
+        <div className="summary-row"><span>{t("savings")}</span><strong>{formatMoney(order.discount_total, locale)}</strong></div>
+        <div className="summary-row"><span>{t("deliveryFee")}</span><strong>{formatMoney(order.delivery_fee, locale)}</strong></div>
         <div className="summary-row total">
           <span>{t("total")} · {copy.cod}</span>
           <strong>{formatMoney(order.grand_total, locale)}</strong>

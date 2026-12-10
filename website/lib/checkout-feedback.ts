@@ -18,6 +18,22 @@ const messages: Record<string, readonly [string, string]> = {
 export function checkoutError(error: unknown, locale: Locale, fallback: string) {
   const failure = error instanceof Error ? error as Error & { status?: number; fields?: Record<string, string | string[]> } : undefined;
   const status = failure?.status;
+  const quantityReasons = [failure?.fields?.quantity ?? []].flat();
+  for (const reason of quantityReasons) {
+    const stock = /^Only (\d+) units are available\.$/.exec(reason);
+    const approval = /^Only (\d+) units are authorized by this prescription\.$/.exec(reason);
+    const limit = stock?.[1] ?? approval?.[1];
+    if (!limit) continue;
+    const count = new Intl.NumberFormat(locale).format(Number(limit));
+    if (stock) {
+      if (locale === "en") return `Available quantity: ${count}. Choose that amount or less.`;
+      if (locale === "ps-AF") return `موجود شمېر ${count} دی. همدومره یا لږ وټاکئ.`;
+      return `مقدار موجود ${count} است. همین مقدار یا کمتر را انتخاب کنید.`;
+    }
+    if (locale === "en") return `Your prescription allows up to ${count}.`;
+    if (locale === "ps-AF") return `ستاسو په نسخه کې تر ${count} پورې اجازه شته.`;
+    return `در نسخهٔ شما تا ${count} تأیید شده است.`;
+  }
   if (locale === "en") {
     if (status === 401) return "Sign in again to continue.";
     if (status === 403) return "You do not have permission to do this.";

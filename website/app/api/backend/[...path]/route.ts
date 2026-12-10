@@ -1,3 +1,4 @@
+import { accessCookie, refreshCookie } from "@/lib/session-cookies";
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeBackendPayload } from "@/lib/normalize-backend-payload";
 
@@ -13,7 +14,7 @@ async function forward(request: NextRequest, context: RouteContext) {
   const method = request.method;
   const body =
     method === "GET" || method === "HEAD" ? undefined : await request.arrayBuffer();
-  let access = request.cookies.get("pharmacy_access")?.value;
+  let access = request.cookies.get(accessCookie)?.value;
   const headers: Record<string, string> = {
     Accept: "application/json",
     "X-Forwarded-Proto": forwardedProto
@@ -22,13 +23,15 @@ async function forward(request: NextRequest, context: RouteContext) {
     headers["Content-Type"] =
       request.headers.get("content-type") || "application/json";
   }
+  const owner = request.headers.get("X-Favorites-Owner");
+  if (owner && path.join("/") === "accounts/favorites") headers["X-Favorites-Owner"] = owner;
   if (access) headers.Authorization = `Bearer ${access}`;
 
   let backend = await fetch(target, { method, headers, body, cache: "no-store" });
   let rotatedRefresh: string | undefined;
 
-  if (backend.status === 401 && request.cookies.get("pharmacy_refresh")?.value) {
-    const refresh = request.cookies.get("pharmacy_refresh")!.value;
+  if (backend.status === 401 && request.cookies.get(refreshCookie)?.value) {
+    const refresh = request.cookies.get(refreshCookie)!.value;
     const refreshed = await fetch(`${apiBase}/auth/refresh/`, {
       method: "POST",
       headers: {
@@ -67,8 +70,8 @@ async function forward(request: NextRequest, context: RouteContext) {
     status: backend.status,
     headers: responseHeaders
   });
-  if (access && access !== request.cookies.get("pharmacy_access")?.value) {
-    response.cookies.set("pharmacy_access", access, {
+  if (access && access !== request.cookies.get(accessCookie)?.value) {
+    response.cookies.set(accessCookie, access, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
@@ -77,7 +80,7 @@ async function forward(request: NextRequest, context: RouteContext) {
     });
   }
   if (rotatedRefresh) {
-    response.cookies.set("pharmacy_refresh", rotatedRefresh, {
+    response.cookies.set(refreshCookie, rotatedRefresh, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",

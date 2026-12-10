@@ -1,11 +1,19 @@
 const guardedAssetPath =
-  /^\/api\/v1\/(?:medicine-images\/[^/]+\/content|cms\/(?:banners|pages|health-articles)\/[^/]+\/image)\/?$/;
+  /^\/api\/v1\/(?:medicine-images\/[^/]+\/content|cms\/(?:banners|pages|health-articles)\/[^/]+\/image|cms\/banners\/[^/]+\/mobile-image)\/?$/;
+
+export function medicineImageQuery(params: URLSearchParams) {
+  const size = params.get("size");
+  if (size !== "thumbnail" && size !== "detail") return "";
+  const hash = params.get("v");
+  return `?size=${size}${hash && /^[0-9a-f]{64}$/.test(hash) ? `&v=${hash}` : ""}`;
+}
 
 export function proxiedAssetUrl(value: string) {
   try {
-    const url = new URL(value);
+    const url = new URL(value, "https://asset-path.invalid");
     if (guardedAssetPath.test(url.pathname)) {
-      return `/api/assets${url.pathname.replace(/\/$/, "")}`;
+      const variant = url.pathname.includes("/medicine-images/") ? medicineImageQuery(url.searchParams) : "";
+      return `/api/assets${url.pathname.replace(/\/$/, "")}${variant}`;
     }
     if (
       url.pathname.startsWith("/media/") ||
@@ -32,7 +40,7 @@ export function normalizeBackendPayload<T>(value: T): T {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        key === "image_url" && typeof item === "string"
+        ["image_url", "thumbnail_url", "detail_image_url", "mobile_image_url"].includes(key) && typeof item === "string"
           ? proxiedAssetUrl(item)
           : normalizeBackendPayload(item)
       ])

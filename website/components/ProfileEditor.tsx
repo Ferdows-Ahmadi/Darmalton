@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useFormFeedback } from "./useFormFeedback";
 import { AccountShell } from "./AccountShell";
 import { useLocale } from "./LocaleProvider";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -12,6 +13,7 @@ import type { User } from "@/lib/types";
 
 export function ProfileEditor() {
   const { locale, t } = useLocale();
+  const feedback = useFormFeedback(locale);
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,6 +33,8 @@ export function ProfileEditor() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const element = event.currentTarget;
+    feedback.clear();
     setBusy(true);
     setMessage("");
     const body = Object.fromEntries(new FormData(event.currentTarget).entries());
@@ -45,7 +49,9 @@ export function ProfileEditor() {
       );
       setMessage(t("saved"));
     } catch (caught) {
-      setMessage(accountError(caught, locale, t("connection")));
+      if (!(caught instanceof ApiError && feedback.show(element, caught.fields))) {
+        setMessage(accountError(caught, locale, t("connection")));
+      }
     } finally {
       setBusy(false);
     }
@@ -62,15 +68,18 @@ export function ProfileEditor() {
           <form className="panel form-grid" onSubmit={submit}>
             <label>
               <span>{t("first_name")}</span>
-              <input name="first_name" defaultValue={user.first_name} required />
+              <input name="first_name" defaultValue={user.first_name} required {...feedback.props("first_name")} />
+              {feedback.message("first_name")}
             </label>
             <label>
               <span>{t("last_name")}</span>
-              <input name="last_name" defaultValue={user.last_name} required />
+              <input name="last_name" defaultValue={user.last_name} required {...feedback.props("last_name")} />
+              {feedback.message("last_name")}
             </label>
             <label>
               <span>{t("phone")}</span>
-              <input name="phone" defaultValue={user.phone || ""} dir="ltr" />
+              <input name="phone" defaultValue={user.phone || ""} dir="ltr" {...feedback.props("phone")} />
+              {feedback.message("phone")}
             </label>
             <label>
               <span>{t("email")}</span>

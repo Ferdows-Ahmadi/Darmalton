@@ -1,3 +1,4 @@
+import { customerDemo, favoritesOwner, refreshCookie } from "@/lib/session-cookies";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import localFont from "next/font/local";
@@ -8,6 +9,7 @@ import { publicCmsList } from "@/lib/public-cms";
 import type { PublicAnnouncement, PublicContentPage } from "@/lib/types";
 import "./globals.css";
 import "./polish.css";
+import "./care.css";
 
 const estedad = localFont({src:"./fonts/Estedad.ttf", variable:"--font-estedad", display:"swap"});
 
@@ -33,9 +35,8 @@ export default async function RootLayout({
   children
 }: Readonly<{ children: React.ReactNode }>) {
   const locale = await serverLocale();
-  const authenticated = Boolean(
-    (await cookies()).get("pharmacy_refresh")?.value
-  );
+  const refresh = (await cookies()).get(refreshCookie)?.value;
+  const authenticated = Boolean(refresh);
   const [globalAnnouncements, healthArticles] = await Promise.all([
     publicCmsList<PublicAnnouncement>(
       "cms/announcements/?placement=GLOBAL&ordering=display_order"
@@ -49,6 +50,8 @@ export default async function RootLayout({
         <AppChrome
           locale={locale}
           authenticated={authenticated}
+          owner={favoritesOwner(refresh)}
+          demo={customerDemo}
           hasHealthContent={healthArticles.length > 0}
           globalAnnouncements={globalAnnouncements}
         >

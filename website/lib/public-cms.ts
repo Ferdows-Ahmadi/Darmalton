@@ -38,14 +38,26 @@ export async function publicHomeCms() {
       "cms/health-articles/?ordering=display_order"
     )
   ]);
+  const uniqueFeatures = new Map<string, PublicFeaturedMedicine>();
+  for (const feature of features) {
+    const key = feature.family_code || `id:${feature.medicine_id}`;
+    if (!uniqueFeatures.has(key)) uniqueFeatures.set(key, feature);
+  }
   const featuredMedicines = (
     await Promise.all(
-      features.slice(0, 6).map(async (feature) => {
+      [...uniqueFeatures.values()].slice(0, 6).map(async (feature) => {
         try {
-          const medicine = await publicApi<Medicine>(
-            `medicines/${feature.medicine_id}/`
-          );
-          return { feature, medicine };
+          if (!feature.family_code) {
+            const medicine = await publicApi<Medicine>(`medicines/${feature.medicine_id}/`);
+            return { feature, medicine };
+          }
+          const query = new URLSearchParams({
+            family_code: feature.family_code,
+            family_listing: "true",
+            include_variants: "false"
+          });
+          const page = await publicApi<PageResult<Medicine>>(`medicines/?${query}`);
+          return page.results[0] ? { feature, medicine: page.results[0] } : null;
         } catch {
           return null;
         }

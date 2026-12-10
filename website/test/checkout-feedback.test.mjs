@@ -37,6 +37,16 @@ test("unknown server text including mixed-language debug output never leaks", ()
   }
 });
 
+test("cart quantity fields distinguish stock from prescription authorization", () => {
+  for (const locale of ["en", "fa-AF", "ps-AF"]) {
+    const digits = new Intl.NumberFormat(locale).format(3);
+    const stock = checkoutError(failure("Invalid", 400, {quantity: ["Only 3 units are available."]}), locale, fallback);
+    const approval = checkoutError(failure("Invalid", 400, {quantity: "Only 3 units are authorized by this prescription."}), locale, fallback);
+    assert.ok(stock.includes(digits) && approval.includes(digits));
+    assert.notEqual(stock, approval);
+  }
+});
+
 test("new delivery address validation rejects blank required fields but accepts optional blanks", () => {
   const required = ["recipient_name", "recipient_phone", "province", "city", "street_address"];
   assert.deepEqual(missingCheckoutFields({}), required);

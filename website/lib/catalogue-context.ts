@@ -1,11 +1,11 @@
 export type CatalogueContext = {
-  kind: "category" | "manufacturer";
+  kind: "category" | "manufacturer" | "collection";
   value: string;
   label: string;
 };
 
 type Query = { get: (key: string) => string | null };
-const filterKeys = ["search", "category", "shopper_category", "manufacturer", "page", "ordering", "in_stock", "prescription_required", "min_price", "max_price"];
+const filterKeys = ["search", "category", "shopper_category", "manufacturer", "page", "ordering", "in_stock", "offers", "retail_image", "curated", "prescription_required", "min_price", "max_price"];
 
 // Resolve against real names rather than decoding an arbitrary name twice.
 export function matchesManufacturerRoute(name: string, slug: string) {
@@ -15,6 +15,7 @@ export function matchesManufacturerRoute(name: string, slug: string) {
 
 export function cataloguePath(context?: CatalogueContext) {
   if (!context) return "/shop";
+  if (context.kind === "collection") return `/collections/${encodeURIComponent(context.value)}`;
   const root = context.kind === "category" ? "/categories" : "/manufacturers";
   return `${root}/${encodeURIComponent(context.value)}`;
 }
@@ -35,14 +36,15 @@ export function catalogueUrl(query: Query, key: string, value: string, context?:
   if (value) result.set(key, value);
   else result.delete(key);
   if (key !== "page") result.delete("page");
-  if (context) result.delete(context.kind); // The canonical path carries this constraint.
+  if (context) result.delete(context.kind);
   const suffix = result.toString();
   return cataloguePath(context) + (suffix ? `?${suffix}` : "");
 }
 
-export function catalogueApiQuery(query: Query, context: CatalogueContext) {
+export function catalogueApiQuery(query: Query, context?: CatalogueContext) {
   const result = catalogueQuery(query, context);
   result.set("family_listing", "true");
+  result.set("include_variants", "false");
   if (!result.has("ordering")) result.set("ordering", "name");
   return result;
 }

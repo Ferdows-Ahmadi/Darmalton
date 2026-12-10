@@ -4,9 +4,11 @@ export type MarketplaceLocale = Locale;
 
 // Approved Dari UI is the baseline; backend content is never translated here.
 export const marketplaceCopy = {
+  offers: {en:"Special offers", "fa-AF":"تخفیف‌های ویژه", "ps-AF":"ځانګړي تخفیفونه"},
   sendPrescription: { en: "Send your prescription", "fa-AF": "نسخه‌تان را بفرستید", "ps-AF": "خپله نسخه واستوئ" },
   privateReview: { en: "Private review by the pharmacy team", "fa-AF": "بررسی محرمانه توسط تیم داروخانه", "ps-AF": "د درملتون د ډلې محرمه کتنه" },
   vitamins: { en: "Vitamins & supplements", "fa-AF": "ویتامین‌ها و مکمل‌ها", "ps-AF": "ویټامینونه او بشپړوونکي" },
+  moreMedicines: { en: "More medicines", "fa-AF": "دواهای بیشتر", "ps-AF": "نور درمل" },
   currentRange: { en: "The current Darmalton range", "fa-AF": "مجموعه فعلی درملتون", "ps-AF": "د درملتون اوسني توکي" },
   pharmacyWithYou: { en: "Your pharmacy, with you", "fa-AF": "داروخانه، همیشه همراه", "ps-AF": "درملتون، تل درسره" },
   browseAndroid: { en: "Browse on Android", "fa-AF": "محصولات را در اندروید ببینید", "ps-AF": "توکي په اندروید کې وګورئ" },
@@ -33,6 +35,8 @@ export const marketplaceCopy = {
   pharmacyCategories: { en: "Pharmacy categories", "fa-AF": "دسته‌های داروخانه", "ps-AF": "د درملتون کټګورۍ" },
   browsePharmacy: { en: "Explore the pharmacy", "fa-AF": "در داروخانه جستجو کنید", "ps-AF": "په درملتون کې ولټوئ" },
   dailyCare: { en: "Care for every day", "fa-AF": "مراقبت برای هر روز", "ps-AF": "د هرې ورځې پاملرنه" },
+  dailySupplements: { en: "Daily supplements", "fa-AF": "مکمل‌های روزانه", "ps-AF": "ورځني بشپړوونکي" },
+  ironSupplements: { en: "Iron supplements", "fa-AF": "مکمل‌های آهن", "ps-AF": "د اوسپنې بشپړوونکي" },
   findByCategory: { en: "Find pharmacy essentials by category", "fa-AF": "محصولات داروخانه را بر اساس دسته‌بندی پیدا کنید", "ps-AF": "د درملتون توکي د کټګورۍ له مخې ومومئ" },
   privatePrescription: { en: "Your prescription, reviewed privately", "fa-AF": "نسخه شما، با بررسی محرمانه", "ps-AF": "ستاسو نسخه، محرمه کتنه" },
   sendClearPhoto: { en: "Send a clear photo or PDF to the pharmacy team", "fa-AF": "عکس واضح یا PDF را برای تیم داروخانه بفرستید", "ps-AF": "روښانه انځور یا PDF د درملتون ډلې ته واستوئ" },

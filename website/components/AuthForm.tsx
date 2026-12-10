@@ -5,6 +5,7 @@ import Image from "next/image";
 import { FormEvent, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { useFormFeedback } from "./useFormFeedback";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import {
   isStaffRole,
@@ -19,6 +20,7 @@ import styles from "./AuthForm.module.css";
 type AuthErrorPayload = {
   user?: User;
   error?: {
+    fields?: Record<string, unknown>;
     code?: string;
     message?: string;
   };
@@ -65,13 +67,14 @@ export function AuthForm({
 }) {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const feedback = useFormFeedback(locale);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const customerCopy = locale === "en"
-    ? { secure: "Secure customer access", create: "Create your account", welcome: "Welcome back", registerBody: "Enter your details to order and follow updates.", loginBody: "Sign in to view your cart and orders.", returnNote: "After signing in, you will return to the previous page and your cart will be kept.", first: "First name", last: "Last name", phone: "Phone number (optional)", wait: "Please wait…", createButton: "Create account", loginButton: "Sign in", or: "or", registered: "Already registered?", new: "New to Darmalton?", continue: "Continue without signing in", invalid: "Check the information and try again.", connection: "Could not connect to the server. Check your connection.", sync: "You signed in, but the guest cart could not be synced. Check the connection and try again.", googleMissing: "Google did not return valid sign-in information. Try again.", googleChanged: "Google sign-in settings changed. Refresh the page.", googleLoad: "Google sign-in could not load. Check your connection." }
+    ? { secure: "Secure customer access", create: "Create your account", welcome: "Welcome back", registerBody: "Enter your details to order and follow updates.", loginBody: "Sign in to view your cart and orders.", returnNote: "After signing in, you will return to the previous page and your cart will be kept.", first: "First name", last: "Last name", phone: "Phone number (optional)", wait: "Please wait…", createButton: "Create account", loginButton: "Sign in", or: "or", registered: "Already registered?", new: "New to Darmalton?", continue: "Continue without signing in", invalid: "Check the information and try again.", connection: "Could not connect to the server. Check your connection.", googleMissing: "Google did not return valid sign-in information. Try again.", googleChanged: "Google sign-in settings changed. Refresh the page.", googleLoad: "Google sign-in could not load. Check your connection." }
     : locale === "fa-AF"
-      ? { secure: "دسترسی امن مشتری", create: "ایجاد حساب کاربری", welcome: "خوش آمدید", registerBody: "برای سفارش و پیگیری، معلومات خود را وارد کنید.", loginBody: "برای دیدن سبد و سفارش‌های خود وارد شوید.", returnNote: "پس از ورود به همان بخش قبلی برمی‌گردید و سبد شما حفظ می‌شود.", first: "نام", last: "نام خانوادگی", phone: "شماره تماس (اختیاری)", wait: "لطفاً منتظر بمانید…", createButton: "ایجاد حساب", loginButton: "ورود", or: "یا", registered: "قبلاً ثبت‌نام کرده‌اید؟", new: "حساب کاربری ندارید؟", continue: "ادامه بدون ورود", invalid: "معلومات واردشده را بررسی و دوباره کوشش کنید.", connection: "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.", sync: "ورود انجام شد، اما سبد مهمان همگام نشد. اتصال را بررسی و دوباره کوشش کنید.", googleMissing: "گوگل معلومات معتبر ورود را برنگرداند. دوباره کوشش کنید.", googleChanged: "تنظیمات ورود با گوگل تغییر کرده است. صفحه را تازه کنید.", googleLoad: "بارگذاری ورود با گوگل ممکن نشد. اتصال اینترنت را بررسی کنید." }
-      : { secure: "د پېرودونکي خوندي لاسرسی", create: "حساب جوړ کړئ", welcome: "ښه راغلاست", registerBody: "د فرمایش او تعقیب لپاره خپل معلومات ولیکئ.", loginBody: "خپلې ټوکرۍ او فرمایشونو لیدلو لپاره ننوځئ.", returnNote: "له ننوتلو وروسته بېرته همدې برخې ته راګرځئ او ټوکرۍ مو ساتل کېږي.", first: "نوم", last: "تخلص", phone: "د اړیکې شمېره (اختیاري)", wait: "لږ انتظار وکړئ…", createButton: "حساب جوړول", loginButton: "ننوتل", or: "یا", registered: "مخکې مو حساب جوړ کړی؟", new: "په درملتون کې نوي یاست؟", continue: "له ننوتلو پرته دوام", invalid: "معلومات وګورئ او بیا هڅه وکړئ.", connection: "له سرور سره اړیکه ونه شوه. خپله اړیکه وګورئ.", sync: "تاسو ننوتل، خو د مېلمه ټوکرۍ همغږې نه شوه. اړیکه وګورئ او بیا هڅه وکړئ.", googleMissing: "ګوګل د ننوتلو سم معلومات ورنه کړل. بیا هڅه وکړئ.", googleChanged: "د ګوګل ننوتلو امستنې بدلې شوې. پاڼه تازه کړئ.", googleLoad: "په ګوګل ننوتل پورته نه شول. خپله اړیکه وګورئ." };
+      ? { secure: "دسترسی امن مشتری", create: "ایجاد حساب کاربری", welcome: "خوش آمدید", registerBody: "برای سفارش و پیگیری، معلومات خود را وارد کنید.", loginBody: "برای دیدن سبد و سفارش‌های خود وارد شوید.", returnNote: "پس از ورود به همان بخش قبلی برمی‌گردید و سبد شما حفظ می‌شود.", first: "نام", last: "نام خانوادگی", phone: "شماره تماس (اختیاری)", wait: "لطفاً منتظر بمانید…", createButton: "ایجاد حساب", loginButton: "ورود", or: "یا", registered: "قبلاً ثبت‌نام کرده‌اید؟", new: "حساب کاربری ندارید؟", continue: "ادامه بدون ورود", invalid: "معلومات واردشده را بررسی و دوباره کوشش کنید.", connection: "ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید.", googleMissing: "گوگل معلومات معتبر ورود را برنگرداند. دوباره کوشش کنید.", googleChanged: "تنظیمات ورود با گوگل تغییر کرده است. صفحه را تازه کنید.", googleLoad: "بارگذاری ورود با گوگل ممکن نشد. اتصال اینترنت را بررسی کنید." }
+      : { secure: "د پېرودونکي خوندي لاسرسی", create: "حساب جوړ کړئ", welcome: "ښه راغلاست", registerBody: "د فرمایش او تعقیب لپاره خپل معلومات ولیکئ.", loginBody: "خپلې ټوکرۍ او فرمایشونو لیدلو لپاره ننوځئ.", returnNote: "له ننوتلو وروسته بېرته همدې برخې ته راګرځئ او ټوکرۍ مو ساتل کېږي.", first: "نوم", last: "تخلص", phone: "د اړیکې شمېره (اختیاري)", wait: "لږ انتظار وکړئ…", createButton: "حساب جوړول", loginButton: "ننوتل", or: "یا", registered: "مخکې مو حساب جوړ کړی؟", new: "په درملتون کې نوي یاست؟", continue: "له ننوتلو پرته دوام", invalid: "معلومات وګورئ او بیا هڅه وکړئ.", connection: "له سرور سره اړیکه ونه شوه. خپله اړیکه وګورئ.", googleMissing: "ګوګل د ننوتلو سم معلومات ورنه کړل. بیا هڅه وکړئ.", googleChanged: "د ګوګل ننوتلو امستنې بدلې شوې. پاڼه تازه کړئ.", googleLoad: "په ګوګل ننوتل پورته نه شول. خپله اړیکه وګورئ." };
 
   const finishAuthentication = useCallback(async (profile?: User) => {
     if (audience === "staff" && !isStaffRole(profile?.role)) {
@@ -85,15 +88,14 @@ export function AuthForm({
       try {
         await synchronizeGuestCart();
       } catch {
-        setError(customerCopy.sync);
-        return;
+        // Remaining guest lines stay on this device and can be retried from the cart.
       }
     }
     const destination = postLoginPath(profile?.role, audience, returnTo);
     if (!destination) return;
-    router.push(destination);
+    router.replace(destination);
     router.refresh();
-  }, [audience, customerCopy.sync, returnTo, router]);
+  }, [audience, returnTo, router]);
 
   const submitGoogle = useCallback(
     async (credential: string) => {
@@ -126,11 +128,14 @@ export function AuthForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const element = event.currentTarget;
+    feedback.clear();
     setBusy(true);
     setError("");
     try {
-      const form = new FormData(event.currentTarget);
+      const form = new FormData(element);
       const body = Object.fromEntries(form.entries());
+      if (mode === "register") body.preferred_language = locale === "fa-AF" ? "fa" : locale === "ps-AF" ? "ps" : "en";
       const response = await fetch(`/api/auth/${mode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -142,9 +147,12 @@ export function AuthForm({
       if (response.ok) {
         await finishAuthentication(payload.user);
       } else {
-        setError(
-          customerCopy.invalid
-        );
+        if (!feedback.show(element, payload.error?.fields)) {
+          const rejectedCredentials = mode === "login" && (response.status === 400 || response.status === 401);
+          setError(response.status === 429
+            ? (locale === "en" ? "Please wait a moment and try again." : locale === "fa-AF" ? "لطفاً کمی صبر کنید و دوباره کوشش کنید." : "لږ تم شئ او بیا هڅه وکړئ.")
+            : rejectedCredentials ? (locale === "en" ? "Check your email and password and try again." : locale === "fa-AF" ? "ایمیل و رمز عبور را بررسی کنید و دوباره کوشش کنید." : "برېښنالیک او پټنوم وګورئ او بیا هڅه وکړئ.") : customerCopy.invalid);
+        }
       }
     } catch {
       setError(customerCopy.connection);
@@ -197,11 +205,13 @@ export function AuthForm({
         <div className="two-columns">
           <label>
             <span>{customerCopy.first}</span>
-            <input name="first_name" required autoComplete="given-name" />
+            <input name="first_name" required autoComplete="given-name" {...feedback.props("first_name")} />
+            {feedback.message("first_name")}
           </label>
           <label>
             <span>{customerCopy.last}</span>
-            <input name="last_name" required autoComplete="family-name" />
+            <input name="last_name" required autoComplete="family-name" {...feedback.props("last_name")} />
+            {feedback.message("last_name")}
           </label>
         </div>
       )}
@@ -212,13 +222,15 @@ export function AuthForm({
           type="email"
           name="email"
           required
-          autoComplete="email"
+          autoComplete="email" {...feedback.props("email")}
         />
+            {feedback.message("email")}
       </label>
       {register && (
         <label>
           <span>{customerCopy.phone}</span>
-          <input dir="ltr" name="phone" autoComplete="tel" />
+          <input dir="ltr" name="phone" autoComplete="tel" {...feedback.props("phone")} />
+            {feedback.message("phone")}
         </label>
       )}
       <label>
@@ -227,10 +239,11 @@ export function AuthForm({
           dir="ltr"
           type="password"
           name="password"
-          minLength={8}
+          minLength={register ? 8 : undefined}
           required
-          autoComplete={register ? "new-password" : "current-password"}
+          autoComplete={register ? "new-password" : "current-password"} {...feedback.props("password")}
         />
+            {feedback.message("password")}
       </label>
       {error && (
         <p className="form-error" role="alert">
