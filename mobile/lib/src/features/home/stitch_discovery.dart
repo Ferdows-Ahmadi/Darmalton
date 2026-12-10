@@ -19,6 +19,7 @@ class DepartmentPhotos extends StatelessWidget {
   final ValueChanged<String>? onSelected;
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).languageCode;
     final rows = [
       if (onSelected != null) ('', 'cat-medicines', 'همه', 'All'),
       ...stitchDepartments,
@@ -69,7 +70,7 @@ class DepartmentPhotos extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      DariStrings.t(d.$3, d.$4),
+                      DariStrings.tForLanguage(locale, d.$3, d.$4),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
@@ -108,7 +109,9 @@ class _EditorialHeroState extends State<EditorialHero> {
 
   @override
   Widget build(BuildContext context) {
-    final t = DariStrings.t;
+    final locale = Localizations.localeOf(context).languageCode;
+    String t(String dari, String english) =>
+        DariStrings.tForLanguage(locale, dari, english);
     final slides = [
       (
         'home-care',
