@@ -1,0 +1,32 @@
+# Commerce implementation and verification
+
+## Customer workflows
+
+The cart, saved and edited addresses, checkout, order confirmation, receipt, order list, tracking and return request use the authenticated customer's Django records. Checkout quotes the chosen address, delivery service and payment method before a separate confirmation. Exact item, price, discount, delivery, prescription and recipient snapshots on an accepted order remain available after a catalogue change. The receipt share action opens the system share sheet with the order number, date and total and omits item names, personal details and prescription information.
+
+Standard delivery and cash on delivery work by default. An operator may configure express cities and a fee, or configure manual bank-transfer instructions. The server offers only the configured options for that address. Card payment, promised arrival windows, live courier coordinates and bank settlement have no integration. The interface does not invent these details. Existing automatic promotions are quoted by Django. There is no coupon-redemption service.
+
+Order history groups active and past orders and filters by fulfillment status. Customers can review status history, request cancellation of a pending order, re-add available exact packs from a past order or submit a return for delivered quantities. An unpaid order never creates a monetary refund. Authorized staff may record externally confirmed bank or cash receipts and actual completed refunds. The reconciliation endpoint cannot initiate money movement.
+
+## Safety audit
+
+- A request to add, update or reorder cart lines checks current available branch stock, dispensing clearance and any exact SKU/quantity prescription authorization. Prior order authorizations are never copied into a reorder. At placement, Django locks the branch cart, medicine rows, approved prescription grants and saleable unexpired FEFO batches. A withdrawn or strengthened dispensing decision after a quote prevents allocation and order creation. Price or delivery changes require another confirmation.
+- Address, receipt lookup, status history, cancellation, reorder and return objects are scoped to the authenticated customer. A replay key belongs to one customer, cart quote and address. During an outstanding checkout the client can recover a lost response through a read-only receipt lookup. After an application restart, accepted orders remain in order history. Retrying an accepted quote does not allocate again.
+- Pending cancellation and staff rejection release the same allocations once. Paid or prepaid orders require explicit payment reconciliation. A return is capped at delivered quantities across prior claims. The server serializes concurrent claims. Neither a cancellation nor an unpaid COD return records money as refunded. Staff notes, evidence and identifying details are excluded from the customer return response.
+- A pharmacist can record a decision about one exact workbook pack using a current review token and an evidence reference. It is bound to the source payload, SKU, package, strength, names, dosage form and manufacturer. Renaming the linked manufacturer or dosage form in place also invalidates the decision. A new review supersedes the prior one. Staff or administrator status alone does not grant this endpoint. Workbook values, fixture markers and generated artwork cannot confer dispensing rights. Original provenance remains on saved rows. The production setting disables the synthetic purchase switch even if another setting is inadvertently enabled. No real pack has been reclassified by this implementation.
+- Product images in cart and checkout come from the catalogue. Missing images use a generic dosage-form illustration. Historical order rows show a frozen public medicine-thumbnail URL or a neutral icon. The new artwork in the app bundle is for departments, services, welcome screens and branding. No Stitch pack image is assigned to an orderable SKU. See [asset provenance](ASSETS.md) for decorative uses and the limitations of recovered screenshot crops. Ordinary staff-uploaded catalogue images still depend on the pharmacy having checked the pack and its rights. The code cannot independently certify an external supplier image or grant a commercial licence.
+- The isolated historical Agipcin demo remains available only through its two exact local records, approved source checksums and an explicitly marked preview store. Its artwork is not a verified photo. Tests exercise unmarked rows, wrong pack size, alternate image/revision, ordinary store, missing store, and replacement supplier photographs. Demo descriptions, sample products, fixed numbers or synthetic delivery promises are not copied into the commerce screens.
+
+## Verification
+
+The [widget renders](../stitch-commerce/widget-renders/) exercise nine views at widths 360, 390 and 430. The Dart harness checks 54 screen/language/width combinations, tests reading direction and compares 27 Dari frames with committed local reference frames when enabled. The data is synthetic and order and address labels can differ from the design examples. These are widget captures. Android runtime evidence is maintained [separately](emulator/). iOS sharing is implemented using the native share sheet, but no iOS device or build was available in this Windows verification.
+
+From the mobile directory, run the following command to verify rather than replace the saved images.
+
+```powershell
+flutter test --no-pub --dart-define=COMPARE_COMMERCE_FRAMES=true test/stitch_commerce_viewports_test.dart
+```
+
+The focused run of this harness and ten cart/address/checkout/history/tracking regression files passed 151 Flutter tests, including localized text at 1.8 scale, repricing failure and the cross-feature commerce journey. The combined commerce, dispensing review, returns, checkout, sourced-import, legacy fixture and Agipcin Django subset passed 60 tests on SQLite. Four row-lock cases require PostgreSQL. The [final PostgreSQL run](BACKEND_QA.md) passed all 363 backend tests, including those concurrency checks.
+
+The changes use commerce migrations 0005 and 0006 and catalogue migrations 0012 and 0013. They add nullable replay and review links, method information, reconciliation fields and immutable review records. They do not backfill approvals, mark historic orders paid or create customer orders. See [API contract](../../API_CONTRACT.md) for field names, paths, permission boundaries and optional settings.

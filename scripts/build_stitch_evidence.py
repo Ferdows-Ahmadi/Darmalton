@@ -147,7 +147,22 @@ RELATED = {
     "v3_privacy_policy_support_history": ("fa-support-chat", "fa-terms"),
     "v3_notifications_details": ("fa-notification-detail",),
     "v3_add_edit_address_coverage": ("fa-new-address",),
-    "v3_checkout_final": ("en-checkout",),
+    "v3_checkout_final": ("en-checkout", "optimized-checkout"),
+    "v3_prescription_history_details": (
+        "optimized-prescription-reviewed",
+        "optimized-private-attachment",
+    ),
+    "v3_prescription_final": (
+        "optimized-prescription-selected",
+        "optimized-prescription-preview",
+        "optimized-prescription-submitted",
+    ),
+    "v3_cart_final": ("optimized-authorized-cart",),
+    "v3_order_confirmation": (
+        "optimized-order-confirmation",
+        "optimized-prescription-order",
+    ),
+    "v3_detailed_receipt": ("optimized-order-receipt",),
 }
 
 
