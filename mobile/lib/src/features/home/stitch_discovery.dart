@@ -142,6 +142,23 @@ class EditorialHero extends StatefulWidget {
 }
 
 class _EditorialHeroState extends State<EditorialHero> {
+  // Neutralize the color cast in each pale backdrop while retaining the
+  // shading and color differences within the photograph.
+  static const _photoWhiteBalance = {
+    'home-care': ColorFilter.matrix([
+      0.95, 0, 0, 0, 0, // Red
+      0, 1, 0, 0, 0, // Green
+      0, 0, 1.085, 0, 0, // Blue
+      0, 0, 0, 1, 0, // Alpha
+    ]),
+    'home-family': ColorFilter.matrix([
+      0.94, 0, 0, 0, 0, // Red
+      0, 1, 0, 0, 0, // Green
+      0, 0, 1.055, 0, 0, // Blue
+      0, 0, 0, 1, 0, // Alpha
+    ]),
+  };
+
   final pages = PageController();
   int index = 0;
   @override
@@ -208,6 +225,14 @@ class _EditorialHeroState extends State<EditorialHero> {
                 onPageChanged: (i) => setState(() => index = i),
                 itemBuilder: (context, i) {
                   final s = slides[i];
+                  final whiteBalance = _photoWhiteBalance[s.$1];
+                  final photo = Image.asset(
+                    'assets/stitch/${s.$1}.webp',
+                    alignment: Alignment.center,
+                    fit: BoxFit.cover,
+                    cacheWidth: 960,
+                    excludeFromSemantics: true,
+                  );
                   return Stack(
                     fit: StackFit.expand,
                     children: [
@@ -216,19 +241,16 @@ class _EditorialHeroState extends State<EditorialHero> {
                         child: SizedBox.expand(
                           // Keep the open side of the photograph behind the copy.
                           child: Transform.flip(
-                            flipX: i < 2 && isLtr,
-                            child: Image.asset(
-                              'assets/stitch/${s.$1}.webp',
-                              alignment: Alignment.center,
-                              fit: BoxFit.cover,
-                              cacheWidth: 960,
-                              excludeFromSemantics: true,
-                            ),
+                            flipX: isLtr,
+                            child: whiteBalance == null
+                                ? photo
+                                : ColorFiltered(
+                                    colorFilter: whiteBalance,
+                                    child: photo,
+                                  ),
                           ),
                         ),
                       ),
-                      if (i == 2)
-                        ColoredBox(color: V2.surface.withValues(alpha: .75)),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: FractionallySizedBox(
