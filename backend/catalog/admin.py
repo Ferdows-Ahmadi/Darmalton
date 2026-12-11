@@ -4,6 +4,7 @@ from django.utils.html import format_html
 from operations.services import inspect_inventory_batch
 
 from .models import (
+    AutomaticPromotion,
     Category,
     DosageForm,
     InventoryBatch,
@@ -14,6 +15,52 @@ from .models import (
     Pharmacy,
     PharmacyBranch,
 )
+
+
+@admin.register(AutomaticPromotion)
+class AutomaticPromotionAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+        "medicine",
+        "branch",
+        "channel",
+        "percent_off",
+        "enabled",
+        "starts_at",
+        "ends_at",
+        "is_development_test",
+    )
+    list_filter = ("enabled", "channel", "branch", "is_development_test")
+    search_fields = ("name", "medicine__sku", "medicine__brand_name")
+    autocomplete_fields = ("medicine", "branch")
+    readonly_fields = ("is_development_test", "development_tag", "created_at", "updated_at")
+
+    def _administrator(self, request):
+        return bool(
+            request.user.is_active
+            and request.user.is_staff
+            and (request.user.is_superuser or request.user.role == "ADMIN")
+        )
+
+    def has_module_permission(self, request):
+        return self._administrator(request)
+
+    def has_view_permission(self, request, obj=None):
+        return self._administrator(request)
+
+    def has_add_permission(self, request):
+        return self._administrator(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self._administrator(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self._administrator(request)
+
+    def delete_queryset(self, request, queryset):
+        # Preserve the SKU mutex even for Django Admin's bulk delete action.
+        for promotion in queryset.order_by("medicine_id", "pk"):
+            promotion.delete()
 
 
 @admin.register(MedicineImportJob)
@@ -59,9 +106,34 @@ class MedicineImageInline(admin.TabularInline):
 
 @admin.register(Medicine)
 class MedicineAdmin(admin.ModelAdmin):
-    list_display = ("sku", "brand_name", "strength", "category", "manufacturer", "status")
-    list_filter = ("status", "category", "manufacturer", "prescription_required")
-    search_fields = ("sku", "brand_name", "generic_name", "barcode")
+    list_display = (
+        "sku",
+        "brand_name",
+        "strength",
+        "family_code",
+        "shopper_category",
+        "category",
+        "manufacturer",
+        "status",
+    )
+    list_filter = (
+        "status",
+        "shopper_category",
+        "category",
+        "manufacturer",
+        "prescription_required",
+    )
+    search_fields = (
+        "sku",
+        "brand_name",
+        "brand_name_dari",
+        "brand_name_pashto",
+        "generic_name",
+        "generic_name_dari",
+        "generic_name_pashto",
+        "family_code",
+        "barcode",
+    )
     autocomplete_fields = ("category", "manufacturer", "dosage_form")
     inlines = (MedicineImageInline,)
 
@@ -158,17 +230,17 @@ class PharmacyBranchAdmin(admin.ModelAdmin):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
-    search_fields = ("name", "slug")
+    search_fields = ("name", "name_dari", "name_pashto", "slug")
 
 
 @admin.register(Manufacturer)
 class ManufacturerAdmin(admin.ModelAdmin):
     list_display = ("name", "name_dari", "country_code", "display_order", "status")
     list_filter = ("status", "country_code")
-    search_fields = ("name", "name_dari", "country_code")
+    search_fields = ("name", "name_dari", "name_pashto", "country_code")
     ordering = ("display_order", "name")
 
 
 @admin.register(DosageForm)
 class DosageFormAdmin(admin.ModelAdmin):
-    search_fields = ("code", "name")
+    search_fields = ("code", "name", "name_dari", "name_pashto")

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import CustomerProfile, SocialIdentity, User
+from .models import AccountDeletionRequest, CustomerProfile, SocialIdentity, User
 
 
 class SocialIdentityInline(admin.TabularInline):
@@ -56,7 +56,7 @@ class CustomUserAdmin(UserAdmin):
 @admin.register(CustomerProfile)
 class CustomerProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "allergy_count", "has_medical_notes", "updated_at")
-    search_fields = ("user__email", "user__phone", "medical_notes")
+    search_fields = ("user__email", "user__phone")
     readonly_fields = ("created_at", "updated_at")
     autocomplete_fields = ("user",)
 
@@ -82,3 +82,15 @@ class SocialIdentityAdmin(admin.ModelAdmin):
         "created_at",
         "last_login_at",
     )
+
+
+@admin.register(AccountDeletionRequest)
+class AccountDeletionRequestAdmin(admin.ModelAdmin):
+    list_display = ("user", "requested_at", "reviewed_at")
+    readonly_fields = ("user", "requested_at")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

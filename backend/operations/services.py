@@ -150,6 +150,10 @@ def record_inventory_change(
         raise ValidationError({"quantity": "Quantity must be greater than zero."})
 
     previous = locked.available_quantity
+    if previous is None:
+        raise ValidationError(
+            {"quantity": "Reconcile the unknown opening stock before recording movements."}
+        )
     if direction == InventoryTransaction.Direction.ADDITION:
         resulting = previous + quantity
     elif direction == InventoryTransaction.Direction.DEDUCTION:
@@ -399,6 +403,8 @@ def _record_return_status(return_request, previous, actor, note=""):
 
 @transaction.atomic
 def create_return_request(*, order, customer, reason, items, pickup_required=False, notes=""):
+    # Serialize requests for the same delivered units, including concurrent retries.
+    order = order.__class__.objects.select_for_update().get(pk=order.pk)
     if order.customer_id != customer.pk:
         raise ValidationError({"order_id": "The selected order does not belong to you."})
     if order.status != order.Status.DELIVERED:
@@ -692,8 +698,11 @@ def verify_return_request(*, return_request, verified_items, actor, note=""):
         )
 
     previous = locked.status
-    locked.status = ReturnRequest.Status.REFUND_PENDING
-    locked.refund_status = ReturnRequest.RefundStatus.PENDING
+    paid = locked.order.payment_status == locked.order.PaymentStatus.PAID
+    locked.status = ReturnRequest.Status.REFUND_PENDING if paid else ReturnRequest.Status.VERIFIED
+    locked.refund_status = (
+        ReturnRequest.RefundStatus.PENDING if paid else ReturnRequest.RefundStatus.NOT_STARTED
+    )
     locked.verified_by = actor
     locked.verified_at = timezone.now()
     locked.save(
@@ -712,9 +721,13 @@ def verify_return_request(*, return_request, verified_items, actor, note=""):
 @transaction.atomic
 def complete_return_refund(*, return_request, actor, reference, note=""):
     locked = ReturnRequest.objects.select_for_update().get(pk=return_request.pk)
-    if locked.status != ReturnRequest.Status.REFUND_PENDING:
+    if locked.status not in {ReturnRequest.Status.REFUND_PENDING, ReturnRequest.Status.VERIFIED}:
         raise ValidationError("Only a verified return may be marked refunded.")
-    if not str(reference).strip():
+    if locked.order.payment_status != locked.order.PaymentStatus.PAID:
+        raise ValidationError("The order has no confirmed payment to refund.")
+    if locked.approved_refund_amount <= 0:
+        raise ValidationError("There is no approved amount to refund.")
+    if not isinstance(reference, str) or not reference.strip():
         raise ValidationError({"reference": "A manual refund reference is required."})
     previous = locked.status
     locked.status = ReturnRequest.Status.REFUNDED

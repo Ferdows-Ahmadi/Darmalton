@@ -1,7 +1,14 @@
+from pathlib import PurePosixPath
+
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
+from django.db import IntegrityError, transaction
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from common.phones import normalize_afghan_phone
 
@@ -9,6 +16,8 @@ from .models import CustomerProfile, User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    avatar_revision = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = (
@@ -18,12 +27,17 @@ class UserSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "role",
+            "email_verified_at",
             "preferred_language",
+            "avatar_revision",
         )
-        read_only_fields = ("id", "email", "role")
+        read_only_fields = ("id", "email", "email_verified_at", "role")
 
     def validate_phone(self, value):
         return normalize_afghan_phone(value, allow_blank=True) or None
+
+    def get_avatar_revision(self, user) -> str | None:
+        return PurePosixPath(user.avatar.name).stem if user.avatar else None
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -175,29 +189,44 @@ class StaffUserSerializer(serializers.ModelSerializer):
 class CustomerMedicalProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerProfile
-        fields = ("allergies", "medical_notes", "updated_at")
+        fields = (
+            "allergies",
+            "blood_group",
+            "chronic_conditions",
+            "emergency_phone",
+            "medical_notes",
+            "updated_at",
+        )
         read_only_fields = ("updated_at",)
 
-    def validate_allergies(self, value):
+    @staticmethod
+    def _clean_entries(value):
         if not isinstance(value, list):
-            raise serializers.ValidationError("Allergies must be a list.")
+            raise serializers.ValidationError("Enter a list of text entries.")
         if len(value) > 50:
-            raise serializers.ValidationError("Record no more than 50 allergies.")
+            raise serializers.ValidationError("Record no more than 50 entries.")
         normalized = []
         seen = set()
         for entry in value:
             if not isinstance(entry, str):
-                raise serializers.ValidationError("Every allergy must be text.")
-            allergy = entry.strip()
-            if not allergy:
-                raise serializers.ValidationError("Allergy entries cannot be blank.")
-            if len(allergy) > 120:
-                raise serializers.ValidationError("Each allergy must be 120 characters or fewer.")
-            key = allergy.casefold()
+                raise serializers.ValidationError("Each entry must be text.")
+            entry = entry.strip()
+            if not entry or len(entry) > 120:
+                raise serializers.ValidationError("Each entry must contain 1 to 120 characters.")
+            key = entry.casefold()
             if key not in seen:
-                normalized.append(allergy)
+                normalized.append(entry)
                 seen.add(key)
         return normalized
+
+    def validate_allergies(self, value):
+        return self._clean_entries(value)
+
+    def validate_chronic_conditions(self, value):
+        return self._clean_entries(value)
+
+    def validate_emergency_phone(self, value):
+        return normalize_afghan_phone(value, allow_blank=True)
 
     def validate_medical_notes(self, value):
         normalized = value.strip()
@@ -216,23 +245,44 @@ def token_payload(user):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8)
 
     class Meta:
         model = User
-        fields = ("email", "phone", "password", "first_name", "last_name")
+        fields = ("email", "phone", "password", "first_name", "last_name", "preferred_language")
 
     def validate_password(self, value):
         validate_password(value)
         return value
+
+    def validate_email(self, value):
+        normalized = value.lower().strip()
+        if User.objects.filter(email__iexact=normalized).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return normalized
 
     def validate_phone(self, value):
         return normalize_afghan_phone(value, allow_blank=True) or None
 
     def create(self, validated_data):
         password = validated_data.pop("password")
-        user = User.objects.create_user(password=password, **validated_data)
-        CustomerProfile.objects.create(user=user)
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(password=password, **validated_data)
+                CustomerProfile.objects.create(user=user)
+        except IntegrityError as exc:
+            # The uniqueness check can race another registration. Keep the
+            # existing validation contract rather than exposing a server error.
+            field = "email"
+            if (
+                validated_data.get("phone")
+                and User.objects.filter(phone=validated_data["phone"]).exists()
+            ):
+                field = "phone"
+            raise serializers.ValidationError(
+                {field: f"A user with this {field} already exists."}
+            ) from exc
         return user
 
 
@@ -253,4 +303,24 @@ class LoginSerializer(serializers.Serializer):
 
 
 class GoogleLoginSerializer(serializers.Serializer):
-    id_token = serializers.CharField(write_only=True, trim_whitespace=True)
+    id_token = serializers.CharField(write_only=True, trim_whitespace=True, max_length=16384)
+    challenge_id = serializers.UUIDField(write_only=True, required=False)
+
+
+class GoogleSignInChallengeSerializer(serializers.Serializer):
+    id = serializers.UUIDField(read_only=True)
+    nonce = serializers.CharField(read_only=True)
+    expires_at = serializers.DateTimeField(read_only=True)
+
+
+class AccountRefreshSerializer(TokenRefreshSerializer):
+    """Enforce password revocation on rotation as well as API access."""
+
+    def validate(self, attrs):
+        token = self.token_class(attrs["refresh"])
+        user = User.objects.filter(pk=token.get("user_id"), is_active=True).first()
+        if not user or token.get(api_settings.REVOKE_TOKEN_CLAIM) != get_md5_hash_password(
+            user.password
+        ):
+            raise AuthenticationFailed("Session expired.", code="session_expired")
+        return super().validate(attrs)

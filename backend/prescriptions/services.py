@@ -170,6 +170,7 @@ def notify_order(order, *, placed=False):
         user=order.customer,
         order=order,
         kind=(Notification.Kind.ORDER_PLACED if placed else Notification.Kind.ORDER_STATUS_CHANGED),
+        event_status=order.status,
         title=title,
         message=message,
         title_en=title_en,
@@ -317,8 +318,10 @@ def transition_prescription(
 
 
 @transaction.atomic
-def add_authorized_medicines_to_cart(*, prescription, customer):
-    """Merge one unit of each authorized medicine into the active cart safely.
+def add_authorized_medicines_to_cart(
+    *, prescription, customer, medicine_id=None, branch=None, channel="web"
+):
+    """Add the selected authorized SKU or one unit of each authorized medicine.
 
     This deliberately does not create an order or reserve inventory. The normal
     cart serializer still enforces ownership, approval, expiry, stock, medicine
@@ -327,6 +330,7 @@ def add_authorized_medicines_to_cart(*, prescription, customer):
     from commerce.serializers import CartItemSerializer
     from commerce.services import get_or_create_cart
 
+    cart = get_or_create_cart(customer, lock=True)
     locked = (
         Prescription.objects.select_for_update()
         .prefetch_related("authorized_medicines__medicine")
@@ -344,10 +348,15 @@ def add_authorized_medicines_to_cart(*, prescription, customer):
         raise ValidationError("This prescription has already been used for an order.")
 
     authorizations = list(locked.authorized_medicines.all())
+    if medicine_id is not None:
+        authorizations = [item for item in authorizations if item.medicine_id == medicine_id]
+        if not authorizations:
+            raise ValidationError({"medicine_id": "This exact medicine is not authorized."})
     if not authorizations:
         raise ValidationError("No medicines are authorized by this prescription.")
 
-    cart = get_or_create_cart(customer)
+    if branch is not None and cart.branch_id != branch.pk:
+        raise ValidationError({"branch": "The requested branch does not match your current Cart."})
     other_prescription_items = list(
         cart.items.select_for_update()
         .filter(prescription__isnull=False)
@@ -397,7 +406,7 @@ def add_authorized_medicines_to_cart(*, prescription, customer):
                 "prescription_id": str(locked.id),
                 "quantity": 1,
             },
-            context={"cart": cart},
+            context={"cart": cart, "channel": channel},
         )
         serializer.is_valid(raise_exception=True)
         serializer.save(cart=cart)
@@ -432,14 +441,27 @@ def cancel_prescription(*, prescription, customer):
     )
 
 
+def customer_authorization_status(prescription):
+    if prescription.status == Prescription.Status.APPROVED:
+        if hasattr(prescription, "authorization_order"):
+            return "USED"
+        if not prescription.expires_at or prescription.expires_at <= timezone.now():
+            return "EXPIRED"
+    return prescription.status
+
+
 @transaction.atomic
 def validate_prescription_authorization(*, prescription, customer, medicine, quantity, lock=False):
     queryset = Prescription.objects
     if lock:
         queryset = queryset.select_for_update()
     locked = queryset.get(pk=prescription.pk)
+    if locked.customer_id != customer.id:
+        raise ValidationError("The selected prescription does not belong to this customer.")
     now = timezone.now()
-    if locked.status == Prescription.Status.APPROVED and locked.expires_at <= now:
+    if locked.status == Prescription.Status.APPROVED and (
+        not locked.expires_at or locked.expires_at <= now
+    ):
         locked.status = Prescription.Status.EXPIRED
         locked.save(update_fields=("status", "updated_at"))
         PrescriptionHistory.objects.create(
@@ -452,8 +474,6 @@ def validate_prescription_authorization(*, prescription, customer, medicine, qua
         )
         _notify(locked, Prescription.Status.EXPIRED)
 
-    if locked.customer_id != customer.id:
-        raise ValidationError("The selected prescription does not belong to this customer.")
     if locked.status != Prescription.Status.APPROVED:
         raise ValidationError("An approved prescription is required for this medicine.")
     if not locked.expires_at or locked.expires_at <= now:
@@ -467,7 +487,7 @@ def validate_prescription_authorization(*, prescription, customer, medicine, qua
     if not authorization:
         raise ValidationError("This medicine is not authorized by the selected prescription.")
     if quantity > authorization.max_quantity:
-        raise ValidationError(
-            f"Only {authorization.max_quantity} units are authorized by this prescription."
-        )
+        limit = authorization.max_quantity
+        message = f"Only {limit} units are authorized by this prescription."
+        raise ValidationError({"quantity": message})
     return locked

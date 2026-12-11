@@ -17,6 +17,33 @@ from catalog.models import (
 )
 
 
+@pytest.fixture(autouse=True)
+def isolated_account_mail(settings):
+    from django.core.cache import cache
+
+    settings.ACCOUNT_LINK_URL = "https://accounts.example.test/account/action"
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    cache.clear()
+
+
+@pytest.fixture
+def confirm_account_email(api_client, mailoutbox):
+    from urllib.parse import parse_qs, urlsplit
+
+    from django.urls import reverse
+
+    def confirm(password=None):
+        link = next(
+            line for line in mailoutbox[-1].body.splitlines() if line.startswith("https://")
+        )
+        data = {k: v[0] for k, v in parse_qs(urlsplit(link).fragment).items()}
+        if password:
+            data["new_password"] = password
+        return api_client.post(reverse("email-confirm"), data, format="json")
+
+    return confirm
+
+
 @pytest.fixture
 def api_client():
     return APIClient()

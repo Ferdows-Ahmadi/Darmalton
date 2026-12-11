@@ -5,6 +5,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 from common.phones import normalize_afghan_phone
+from prescriptions.storage import private_prescription_storage
 
 
 class UserManager(BaseUserManager):
@@ -38,10 +39,16 @@ class User(AbstractUser):
     class Language(models.TextChoices):
         DARI = "fa", "Dari"
         ENGLISH = "en", "English"
+        PASHTO = "ps", "Pashto"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    verification_required = models.BooleanField(default=False)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
     username = None
     email = models.EmailField(unique=True)
+    avatar = models.FileField(
+        blank=True, storage=private_prescription_storage, upload_to="avatars/"
+    )
     phone = models.CharField(max_length=32, unique=True, null=True, blank=True)
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.CUSTOMER)
     preferred_language = models.CharField(
@@ -62,10 +69,65 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
 
 
+class EmailAction(models.Model):
+    """Only a digest is persisted. Links are bound to account state and purpose."""
+
+    class Purpose(models.TextChoices):
+        VERIFY = "verify", "Verify email"
+        RESET = "reset", "Reset password"
+        CHANGE = "change", "Confirm new email"
+
+    digest = models.CharField(max_length=64, primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="email_actions")
+    purpose = models.CharField(max_length=8, choices=Purpose.choices)
+    target = models.EmailField()
+    account_state = models.CharField(max_length=64)
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self):
+        return f"{self.purpose} action for account {self.user_id}"
+
+
+class AccountDeletionRequest(models.Model):
+    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="deletion_request")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Account deletion request {self.pk}"
+
+
+class Favorite(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="favorites")
+    medicine = models.ForeignKey("catalog.Medicine", on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("user", "medicine"), name="unique_user_favorite_pack")
+        ]
+
+    def __str__(self):
+        return f"Saved pack {self.medicine_id} for {self.user_id}"
+
+
 class CustomerProfile(models.Model):
+    class BloodGroup(models.TextChoices):
+        O_POSITIVE = "O+", "O+"
+        O_NEGATIVE = "O-", "O-"
+        A_POSITIVE = "A+", "A+"
+        A_NEGATIVE = "A-", "A-"
+        B_POSITIVE = "B+", "B+"
+        B_NEGATIVE = "B-", "B-"
+        AB_POSITIVE = "AB+", "AB+"
+        AB_NEGATIVE = "AB-", "AB-"
+        UNKNOWN = "unknown", "Unknown"
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="customer_profile")
     date_of_birth = models.DateField(null=True, blank=True)
     allergies = models.JSONField(default=list, blank=True)
+    blood_group = models.CharField(max_length=7, choices=BloodGroup.choices, blank=True)
+    chronic_conditions = models.JSONField(default=list, blank=True)
+    emergency_phone = models.CharField(max_length=32, blank=True)
     medical_notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -101,3 +163,16 @@ class SocialIdentity(models.Model):
 
     def __str__(self):
         return f"{self.get_provider_display()}: {self.user.email}"
+
+
+class GoogleSignInChallenge(models.Model):
+    """One-use, short-lived native sign-in nonce; no Google credentials are stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    nonce_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Google sign-in attempt {self.id}"

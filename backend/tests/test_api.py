@@ -12,7 +12,14 @@ from PIL import Image
 from rest_framework.exceptions import ValidationError
 
 from accounts.models import User
-from catalog.models import InventoryBatch, Medicine, MedicineImage
+from catalog.models import (
+    Category,
+    DosageForm,
+    InventoryBatch,
+    Manufacturer,
+    Medicine,
+    MedicineImage,
+)
 from commerce.models import Cart, CartItem, CustomerAddress, Order
 from commerce.services import create_order, transition_order_status
 
@@ -43,7 +50,7 @@ def add_cart(user, branch, medicine, quantity=1):
     return cart
 
 
-def test_registration_and_authentication(api_client):
+def test_registration_and_authentication(api_client, confirm_account_email):
     payload = {
         "email": "new@example.test",
         "password": "Strong-New-Password-123!",
@@ -54,7 +61,8 @@ def test_registration_and_authentication(api_client):
     response = api_client.post(reverse("register"), payload, format="json")
     assert response.status_code == 201
     assert response.data["user"]["email"] == payload["email"]
-    assert response.data["access"]
+    assert response.data["verification_required"] and "access" not in response.data
+    assert confirm_account_email().status_code == 204
     assert User.objects.get(email=payload["email"]).check_password(payload["password"])
     assert response.data["user"]["phone"] == "+93700123456"
 
@@ -89,6 +97,65 @@ def test_medicine_listing_search_and_anonymous_access(api_client, medicine):
     by_id = api_client.get(f"/api/v1/medicines/?category={medicine.category_id}")
     assert by_id.status_code == 200
     assert by_id.data["count"] == 1
+
+
+def test_public_catalogue_isolates_legacy_demo_rows_and_filters_families(api_client, medicine):
+    medicine.family_code = "family-testmed"
+    medicine.shopper_category = Medicine.ShopperCategory.MEDICINES
+    medicine.save(update_fields=("family_code", "shopper_category", "updated_at"))
+    demo_category = Category.objects.create(name="Legacy demo", slug="legacy-demo")
+    demo_manufacturer = Manufacturer.objects.create(name="Legacy Demo Maker")
+    demo_form = DosageForm.objects.create(code="DEMO_TABLET", name="Demo tablet")
+    Medicine.objects.create(
+        sku="DEMO-999",
+        brand_name="Old demonstration item",
+        category=demo_category,
+        manufacturer=demo_manufacturer,
+        dosage_form=demo_form,
+    )
+
+    public = api_client.get("/api/v1/medicines/?family_code=family-testmed")
+    shopper = api_client.get("/api/v1/medicines/?shopper_category=medicines")
+    categories = api_client.get("/api/v1/categories/")
+    manufacturers = api_client.get("/api/v1/manufacturers/")
+
+    assert public.status_code == 200
+    assert [row["sku"] for row in public.data["results"]] == [medicine.sku]
+    assert all(row["sku"] != "DEMO-999" for row in shopper.data["results"])
+    assert all(row["slug"] != demo_category.slug for row in categories.data)
+    assert all(row["name"] != demo_manufacturer.name for row in manufacturers.data)
+    assert manufacturers.data[0]["product_count"] == 1
+    assert api_client.get("/api/v1/medicines/?shopper_category=unknown").status_code == 400
+
+
+def test_family_listing_returns_one_card_and_preserves_exact_variants(api_client, medicine):
+    medicine.family_code = "family-two-strengths"
+    medicine.save(update_fields=("family_code", "updated_at"))
+    second = Medicine.objects.create(
+        sku="MED-FAMILY-2",
+        brand_name=medicine.brand_name,
+        brand_name_dari=medicine.brand_name_dari,
+        generic_name=medicine.generic_name,
+        manufacturer=medicine.manufacturer,
+        category=medicine.category,
+        dosage_form=medicine.dosage_form,
+        strength="20 mg",
+        pack_size="20 tablets",
+        family_code=medicine.family_code,
+    )
+
+    listing = api_client.get("/api/v1/medicines/?family_listing=true")
+    exact_family = api_client.get(f"/api/v1/medicines/?family_code={medicine.family_code}")
+    exact_detail = api_client.get(f"/api/v1/medicines/{second.id}/")
+
+    assert listing.status_code == 200
+    assert listing.data["count"] == 1
+    assert {row["id"] for row in listing.data["results"][0]["family_variants"]} == {
+        str(medicine.id),
+        str(second.id),
+    }
+    assert exact_family.data["count"] == 2
+    assert exact_detail.data["sku"] == second.sku
 
 
 def test_medicine_catalogue_filters_are_server_validated(api_client, medicine):
@@ -170,10 +237,16 @@ def test_account_language_preference_is_validated_and_persisted(authenticated_cl
     user.refresh_from_db()
     assert user.preferred_language == "en"
 
-    invalid = authenticated_client.patch(
+    pashto = authenticated_client.patch(
         "/api/v1/auth/me/",
         {"preferred_language": "ps"},
         format="json",
+    )
+    assert pashto.status_code == 200
+    user.refresh_from_db()
+    assert user.preferred_language == "ps"
+    invalid = authenticated_client.patch(
+        "/api/v1/auth/me/", {"preferred_language": "fr"}, format="json"
     )
     assert invalid.status_code == 400
 
@@ -271,6 +344,24 @@ def test_medicine_image_upload_validation_and_permissions(
     )
     assert too_small.status_code == 400
     assert too_small.data["error"]["fields"]["image"]
+
+
+def test_missing_medicine_image_file_returns_safe_fallback(
+    api_client, medicine, settings, tmp_path
+):
+    settings.MEDIA_ROOT = tmp_path
+    image = MedicineImage.objects.create(medicine=medicine, image="products/missing.webp")
+
+    response = api_client.get(f"/api/v1/medicine-images/{image.id}/content/")
+
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/svg+xml"
+    assert response["X-Content-Type-Options"] == "nosniff"
+
+    detail = api_client.get(f"/api/v1/medicines/{medicine.id}/")
+    assert detail.status_code == 200
+    assert detail.data["image_url"].endswith("/static/medicine-fallback.svg")
+    response.close()
 
 
 def test_missing_medicine_image_report_excludes_uploaded_images(medicine, settings, tmp_path):

@@ -3,7 +3,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 from PIL import Image, UnidentifiedImageError
 
@@ -81,6 +81,7 @@ class Category(TimeStampedUUIDModel):
     )
     name = models.CharField(max_length=120)
     name_dari = models.CharField(max_length=120, blank=True)
+    name_pashto = models.CharField(max_length=120, blank=True)
     slug = models.SlugField(max_length=140, unique=True)
     image = models.ImageField(
         upload_to="categories/%Y/%m/",
@@ -115,6 +116,7 @@ class Category(TimeStampedUUIDModel):
 class Manufacturer(TimeStampedUUIDModel):
     name = models.CharField(max_length=180, unique=True)
     name_dari = models.CharField(max_length=180, blank=True)
+    name_pashto = models.CharField(max_length=180, blank=True)
     country_code = models.CharField(max_length=2, blank=True)
     website = models.URLField(blank=True)
     logo = models.ImageField(
@@ -142,9 +144,47 @@ class DosageForm(TimeStampedUUIDModel):
     code = models.CharField(max_length=40, unique=True)
     name = models.CharField(max_length=80, unique=True)
     name_dari = models.CharField(max_length=80, blank=True)
+    name_pashto = models.CharField(max_length=80, blank=True)
 
     def __str__(self):
         return self.name
+
+
+class SourcedMedicineQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        from copy import copy
+
+        from .sourced_import import validate_sourced_medicine_write
+
+        with transaction.atomic():
+            sourced = self.select_for_update().filter(source_inventory__has_key="sourced_catalogue")
+            if "source_inventory" in kwargs:
+                sourced = self.select_for_update().filter(
+                    Q(source_inventory__has_key="sourced_catalogue")
+                    | Q(source_inventory__has_key="Medicine Code / SKU")
+                    | Q(source_inventory__has_key="original_sku")
+                    | Q(source_inventory__has_key="test_fixture")
+                    | Q(source_inventory__has_key="phase3_synthetic")
+                )
+            for original in sourced:
+                candidate = copy(original)
+                for field, value in kwargs.items():
+                    if hasattr(value, "resolve_expression"):
+                        raise ValidationError(
+                            "Update source-imported medicines individually "
+                            "through reviewed catalogue editing."
+                        )
+                    setattr(candidate, field, value)
+                validate_sourced_medicine_write(candidate, original=original)
+            return super().update(**kwargs)
+
+    def bulk_create(self, objs, *args, **kwargs):
+        from .sourced_import import validate_sourced_medicine_write
+
+        objs = list(objs)
+        for obj in objs:
+            validate_sourced_medicine_write(obj)
+        return super().bulk_create(objs, *args, **kwargs)
 
 
 class Medicine(TimeStampedUUIDModel):
@@ -157,7 +197,10 @@ class Medicine(TimeStampedUUIDModel):
     sku = models.CharField(max_length=64, unique=True)
     brand_name = models.CharField(max_length=180)
     brand_name_dari = models.CharField(max_length=180, blank=True)
+    brand_name_pashto = models.CharField(max_length=180, blank=True)
     generic_name = models.CharField(max_length=180, blank=True)
+    generic_name_dari = models.CharField(max_length=180, blank=True)
+    generic_name_pashto = models.CharField(max_length=180, blank=True)
     manufacturer = models.ForeignKey(
         Manufacturer, null=True, on_delete=models.SET_NULL, related_name="medicines"
     )
@@ -170,9 +213,40 @@ class Medicine(TimeStampedUUIDModel):
     barcode = models.CharField(max_length=64, unique=True, null=True, blank=True)
     description = models.TextField(blank=True)
     description_dari = models.TextField(blank=True)
+    description_pashto = models.TextField(blank=True)
     storage_instructions = models.TextField(blank=True)
+    country_of_manufacture = models.CharField(max_length=120, blank=True)
+    source_inventory = models.JSONField(default=dict, blank=True)
+    current_dispensing_review = models.ForeignKey(
+        "DispensingReview",
+        null=True,
+        blank=True,
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    list_price = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
+    )
     prescription_required = models.BooleanField(default=False)
+    family_code = models.SlugField(max_length=180, blank=True, db_index=True)
+
+    class ShopperCategory(models.TextChoices):
+        MEDICINES = "medicines", "Medicines"
+        VITAMINS_SUPPLEMENTS = "vitamins-supplements", "Vitamins & supplements"
+        PERSONAL_CARE = "personal-care", "Personal care"
+        BABY_CARE = "baby-care", "Baby care"
+        MEDICAL_DEVICES = "medical-devices", "Medical devices"
+        SKIN_CARE = "skin-care", "Skin care"
+
+    shopper_category = models.CharField(
+        max_length=32,
+        choices=ShopperCategory.choices,
+        default=ShopperCategory.MEDICINES,
+        db_index=True,
+    )
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE)
+    objects = SourcedMedicineQuerySet.as_manager()
 
     class Meta:
         ordering = ("brand_name",)
@@ -184,6 +258,82 @@ class Medicine(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"{self.brand_name} {self.strength}".strip()
+
+    def clean(self):
+        super().clean()
+        self._validate_sourced_write()
+
+    def _validate_sourced_write(self):
+        from .sourced_import import validate_sourced_medicine_write
+
+        original = None if self._state.adding else type(self).objects.filter(pk=self.pk).first()
+        validate_sourced_medicine_write(self, original=original)
+
+    def save(self, *args, **kwargs):
+        self._validate_sourced_write()
+        super().save(*args, **kwargs)
+
+
+class DispensingAuditQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Issue a new pharmacist review to supersede this decision.")
+
+    def delete(self):
+        raise ValidationError("Dispensing reviews are historical records.")
+
+
+class DispensingReview(TimeStampedUUIDModel):
+    """Immutable pharmacist decision for one source workbook SKU and exact pack."""
+
+    objects = DispensingAuditQuerySet.as_manager()
+    medicine = models.ForeignKey(
+        Medicine, on_delete=models.PROTECT, related_name="dispensing_reviews"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    evidence = models.CharField(max_length=300)
+    classification = models.CharField(
+        max_length=20,
+        choices=(
+            ("prescription", "Prescription required"),
+            ("non_prescription", "Non-prescription"),
+            ("unverified", "Withdraw verification"),
+        ),
+    )
+    source = models.JSONField()
+    sku = models.CharField(max_length=64)
+    brand_name = models.CharField(max_length=180)
+    brand_name_dari = models.CharField(max_length=180)
+    brand_name_pashto = models.CharField(max_length=180)
+    generic_name = models.CharField(max_length=180)
+    generic_name_dari = models.CharField(max_length=180)
+    generic_name_pashto = models.CharField(max_length=180)
+    strength = models.CharField(max_length=100)
+    pack_size = models.CharField(max_length=100)
+    barcode = models.CharField(max_length=64)
+    manufacturer_key = models.UUIDField()
+    dosage_form_key = models.UUIDField()
+    form_code = models.CharField(max_length=40, default="")
+    form_name = models.CharField(max_length=80, default="")
+    form_name_dari = models.CharField(max_length=80, default="")
+    form_name_pashto = models.CharField(max_length=80, default="")
+    maker_name = models.CharField(max_length=180, default="")
+    maker_name_dari = models.CharField(max_length=180, default="")
+    maker_name_pashto = models.CharField(max_length=180, default="")
+    maker_country = models.CharField(max_length=2, default="")
+    country_of_manufacture = models.CharField(max_length=120)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Issue a new dispensing decision to supersede this one.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Dispensing reviews are historical records.")
 
 
 class MedicineImportJob(TimeStampedUUIDModel):
@@ -284,6 +434,12 @@ class InventoryBatch(TimeStampedUUIDModel):
     batch_number = models.CharField(max_length=100)
     expiry_date = models.DateField()
     available_quantity = models.PositiveIntegerField(default=0)
+    source_import_key = models.CharField(max_length=180, unique=True, null=True, blank=True)
+    source_inventory = models.JSONField(default=dict, blank=True)
+    source_location = models.CharField(max_length=180, null=True, blank=True)
+    source_shelf = models.CharField(max_length=100, null=True, blank=True)
+    source_supplier = models.CharField(max_length=200, null=True, blank=True)
+    received_date = models.DateField(null=True, blank=True)
     purchase_price = models.DecimalField(
         max_digits=14, decimal_places=2, validators=[MinValueValidator(0)]
     )
@@ -338,3 +494,80 @@ class InventoryBatch(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"{self.medicine} / {self.batch_number}"
+
+
+class AutomaticPromotion(TimeStampedUUIDModel):
+    """One exact SKU, fulfillment branch and channel; no campaign stacking."""
+
+    class Channel(models.TextChoices):
+        MOBILE = "mobile", "Mobile"
+        WEB = "web", "Website"
+
+    name = models.CharField(max_length=160)
+    medicine = models.ForeignKey(Medicine, on_delete=models.RESTRICT, related_name="promotions")
+    branch = models.ForeignKey(PharmacyBranch, on_delete=models.RESTRICT, related_name="promotions")
+    channel = models.CharField(max_length=12, choices=Channel.choices)
+    percent_off = models.DecimalField(max_digits=5, decimal_places=2)
+    enabled = models.BooleanField(default=False)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    is_development_test = models.BooleanField(default=False)
+    development_tag = models.CharField(max_length=100, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(percent_off__gt=0, percent_off__lt=100), name="promotion_percent_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(ends_at__gt=models.F("starts_at")), name="promotion_window_valid"
+            ),
+        ]
+        indexes = [models.Index(fields=("medicine", "branch", "channel", "enabled"))]
+
+    def clean(self):
+        super().clean()
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": "End time must be after the start time."})
+        if self.percent_off is not None and not 0 < self.percent_off < 100:
+            raise ValidationError(
+                {"percent_off": "Use a percentage greater than zero and less than 100."}
+            )
+        if self.enabled and self.medicine_id and self.branch_id and self.starts_at and self.ends_at:
+            conflict = (
+                type(self)
+                .objects.filter(
+                    medicine_id=self.medicine_id,
+                    branch_id=self.branch_id,
+                    channel=self.channel,
+                    enabled=True,
+                    starts_at__lt=self.ends_at,
+                    ends_at__gt=self.starts_at,
+                )
+                .exclude(pk=self.pk)
+            )
+            if conflict.exists():
+                raise ValidationError(
+                    "An enabled promotion already overlaps this exact SKU, branch and channel."
+                )
+
+    def save(self, *args, **kwargs):
+        # A persistent SKU row acts as the mutex even when the scope has no
+        # promotion yet. PostgreSQL row locks prevent concurrent first inserts.
+        with transaction.atomic():
+            old_id = (
+                type(self).objects.filter(pk=self.pk).values_list("medicine_id", flat=True).first()
+            )
+            ids = {value for value in (old_id, self.medicine_id) if value}
+            list(Medicine.objects.select_for_update().filter(pk__in=ids).order_by("pk"))
+            self.full_clean()
+            super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            Medicine.objects.select_for_update().get(pk=self.medicine_id)
+            return super().delete(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name} / {self.medicine.sku} / {self.channel}"

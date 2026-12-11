@@ -35,14 +35,21 @@ def validate_prescription_document(upload):
         if expected_type == "image/jpeg":
             if not header.startswith(b"\xff\xd8\xff"):
                 raise ValidationError("فایل JPEG معتبر نیست.")
-            Image.open(upload).verify()
+            _verify_image(upload)
         elif expected_type == "image/png":
             if not header.startswith(b"\x89PNG\r\n\x1a\n"):
                 raise ValidationError("فایل PNG معتبر نیست.")
-            Image.open(upload).verify()
+            _verify_image(upload)
         elif not header.startswith(b"%PDF-") or b"%%EOF" not in trailer:
             raise ValidationError("فایل PDF معتبر نیست.")
-    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+    except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError) as exc:
         raise ValidationError("تصویر نسخه قابل خواندن نیست.") from exc
     finally:
         upload.seek(0)
+
+
+def _verify_image(upload):
+    image = Image.open(upload)
+    if image.width * image.height > 24_000_000:
+        raise ValidationError("Image resolution is too large.")
+    image.verify()

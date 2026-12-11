@@ -377,13 +377,19 @@ class ReturnRequestViewSet(
     queryset = ReturnRequest.objects.none()
 
     def get_queryset(self):
-        return (
-            ReturnRequest.objects.filter(customer=self.request.user)
-            .select_related("order")
-            .prefetch_related(
-                "items__order_item",
-                "status_history__changed_by",
-            )
+        owned = ReturnRequest.objects.filter(customer=self.request.user)
+        if order_id := self.request.query_params.get("order"):
+            from uuid import UUID
+
+            from rest_framework.exceptions import ValidationError
+
+            try:
+                owned = owned.filter(order_id=UUID(order_id))
+            except ValueError as e:
+                raise ValidationError({"order": "Choose a valid order."}) from e
+        return owned.select_related("order").prefetch_related(
+            "items__order_item",
+            "status_history__changed_by",
         )
 
     def create(self, request, *args, **kwargs):

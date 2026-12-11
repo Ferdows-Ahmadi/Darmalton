@@ -11,6 +11,9 @@ def api_exception_handler(exc, context):
     if isinstance(exc, ValidationError) and isinstance(response.data, dict):
         fields = response.data
         message = "Please correct the highlighted fields."
+    elif isinstance(exc, ValidationError) and isinstance(response.data, list):
+        fields = {"non_field_errors": response.data}
+        message = str(response.data[0]) if response.data else "The request could not be completed."
     else:
         fields = {}
         if isinstance(response.data, dict):

@@ -1,20 +1,47 @@
+from copy import copy
+
+from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.urls import reverse
-from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from .customer_identity import customer_copy, detail_evidence
+from .dispensing import demo_purchase_mode, dispensing_status
+from .display_labels import CATEGORY_LABELS, FORM_LABELS, MANUFACTURERS
 from .models import (
     Category,
     DosageForm,
-    InventoryBatch,
     Manufacturer,
     Medicine,
     MedicineImage,
     MedicineImportJob,
 )
+from .pricing import eligible_batches, quote_price, request_pricing_context
+from .retail import customer_retail
+from .review_photos import photo_fields
 
 
-class CategorySerializer(serializers.ModelSerializer):
+class CustomerLabelSerializer(serializers.ModelSerializer):
+    labels = {}
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        view = self.context.get("view")
+        if (getattr(view, "basename", "") or "").startswith("staff-"):
+            return data
+        key = " ".join(instance.name.casefold().split())
+        labels = self.labels.get(key)
+        if labels:
+            for field, value in zip(("name_dari", "name_pashto"), labels, strict=True):
+                if not data[field].strip():
+                    data[field] = value
+        return data
+
+
+class CategorySerializer(CustomerLabelSerializer):
+    labels = CATEGORY_LABELS
     image_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -23,6 +50,7 @@ class CategorySerializer(serializers.ModelSerializer):
             "id",
             "name",
             "name_dari",
+            "name_pashto",
             "slug",
             "parent_id",
             "image_url",
@@ -60,8 +88,10 @@ class NamedSerializer(serializers.ModelSerializer):
         fields = ("id", "name")
 
 
-class ManufacturerSerializer(serializers.ModelSerializer):
+class ManufacturerSerializer(CustomerLabelSerializer):
+    labels = {key: (name, name) for key, name in MANUFACTURERS.items()}
     logo_url = serializers.SerializerMethodField()
+    product_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Manufacturer
@@ -69,10 +99,12 @@ class ManufacturerSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "name_dari",
+            "name_pashto",
             "country_code",
             "website",
             "logo_url",
             "display_order",
+            "product_count",
         )
 
     def get_logo_url(self, obj: Manufacturer) -> str:
@@ -114,10 +146,12 @@ class StaffManufacturerSerializer(ManufacturerSerializer):
         return updated
 
 
-class DosageFormSerializer(serializers.ModelSerializer):
+class DosageFormSerializer(CustomerLabelSerializer):
+    labels = FORM_LABELS
+
     class Meta:
         model = DosageForm
-        fields = ("id", "code", "name", "name_dari")
+        fields = ("id", "code", "name", "name_dari", "name_pashto")
 
 
 class MedicineImageSerializer(serializers.ModelSerializer):
@@ -194,14 +228,29 @@ class MedicineImageSerializer(serializers.ModelSerializer):
 
 
 class MedicineSerializer(serializers.ModelSerializer):
+    def to_representation(self, instance):
+        # Already imported workbook rows remain byte-for-byte untouched in storage.
+        if isinstance(self, StaffMedicineSerializer):
+            return super().to_representation(instance)
+        result = super().to_representation(customer_copy(instance))
+        # Tie temporary images to the stored pack, before customer label aliases.
+        result["retail"].update(
+            photo_fields(instance, result["retail"], self._photo_url, self.context.get("request"))
+        )
+        return result
+
     manufacturer = ManufacturerSerializer(read_only=True)
     category = CategorySerializer(read_only=True)
     dosage_form = DosageFormSerializer(read_only=True)
     image_url = serializers.SerializerMethodField()
     images = MedicineImageSerializer(many=True, read_only=True)
     price = serializers.SerializerMethodField()
+    pricing = serializers.SerializerMethodField()
     available_quantity = serializers.SerializerMethodField()
     in_stock = serializers.SerializerMethodField()
+    retail = serializers.SerializerMethodField()
+    dispensing_status = serializers.SerializerMethodField()
+    demo_purchase_mode = serializers.SerializerMethodField()
 
     class Meta:
         model = Medicine
@@ -210,7 +259,10 @@ class MedicineSerializer(serializers.ModelSerializer):
             "sku",
             "brand_name",
             "brand_name_dari",
+            "brand_name_pashto",
             "generic_name",
+            "generic_name_dari",
+            "generic_name_pashto",
             "manufacturer",
             "category",
             "dosage_form",
@@ -218,33 +270,80 @@ class MedicineSerializer(serializers.ModelSerializer):
             "pack_size",
             "description",
             "description_dari",
+            "description_pashto",
             "storage_instructions",
+            "family_code",
+            "shopper_category",
             "prescription_required",
+            "dispensing_status",
+            "demo_purchase_mode",
+            "retail",
             "image_url",
             "images",
             "price",
+            "pricing",
             "available_quantity",
             "in_stock",
         )
 
+    @extend_schema_field(serializers.JSONField())
+    def get_retail(self, obj):
+        result = customer_retail(obj, self._photo_url)
+        if getattr(self.context.get("view"), "action", "") == "retrieve":
+            result["source_detail"] = detail_evidence(obj)
+        if settings.SETTINGS_MODULE == "pharmacy.emulator_settings" and obj.sku.startswith(
+            "REVIEW-SHOWCASE-"
+        ):
+            images = [
+                self._photo_url(photo)
+                for photo in obj.images.all()
+                if photo.image and photo.image.storage.exists(photo.image.name)
+            ]
+            if images:
+                result.update(
+                    image_kind="synthetic review gallery",
+                    image_url=images[0],
+                    detail_image_url=images[0],
+                    thumbnail_url=images[0],
+                    gallery_urls=images,
+                )
+        return result
+
+    def _photo_url(self, picture):
+        return MedicineImageSerializer(picture, context=self.context).data["image_url"]
+
+    def get_dispensing_status(self, obj) -> str:
+        return dispensing_status(obj)
+
+    def get_demo_purchase_mode(self, obj) -> str | None:
+        return demo_purchase_mode(obj)
+
     def eligible_batches(self, obj):
-        cache = getattr(obj, "_eligible_batch_cache", None)
+        branch, _ = self.pricing_context()
+        key = str(branch.pk) if branch else "none"
+        cache = getattr(obj, "_eligible_batch_cache", {}).get(key)
         if cache is None:
-            cache = list(
-                obj.batches.filter(
-                    is_active=True,
-                    quality_status=InventoryBatch.QualityStatus.APPROVED,
-                    expiry_date__gt=timezone.localdate(),
-                    available_quantity__gt=0,
-                    branch__status="ACTIVE",
-                ).order_by("expiry_date")
-            )
-            obj._eligible_batch_cache = cache
+            cache = list(eligible_batches(obj, branch))
+            obj._eligible_batch_cache = {key: cache}
         return cache
 
+    def pricing_context(self):
+        if not hasattr(self, "_pricing_scope"):
+            self._pricing_scope = request_pricing_context(self.context.get("request"))
+        return self._pricing_scope
+
+    @extend_schema_field(serializers.JSONField())
+    def get_pricing(self, obj):
+        branch, channel = self.pricing_context()
+        key = (str(branch.pk) if branch else None, channel)
+        cache = getattr(obj, "_price_quote_cache", {})
+        if key not in cache:
+            cache[key] = quote_price(obj, branch=branch, channel=channel)
+            obj._price_quote_cache = cache
+        return cache[key]
+
     def get_price(self, obj) -> str | None:
-        batches = self.eligible_batches(obj)
-        return f"{batches[0].selling_price:.2f}" if batches else None
+        return self.get_pricing(obj)["selling_price"]
 
     def get_available_quantity(self, obj) -> int:
         return sum(batch.available_quantity for batch in self.eligible_batches(obj))
@@ -254,7 +353,7 @@ class MedicineSerializer(serializers.ModelSerializer):
 
     def get_image_url(self, obj) -> str:
         primary = obj.images.first()
-        if primary and primary.image:
+        if primary and primary.image and primary.image.storage.exists(primary.image.name):
             return MedicineImageSerializer(primary, context=self.context).data["image_url"]
         request = self.context.get("request")
         path = "/static/medicine-fallback.svg"
@@ -262,6 +361,18 @@ class MedicineSerializer(serializers.ModelSerializer):
 
 
 class StaffMedicineSerializer(MedicineSerializer):
+    def validate(self, attrs):
+        from .sourced_import import validate_sourced_medicine_write
+
+        candidate = copy(self.instance) if self.instance is not None else Medicine()
+        for field, value in attrs.items():
+            setattr(candidate, field, value)
+        try:
+            validate_sourced_medicine_write(candidate, original=self.instance)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict) from exc
+        return attrs
+
     manufacturer_id = serializers.PrimaryKeyRelatedField(
         source="manufacturer",
         queryset=Manufacturer.objects.all(),
@@ -322,3 +433,26 @@ class MedicineImportJobSerializer(serializers.ModelSerializer):
             "updated_at",
         )
         read_only_fields = fields
+
+
+class DispensingReviewInputSerializer(serializers.Serializer):
+    classification = serializers.ChoiceField(
+        choices=["prescription", "non_prescription", "unverified"]
+    )
+    evidence = serializers.CharField(max_length=300)
+    review_token = serializers.RegexField(r"^[0-9a-f]{64}$")
+
+
+class DispensingReviewSummarySerializer(serializers.Serializer):
+    medicine_id = serializers.UUIDField()
+    sku = serializers.CharField()
+    review_eligible = serializers.BooleanField()
+    brand_name = serializers.CharField()
+    generic_name = serializers.CharField()
+    strength = serializers.CharField()
+    pack_size = serializers.CharField()
+    dosage_form = serializers.CharField()
+    manufacturer = serializers.CharField()
+    dispensing_status = serializers.CharField()
+    review_token = serializers.CharField()
+    review_id = serializers.UUIDField(allow_null=True)

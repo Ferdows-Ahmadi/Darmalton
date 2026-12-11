@@ -136,6 +136,7 @@ class Notification(TimeStampedUUIDModel):
         PRESCRIPTION_REJECTED = "PRESCRIPTION_REJECTED", "Prescription rejected"
         PRESCRIPTION_EXPIRED = "PRESCRIPTION_EXPIRED", "Prescription expired"
         PRESCRIPTION_CANCELLED = "PRESCRIPTION_CANCELLED", "Prescription cancelled"
+        SUPPORT_REPLY = "SUPPORT_REPLY", "Support reply"
         ORDER_PLACED = "ORDER_PLACED", "Order placed"
         ORDER_STATUS_CHANGED = "ORDER_STATUS_CHANGED", "Order status changed"
 
@@ -149,6 +150,7 @@ class Notification(TimeStampedUUIDModel):
     message = models.TextField()
     title_en = models.CharField(max_length=160, blank=True)
     message_en = models.TextField(blank=True)
+    event_status = models.CharField(max_length=32, blank=True)
     prescription = models.ForeignKey(
         Prescription,
         null=True,
@@ -163,8 +165,39 @@ class Notification(TimeStampedUUIDModel):
         on_delete=models.CASCADE,
         related_name="notifications",
     )
+    support_id = models.UUIDField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ("-created_at",)
         indexes = [models.Index(fields=("user", "read_at", "-created_at"))]
+
+
+class PushInstallation(TimeStampedUUIDModel):
+    installation_id = models.UUIDField(unique=True)
+    secret_hash = models.CharField(max_length=64)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    token = models.TextField()
+    token_hash = models.CharField(max_length=64, unique=True)
+    binding = models.UUIDField()
+    active = models.BooleanField(default=True)
+
+
+class PushDelivery(TimeStampedUUIDModel):
+    notification = models.ForeignKey(Notification, on_delete=models.CASCADE)
+    installation = models.ForeignKey(PushInstallation, on_delete=models.CASCADE)
+    binding = models.UUIDField()
+    state = models.CharField(max_length=16, default="pending")
+    attempts = models.PositiveSmallIntegerField(default=0)
+    due_at = models.DateTimeField(default=timezone.now)
+    lease_until = models.DateTimeField(null=True)
+    accepted_at = models.DateTimeField(null=True)
+    failure_code = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("notification", "installation"), name="unique_push_event_installation"
+            )
+        ]
+        indexes = [models.Index(fields=("state", "due_at"))]
