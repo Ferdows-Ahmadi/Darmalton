@@ -1,5 +1,6 @@
 from copy import copy
 
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.urls import reverse
@@ -290,6 +291,22 @@ class MedicineSerializer(serializers.ModelSerializer):
         result = customer_retail(obj, self._photo_url)
         if getattr(self.context.get("view"), "action", "") == "retrieve":
             result["source_detail"] = detail_evidence(obj)
+        if settings.SETTINGS_MODULE == "pharmacy.emulator_settings" and obj.sku.startswith(
+            "REVIEW-SHOWCASE-"
+        ):
+            images = [
+                self._photo_url(photo)
+                for photo in obj.images.all()
+                if photo.image and photo.image.storage.exists(photo.image.name)
+            ]
+            if images:
+                result.update(
+                    image_kind="synthetic review gallery",
+                    image_url=images[0],
+                    detail_image_url=images[0],
+                    thumbnail_url=images[0],
+                    gallery_urls=images,
+                )
         return result
 
     def _photo_url(self, picture):

@@ -5,6 +5,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 from common.phones import normalize_afghan_phone
+from prescriptions.storage import private_prescription_storage
 
 
 class UserManager(BaseUserManager):
@@ -45,6 +46,9 @@ class User(AbstractUser):
     email_verified_at = models.DateTimeField(null=True, blank=True)
     username = None
     email = models.EmailField(unique=True)
+    avatar = models.FileField(
+        blank=True, storage=private_prescription_storage, upload_to="avatars/"
+    )
     phone = models.CharField(max_length=32, unique=True, null=True, blank=True)
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.CUSTOMER)
     preferred_language = models.CharField(
@@ -107,9 +111,23 @@ class Favorite(models.Model):
 
 
 class CustomerProfile(models.Model):
+    class BloodGroup(models.TextChoices):
+        O_POSITIVE = "O+", "O+"
+        O_NEGATIVE = "O-", "O-"
+        A_POSITIVE = "A+", "A+"
+        A_NEGATIVE = "A-", "A-"
+        B_POSITIVE = "B+", "B+"
+        B_NEGATIVE = "B-", "B-"
+        AB_POSITIVE = "AB+", "AB+"
+        AB_NEGATIVE = "AB-", "AB-"
+        UNKNOWN = "unknown", "Unknown"
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="customer_profile")
     date_of_birth = models.DateField(null=True, blank=True)
     allergies = models.JSONField(default=list, blank=True)
+    blood_group = models.CharField(max_length=7, choices=BloodGroup.choices, blank=True)
+    chronic_conditions = models.JSONField(default=list, blank=True)
+    emergency_phone = models.CharField(max_length=32, blank=True)
     medical_notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

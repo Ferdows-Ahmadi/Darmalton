@@ -1,3 +1,5 @@
+from pathlib import PurePosixPath
+
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.db import IntegrityError, transaction
@@ -14,6 +16,8 @@ from .models import CustomerProfile, User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    avatar_revision = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = (
@@ -25,11 +29,15 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
             "email_verified_at",
             "preferred_language",
+            "avatar_revision",
         )
         read_only_fields = ("id", "email", "email_verified_at", "role")
 
     def validate_phone(self, value):
         return normalize_afghan_phone(value, allow_blank=True) or None
+
+    def get_avatar_revision(self, user) -> str | None:
+        return PurePosixPath(user.avatar.name).stem if user.avatar else None
 
 
 class ChangePasswordSerializer(serializers.Serializer):
@@ -181,29 +189,44 @@ class StaffUserSerializer(serializers.ModelSerializer):
 class CustomerMedicalProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomerProfile
-        fields = ("allergies", "medical_notes", "updated_at")
+        fields = (
+            "allergies",
+            "blood_group",
+            "chronic_conditions",
+            "emergency_phone",
+            "medical_notes",
+            "updated_at",
+        )
         read_only_fields = ("updated_at",)
 
-    def validate_allergies(self, value):
+    @staticmethod
+    def _clean_entries(value):
         if not isinstance(value, list):
-            raise serializers.ValidationError("Allergies must be a list.")
+            raise serializers.ValidationError("Enter a list of text entries.")
         if len(value) > 50:
-            raise serializers.ValidationError("Record no more than 50 allergies.")
+            raise serializers.ValidationError("Record no more than 50 entries.")
         normalized = []
         seen = set()
         for entry in value:
             if not isinstance(entry, str):
-                raise serializers.ValidationError("Every allergy must be text.")
-            allergy = entry.strip()
-            if not allergy:
-                raise serializers.ValidationError("Allergy entries cannot be blank.")
-            if len(allergy) > 120:
-                raise serializers.ValidationError("Each allergy must be 120 characters or fewer.")
-            key = allergy.casefold()
+                raise serializers.ValidationError("Each entry must be text.")
+            entry = entry.strip()
+            if not entry or len(entry) > 120:
+                raise serializers.ValidationError("Each entry must contain 1 to 120 characters.")
+            key = entry.casefold()
             if key not in seen:
-                normalized.append(allergy)
+                normalized.append(entry)
                 seen.add(key)
         return normalized
+
+    def validate_allergies(self, value):
+        return self._clean_entries(value)
+
+    def validate_chronic_conditions(self, value):
+        return self._clean_entries(value)
+
+    def validate_emergency_phone(self, value):
+        return normalize_afghan_phone(value, allow_blank=True)
 
     def validate_medical_notes(self, value):
         normalized = value.strip()

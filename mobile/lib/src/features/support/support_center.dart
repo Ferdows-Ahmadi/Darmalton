@@ -283,6 +283,14 @@ class _CenterState extends ConsumerState<SupportCenter> {
               _t('گفت‌وگوهای پشتیبانی', 'Support conversations'),
               style: V2.text(15, weight: FontWeight.bold),
             ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => context.push('/settings/privacy?tab=support'),
+                icon: const Icon(StitchSymbols.history, size: 18),
+                label: Text(_t('تاریخچه پشتیبانی', 'Support history')),
+              ),
+            ),
             if (owner == null)
               TextButton(
                 onPressed: () => open('order'),
@@ -348,6 +356,282 @@ class _CenterState extends ConsumerState<SupportCenter> {
                     },
                   ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class SupportHistoryScreen extends ConsumerStatefulWidget {
+  const SupportHistoryScreen({
+    super.key,
+    required this.privacyNotice,
+    required this.showPrivacyFirst,
+  });
+
+  final String privacyNotice;
+  final bool showPrivacyFirst;
+
+  @override
+  ConsumerState<SupportHistoryScreen> createState() => _SupportHistoryState();
+}
+
+class _SupportHistoryState extends ConsumerState<SupportHistoryScreen> {
+  late bool privacy = widget.showPrivacyFirst;
+  bool? closed;
+  int page = 1;
+
+  Widget section({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          backgroundColor: selected ? V2.action : Colors.white,
+          foregroundColor: selected ? Colors.white : V2.ink,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final owner = ref.watch(authProvider).asData?.value?.id;
+    return Scaffold(
+      backgroundColor: V2.surface,
+      appBar: WorkflowHeader(
+        _t('تاریخچه پشتیبانی و حریم خصوصی', 'Support history and privacy'),
+        fallback: '/profile',
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: V2.line),
+            ),
+            child: Row(
+              children: [
+                section(
+                  label: _t('گفت‌وگوهای پشتیبانی', 'Support conversations'),
+                  selected: !privacy,
+                  onTap: () => setState(() => privacy = false),
+                ),
+                section(
+                  label: _t('حریم خصوصی و داده‌ها', 'Privacy and data'),
+                  selected: privacy,
+                  onTap: () => setState(() => privacy = true),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (privacy)
+            for (final paragraph in widget.privacyNotice.split('\n\n'))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: V2.line),
+                    borderRadius: V2.cardRadius,
+                  ),
+                  child: Text(paragraph, style: V2.text(14)),
+                ),
+              )
+          else ...[
+            if (owner == null)
+              TextButton(
+                onPressed: () => context.push(
+                  authenticationLocation(
+                    'login',
+                    '/settings/privacy?tab=support',
+                  ),
+                ),
+                child: Text(
+                  _t(
+                    'ورود برای دیدن گفت‌وگوها',
+                    'Sign in to see conversations',
+                  ),
+                ),
+              )
+            else
+              ref
+                  .watch(_threadPage((owner, page)))
+                  .when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (_, _) => TextButton(
+                      onPressed: () =>
+                          ref.invalidate(_threadPage((owner, page))),
+                      child: Text(_t('تلاش مجدد', 'Try again')),
+                    ),
+                    data: (data) {
+                      final threads = (data['results'] as List).cast<Json>();
+                      final filtered = threads
+                          .where(
+                            (thread) =>
+                                closed == null || thread['closed'] == closed,
+                          )
+                          .toList();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              for (final filter in [false, true])
+                                FilterChip(
+                                  selected: closed == filter,
+                                  showCheckmark: false,
+                                  label: Text(
+                                    filter
+                                        ? _t('حل‌شده', 'Resolved')
+                                        : _t('فعال', 'Active'),
+                                  ),
+                                  onSelected: (selected) => setState(
+                                    () => closed = selected ? filter : null,
+                                  ),
+                                  side: const BorderSide(color: V2.line),
+                                  backgroundColor: Colors.white,
+                                  selectedColor: V2.tint,
+                                  shape: const StadiumBorder(),
+                                ),
+                            ],
+                          ),
+                          if (filtered.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              child: Text(
+                                _t(
+                                  'در این صفحه گفت‌وگویی نیست.',
+                                  'No conversations on this page.',
+                                ),
+                                style: V2.text(13),
+                              ),
+                            ),
+                          for (final thread in filtered)
+                            _HistoryConversation(
+                              thread: thread,
+                              onOpen: () async {
+                                await context.push(
+                                  Uri(
+                                    path: '/settings/help',
+                                    queryParameters: {
+                                      'conversation': thread['id'] as String,
+                                    },
+                                  ).toString(),
+                                );
+                                if (mounted) {
+                                  ref.invalidate(_threadPage((owner, page)));
+                                }
+                              },
+                            ),
+                          Wrap(
+                            children: [
+                              if (page > 1)
+                                TextButton(
+                                  onPressed: () => setState(() => page--),
+                                  child: Text(_t('قبلی', 'Previous')),
+                                ),
+                              if (data['next'] != null)
+                                TextButton(
+                                  onPressed: () => setState(() => page++),
+                                  child: Text(_t('بعدی', 'Next')),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+            const SizedBox(height: 6),
+            FilledButton.icon(
+              onPressed: () => context.push('/settings/help'),
+              style: FilledButton.styleFrom(
+                backgroundColor: V2.action,
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: const Icon(StitchSymbols.chat, size: 18),
+              label: Text(_t('شروع گفت‌وگوی جدید', 'Start a new conversation')),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryConversation extends StatelessWidget {
+  const _HistoryConversation({required this.thread, required this.onOpen});
+
+  final Json thread;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = thread['closed'] == true;
+    final updated = DateTime.tryParse(
+      thread['updated_at'] as String? ?? '',
+    )?.toLocal();
+    return Card(
+      color: Colors.white,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: V2.cardRadius,
+        side: BorderSide(
+          color: resolved ? V2.line : V2.action.withValues(alpha: .42),
+        ),
+      ),
+      child: ListTile(
+        onTap: onOpen,
+        minVerticalPadding: 12,
+        title: Text(
+          _title(thread['topic']),
+          style: V2.text(14, weight: FontWeight.bold),
+        ),
+        subtitle: updated == null
+            ? null
+            : Text(
+                MaterialLocalizations.of(context).formatShortDate(updated),
+                style: V2.text(11, color: V2.muted),
+              ),
+        trailing: DecoratedBox(
+          decoration: BoxDecoration(
+            color: resolved ? V2.ice : V2.tint,
+            borderRadius: BorderRadius.circular(40),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            child: Text(
+              resolved ? _t('حل‌شده', 'Resolved') : _t('فعال', 'Active'),
+              style: V2.text(
+                11,
+                color: resolved ? V2.success : V2.deepTintInk,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ),
         ),
       ),
     );

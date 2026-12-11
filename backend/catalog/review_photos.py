@@ -20,7 +20,7 @@ def photo_manifest(root):
         return {}
 
 
-def photo_fields(medicine, retail, image_url, request):
+def review_photo_entry(medicine):
     root = getattr(settings, "REVIEW_PRODUCT_PHOTO_ROOT", None)
     if root is None or settings.PRODUCTION:
         return {}
@@ -31,7 +31,15 @@ def photo_fields(medicine, retail, image_url, request):
         medicine.strength,
         medicine.pack_size,
     ]:
+        return None
+    return entry
+
+
+def photo_fields(medicine, retail, image_url, request):
+    entry = review_photo_entry(medicine)
+    if not entry:
         return {}
+    root = settings.REVIEW_PRODUCT_PHOTO_ROOT
 
     # Existing verified derivatives are already available through the normal route.
     existing = retail.get("image_url") or ""

@@ -4,7 +4,26 @@ All 41 supplied frames are in scope, including the homepage. This review records
 
 The [audit gallery](../../../tmp/stitch-fidelity/index.html) links each supplied photographic board, the original HTML rendered at 390 × 884, its full-page browser capture, and the historical Android capture. The three archives contained 16, 16 and 9 unique exports. Playwright recorded computed CSS and bounding boxes for 2,788 rendered elements, including controls, images, type, whitespace, borders and layout direction. The manifest records the archive and SHA-256 for every frame. Twelve HTML documents extend past the viewport. The original boards remain the source for photographic composition. Archived image URLs are listed in the CSS records. The raw comparison loads local copies of Vazirmatn and Material Symbols Outlined and leaves hosted photo requests disabled. [Original route inventory](../stitch-terracotta/FRAMES.md) · [Browser manifest](../../../tmp/stitch-fidelity/manifest.json)
 
-## Homepage
+## Release preparation follow-up
+
+The [41-frame comparison](../../../tmp/stitch-publish-fidelity/index.html) pairs every supplied board with a fresh application capture. It contains 17 Android captures, 23 Flutter viewports and one full homepage scroll. The homepage prescription strip now begins at the reference position of 976 logical pixels. The shared workflow headers use the export heights and separators. The onboarding gradients and typography follow the export values. Profile editing groups personal details and keeps Save visible. Notifications use terracotta filters and neutral cards while preserving the unread filter and device settings.
+
+The Pixel showed two units of `MED-0008` at 160 AFN and an enabled cart action. The same Android flow added the exact two-pack line and displayed 160 AFN in the cart. The previous API required a photo-manifest match for purchases in the isolated catalogue. Eligibility now comes from the isolated API mode independently of imagery. A dedicated order check added two units, increased the cart line to three, received the 240 AFN quote and accepted receipt, verified idempotent replay and cancelled the order. Commercial eligibility stays server-enforced. [Pixel quantity control](../../../tmp/stitch-publish-fidelity/Pixel-quantity-two.png) · [Android cart](../../../tmp/stitch-publish-fidelity/native/fa-cart.png)
+
+The original Stitch project displayed its embedded photographs. The browser rejected exporting those embedded files. The original boards remain the visual comparison, and exact photography parity requires the original image files. Product imagery, case-specific live content and additional composite states remain visible in the comparisons.
+
+The [updated 41-screen comparison](../../../tmp/darmalton-live-release/visual-audit.html)
+refreshes the homepage, profile editor, optional health form, and support
+history. The homepage uses the Stitch navigation wording, grouped Dari prices,
+and the smaller prescription badge. The health form now stores blood group,
+conditions and an emergency number through the customer’s authenticated
+profile endpoint. Support history and privacy share the reference’s tabbed
+layout, with real conversation statuses and access to each thread. The gallery
+retains earlier captures for other frames. The separate name fields, native
+safe areas, live record content, and missing original photographs still prevent
+pixel-level acceptance.
+
+## Earlier homepage measurements
 
 - Recreated the first carousel photograph from the source board, including the inset terracotta tray, amber bottle and jar, white thermometer, and light fabric. The family and prescription photographs retain the color and framing work in the checkpoint. The generated first-slide photograph still differs from the original in lighting and texture.
 - Matched the 109 px header and 362 × 40 px search field at 390 px, the 362 × 176 px hero at x=14/y=117, the 16 px hero radius, the stretched badge, the 32 px hero action, the 6 px dot height, the 56 px category circles and the 8–10 px image padding on the regular tiles. The category and shelf viewports clip at the 14 px gutter. Action paint aligns with the reference inside the native touch regions.
@@ -15,9 +34,9 @@ The [audit gallery](../../../tmp/stitch-fidelity/index.html) links each supplied
 
 [Matched homepage viewport](../../../tmp/stitch-fidelity/home/comparison-390x884.png) · [Full fixture composition](../../../tmp/stitch-fidelity/home/comparison-full.png) · [Measured bounds](../../../tmp/stitch-fidelity/home/geometry.md) · [Viewport overlay](../../../tmp/stitch-fidelity/home/overlay-390x884.png) · [Viewport heatmap](../../../tmp/stitch-fidelity/home/heatmap-390x884.png)
 
-## Coverage matrix
+## Earlier coverage matrix
 
-Each row covers one HTML export and the corresponding photo board. The evidence column identifies the latest capture source available for this pass. Several boards combine examples from multiple exclusive states or place content below the fold. Their remaining differences are shown in the final column.
+Each row covers one HTML export and the corresponding photo board. The evidence column records the capture source at the earlier checkpoint. The 41-frame comparison linked above supplies the current captures. Several boards combine examples from multiple exclusive states or place content below the fold.
 
 | Stitch frame | Flutter surface | Capture | Remaining visual differences and evidence limits |
 | --- | --- | --- | --- |
@@ -40,7 +59,7 @@ Each row covers one HTML export and the corresponding photo board. The evidence 
 | `v4_authentication_states` | Sign-in and registration validation, account/session and cart state | Current sign-in validation fixture | The board collects duplicate accounts, Google errors, expired sessions, progress and guest cart merge. The capture demonstrates inline validation only. |
 | `v3_catalog_final` | `/categories`, `/search` | Current Pixel catalogue and historical Android | Filter and count placement and grid density differ. Review catalogue packs are separate from the pictured assortment. |
 | `v3_search_filters_sorting` | `/search`, suggestions, filters and sort sheets | Historical Android and sheets | Results carry actual counts. The full board's recent and popular searches, populated overlay and all sorting states lack matched captures. |
-| `v3_product_details_final` | `/medicines/:id`, gallery, exact variants, lower panels | Historical Android | Exact pack photos and dispensing eligibility determine availability. The old capture omits lower details, replacement photography and zoomed frames. |
+| `v3_product_details_final` | `/medicines/:id`, gallery, exact variants, lower panels | Pixel review follow-up | The review photo recreates the board composition. Native safe areas, test labels, available recommendations and exact catalogue metadata affect the final rendering. |
 | `v3_favorites_final` | `/favorites`, saved packs and filters | Current Pixel entry state and historical Android | The historical capture contains one saved pack. The board's six-card population, photo types and selected-chip arrangement still need an equivalent fixture. |
 | `v3_prescription_final` | `/prescription`, attachment picker and review | Historical Android and isolated submission run | Replacement pharmacist composition, upload stage, choice rows and history density differ. Platform picker chrome depends on Android. |
 | `v3_prescription_history_details` | Owner history, record, private attachment | Historical Android and isolated review run | The source combines an under-review attachment preview, pharmacist text and another record. The isolated review uses different prescription data and photo. |
@@ -54,7 +73,7 @@ Each row covers one HTML export and the corresponding photo board. The evidence 
 | `v3_delivery_addresses_final` | `/addresses` and current coverage | Current commerce fixture | Two saved addresses versus three. Coverage notice, address labels and quick-action density differ. |
 | `v3_add_edit_address_coverage` | `/addresses/new`, `/addresses/:id/edit`, map | Current commerce fixture and historical edit | Filled edit form and selected map point remain separate from the new-address fixture. Field order and map preview differ. |
 | `v3_account_final` | `/profile`, profile actions and settings | Historical Android | Avatar, badge counts, editing treatment and menu grouping differ. Lower account actions are outside the single historical viewport. |
-| `v3_edit_profile_final` | `/settings/profile` | Historical Android | The reference separates profile information in a white section card. The app's values, inset and shown save eligibility differ. |
+| `v3_edit_profile_final` | `/settings/profile` | Pixel review follow-up | The avatar now supports photo selection and removal. The reference separates profile information in a white section card. Field values and the inset differ. |
 | `v3_edit_profile_medical_expanded` | Profile optional medical section | Historical Android | The app supports allergies and pharmacist notes. Reference blood group, chronic condition and emergency contact fields have no matching client fields. |
 | `v3_account_security_email_password_deletion` | `/settings/security`, updates and deletion | Historical Android | Account deletion, email change and password controls require separate captures with matching field state. Grouping differs from the combined board. |
 | `v3_notifications_details` | `/notifications`, per-notification destination | Historical Android | Counts, filters, accent styling and actual notification links differ. The sampled destination is tracking. |
@@ -63,6 +82,16 @@ Each row covers one HTML export and the corresponding photo board. The evidence 
 | `v3_support_chat` | `/settings/help`, opened conversation | Historical Android | Messages come from real thread data. The photo board's attached document, header actions and composer placement differ. |
 | `v3_empty_loading_system_states` | Shared messages, loading, empty, retry and permission UI | Historical no-result and empty captures | The composite additionally includes maintenance, permission denial, network, stock and snackbars. The captures show search, empty cart and empty favourites only. |
 
+## Product details and profile photo follow-up
+
+The new Paracetamol sample follows the supplied product board. The gallery uses two generated photographs of the synthetic 500 mg pack. The first prompt specified a cream carton and detached silver blister on warm beige stone, with soft natural shadows, neutral fabric and a sprig at the edge. The second prompt specified a closer pack-and-blister photograph on a clean, bright studio surface. Each variant keeps its own image and price. Variants without a source image display a pack-type illustration.
+
+The isolated API exposes the sample after migrating `pharmacy.emulator_settings` and running `scripts/prepare_stitch_detail_fixture.py`. A review build and `DARMALTON_REVIEW_SIMULATE_PURCHASES=true` enable simulated checkout for the review catalogue. The Pixel added two units of the 250 mg variant at 65 AFN each. A dedicated review account completed the Django quote, receipt, replay and cancellation flow. Production uses the commercial dispensing rules.
+
+The Pixel test selected a synthetic image through the Android photo picker, displayed it in Edit Profile, retrieved the private JPEG through the authenticated endpoint and removed it. Profile photo controls are implemented in Flutter. The API contract documents the authenticated media endpoint.
+
+The review build accepts `-GoogleClientId` or `GOOGLE_CLIENT_ID`. Darmalton Dev uses its existing Web client, **Darmalton Backend Dev**, as the Flutter and Django audience. The added Android client, **Darmalton Pixel Review**, registers package `com.darmalton.pharmacy.review` and signing SHA-1 `BD:4D:CE:E9:B5:D6:3B:FC:20:2B:B1:CF:55:80:01:37:C8:4A:2F:77`. The project uses its existing testing audience. On the Pixel, Django issued a nonce-bound challenge, accepted the real Google token and restored the signed-in session after a cold launch. The installed APK hash matched the local [review APK](../../../tmp/stitch-product-account/Darmalton-Stitch-Google-Review.apk). [Google Sign-In for Flutter on Android](https://pub.dev/packages/google_sign_in_android)
+
 ## Asset inventory
 
 - `mobile/assets/stitch/home-care-board.webp` is 1,086 × 527 px, generated with built-in ImageGen using the supplied homepage board. The file is an editorial reconstruction. [Image prompt](#daily-care-photo-prompt)
@@ -70,11 +99,11 @@ Each row covers one HTML export and the corresponding photo board. The evidence 
 - Synthetic pack images in the isolated Django review catalogue use the existing [183-image manifest](../../../design/stitch-review-product-photos/manifest.json), with each temporary image bound to its exact review SKU. Production uses its current exact-SKU eligibility and photo sources.
 - Material Symbols Outlined was subset to 48 glyphs from Google revision `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, including the fill axis for active icons. Its [license](../../../mobile/assets/fonts/MaterialSymbols-LICENSE.txt) ships with the source. Vazirmatn 600 comes from the same v33.003 family as the bundled regular, medium and bold weights. [Material Symbols upstream](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont)
 
-## Verification boundaries
+## Earlier verification boundaries
 
 The audit includes fresh fixture captures for 25 of the 41 frames, including the homepage, 15 authentication frames and nine commerce frames. The historical Android images record earlier functionality and layout. The gallery has 24 same-viewport raw overlays for the auth and commerce fixtures. These reflect different sample data and omitted hosted images as well as layout. The separate normalized homepage comparison uses the earlier substitute hero and category artwork with pack photos hidden. Mean absolute RGB error against this normalization was 8.65 → 10.16 at the top viewport, where the hero photo changed, and 9.56 → 9.20 on the full fixture. The photographic board and measured geometry carry the visual acceptance criteria. Other Flutter scrolling screens still need full-page captures and aligned overlays. Independent visual acceptance remains open for the differences in the matrix.
 
-## Validation and device evidence
+## Earlier validation and device evidence
 
 | Check | Result |
 | --- | --- |

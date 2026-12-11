@@ -40,9 +40,7 @@ bool checkoutPrescriptionsValid(
   List<Prescription> records,
   DateTime now,
 ) {
-  final rx = cart.items
-      .where((line) => line.medicine.prescriptionRequired)
-      .toList();
+  final rx = cart.items.where((line) => line.requiresPrescription).toList();
   if (rx.isEmpty) return true;
   // Mirrors the existing single-authorization order contract, using exact IDs.
   final ids = rx.map((line) => line.prescriptionId).toSet();
@@ -65,9 +63,7 @@ bool checkoutPrescriptionsValid(
 }
 
 Future<bool> verifyCheckoutPrescriptions(ApiClient api, Cart cart) async {
-  final rx = cart.items
-      .where((line) => line.medicine.prescriptionRequired)
-      .toList();
+  final rx = cart.items.where((line) => line.requiresPrescription).toList();
   if (rx.isEmpty) return true;
   final ids = rx.map((line) => line.prescriptionId).toSet();
   if (ids.contains(null) || ids.length != 1) return false;

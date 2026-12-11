@@ -26,9 +26,20 @@ Errors use:
 | POST | `/auth/google/` | Google ID `id_token`, native `challenge_id` | `user`, `access`, `refresh`, `account_created` |
 | POST | `/auth/refresh/` | `refresh` | `access` and rotated `refresh` |
 | GET | `/auth/me/` | bearer access token | `User` |
-| GET/PATCH/PUT | `/auth/me/medical-profile/` | `allergies[]`, optional `medical_notes` | Owner's minimal medical profile |
+| GET/POST/DELETE | `/auth/me/avatar/` | Bearer access token. POST accepts multipart `image`. | GET returns a private JPEG. POST and DELETE return the updated `User`. |
+| GET/PATCH/PUT | `/auth/me/medical-profile/` | `allergies[]`, `blood_group`, `chronic_conditions[]`, `emergency_phone`, `medical_notes` | Owner's optional health profile |
 
-`User`: `id`, `email`, `phone`, `first_name`, `last_name`, `role`, `preferred_language`, nullable `email_verified_at`.
+The optional health profile accepts an empty blood group, `unknown`, or one of
+the eight ABO/Rh combinations. The emergency phone accepts an Afghan mobile
+number and returns it in E.164 format. Existing profiles default to empty
+values for the additional fields. A partial update preserves omitted fields.
+
+`User`: `id`, `email`, `phone`, `first_name`, `last_name`, `role`, `preferred_language`, nullable `email_verified_at`, nullable `avatar_revision`.
+
+The avatar belongs to the authenticated user. Uploads accept a still JPEG,
+PNG or WebP up to 8 MB and 32 megapixels. The server removes image metadata,
+resizes the photo to fit within 512 × 512 pixels, and changes `avatar_revision`
+when a photo is replaced. Retrieving an absent photo returns HTTP 404.
 
 `/auth/google/` verifies the Google signature, configured audience, issuer,
 expiry, stable `sub`, and verified email server-side. A stored social identity

@@ -9,6 +9,7 @@ import '../../core/widgets.dart' show PackFormIllustration;
 import '../../core/strings.dart';
 import 'bidi.dart';
 import 'medicine_metadata.dart';
+import 'money.dart';
 import 'tokens.dart';
 
 String v2Count(int value) => DariStrings.isEnglish
@@ -36,6 +37,7 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
   int selected = 0;
   List<String> get urls => {
     if (widget.medicine.detailImage.isNotEmpty) widget.medicine.detailImage,
+    ...?widget.medicine.retail?.galleryUrls,
     if (widget.medicine.retail == null) ...widget.medicine.imageUrls,
   }.toList();
   @override
@@ -55,10 +57,14 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
 
   @override
   Widget build(BuildContext context) {
-    final images = urls.isEmpty ? [''] : urls;
+    final photos = urls;
+    final images = photos.isEmpty ? [''] : photos;
     final url = images[selected.clamp(0, images.length - 1)];
     final valid =
         url.isNotEmpty && !url.endsWith('/static/medicine-fallback.svg');
+    final samplePhoto =
+        widget.medicine.reviewStandardCheckout &&
+        widget.medicine.sku == 'REVIEW-SHOWCASE-PARA-500';
     Widget photo(String path, {bool full = false}) {
       final fallback = Center(
         child: Column(
@@ -83,43 +89,52 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
       }
       return CachedNetworkImage(
         imageUrl: path,
-        fit: BoxFit.contain,
+        fit: !full && samplePhoto && path == widget.medicine.detailImage
+            ? BoxFit.cover
+            : BoxFit.contain,
         memCacheWidth: full ? 1600 : 960,
         placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
         errorWidget: (_, _, _) => fallback,
       );
     }
 
-    void zoom() => showDialog<void>(
+    void zoom(String path) => showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog.fullscreen(
-        backgroundColor: V2.surface,
-        child: SafeArea(
-          child: Column(
-            children: [
-              AppBar(
-                automaticallyImplyLeading: false,
-                leading: CloseButton(onPressed: () => Navigator.pop(ctx)),
-                title: Text(widget.medicine.displayName),
-              ),
-              Expanded(
-                child: InteractiveViewer(
-                  minScale: 1,
-                  maxScale: 5,
-                  child: SizedBox.expand(child: photo(url, full: true)),
-                ),
-              ),
-            ],
+      builder: (_) => _ProductLightbox(
+        title: widget.medicine.displayName,
+        photo: photo(path, full: true),
+      ),
+    );
+    void step(int delta) => pages.animateToPage(
+      (selected + delta) % images.length,
+      duration: V2Motion.of(context, V2Motion.quick),
+      curve: Curves.easeOut,
+    );
+    Widget arrow({required bool next}) => Align(
+      alignment: next
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: IconButton(
+          tooltip: next
+              ? DariStrings.t('تصویر بعدی', 'Next image')
+              : DariStrings.t('تصویر قبلی', 'Previous image'),
+          onPressed: () => step(next ? 1 : -1),
+          icon: Icon(next ? Icons.chevron_right : Icons.chevron_left, size: 19),
+          style: IconButton.styleFrom(
+            backgroundColor: Colors.white.withValues(alpha: .9),
+            foregroundColor: V2.ink,
           ),
         ),
       ),
     );
     return Padding(
       padding: V2.gutter,
-      child: AspectRatio(
-        aspectRatio: 1.32,
+      child: SizedBox(
+        height: 240,
         child: ClipRRect(
-          borderRadius: V2.cardRadius,
+          borderRadius: BorderRadius.circular(24),
           child: ColoredBox(
             color: V2.ice,
             child: Stack(
@@ -130,10 +145,35 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
                   itemCount: images.length,
                   onPageChanged: (i) => setState(() => selected = i),
                   itemBuilder: (_, i) => GestureDetector(
-                    onTap: valid ? zoom : null,
+                    onTap:
+                        images[i].isNotEmpty &&
+                            !images[i].endsWith('/static/medicine-fallback.svg')
+                        ? () => zoom(images[i])
+                        : null,
                     child: photo(images[i]),
                   ),
                 ),
+                if (samplePhoto && valid)
+                  PositionedDirectional(
+                    top: 8,
+                    start: 8,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        child: Text(
+                          DariStrings.t('تصویر محصول', 'Product image'),
+                          style: V2.text(10, weight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ),
                 if (valid)
                   PositionedDirectional(
                     top: 6,
@@ -144,10 +184,14 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
                         foregroundColor: V2.ink,
                       ),
                       tooltip: DariStrings.t('بزرگ‌نمایی عکس', 'Enlarge image'),
-                      onPressed: zoom,
+                      onPressed: () => zoom(url),
                       icon: const Icon(Icons.zoom_in, size: 20),
                     ),
                   ),
+                if (images.length > 1) ...[
+                  arrow(next: false),
+                  arrow(next: true),
+                ],
                 if (images.length > 1)
                   Positioned(
                     bottom: 6,
@@ -164,11 +208,16 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
                                 horizontal: 3,
                                 vertical: 8,
                               ),
-                              child: CircleAvatar(
-                                radius: 4,
-                                backgroundColor: i == selected
-                                    ? V2.action
-                                    : V2.line,
+                              child: AnimatedContainer(
+                                duration: V2Motion.of(context, V2Motion.quick),
+                                height: 6,
+                                width: i == selected ? 20 : 6,
+                                decoration: BoxDecoration(
+                                  color: i == selected
+                                      ? V2.action
+                                      : Colors.white.withValues(alpha: .85),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
                               ),
                             ),
                           ),
@@ -182,6 +231,71 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
       ),
     );
   }
+}
+
+class _ProductLightbox extends StatefulWidget {
+  const _ProductLightbox({required this.title, required this.photo});
+  final String title;
+  final Widget photo;
+
+  @override
+  State<_ProductLightbox> createState() => _ProductLightboxState();
+}
+
+class _ProductLightboxState extends State<_ProductLightbox> {
+  final transform = TransformationController();
+
+  @override
+  void dispose() {
+    transform.dispose();
+    super.dispose();
+  }
+
+  void zoom(double factor) {
+    final scale = (transform.value.getMaxScaleOnAxis() * factor).clamp(
+      1.0,
+      5.0,
+    );
+    transform.value = Matrix4.diagonal3Values(scale, scale, 1);
+  }
+
+  @override
+  Widget build(BuildContext context) => Dialog.fullscreen(
+    backgroundColor: V2.surface,
+    child: SafeArea(
+      child: Column(
+        children: [
+          AppBar(
+            automaticallyImplyLeading: false,
+            leading: const CloseButton(),
+            title: Text(widget.title),
+          ),
+          Expanded(
+            child: InteractiveViewer(
+              transformationController: transform,
+              maxScale: 5,
+              child: SizedBox.expand(child: widget.photo),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: () => zoom(.8),
+                tooltip: DariStrings.t('کوچک‌نمایی', 'Zoom out'),
+                icon: const Icon(Icons.zoom_out),
+              ),
+              IconButton(
+                onPressed: () => zoom(1.25),
+                tooltip: DariStrings.t('بزرگ‌نمایی', 'Zoom in'),
+                icon: const Icon(Icons.zoom_in),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class SharePackButton extends StatelessWidget {
@@ -319,16 +433,7 @@ class V2DetailBackButton extends StatelessWidget {
         minimumSize: const Size(48, 48),
         padding: EdgeInsets.zero,
       ),
-      icon: Container(
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .84),
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(Icons.arrow_back_rounded, color: V2.ink, size: 21),
-      ),
+      icon: const BackButtonIcon(),
     ),
   );
 }
@@ -370,22 +475,13 @@ class V2DetailFavoriteButton extends ConsumerWidget {
               }
             }
           : null,
-      icon: AnimatedContainer(
-        duration: V2Motion.of(context, V2Motion.surface),
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .88),
-          shape: BoxShape.circle,
-        ),
-        child: AnimatedSwitcher(
-          duration: V2Motion.of(context, V2Motion.quick),
-          child: Icon(
-            active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            key: ValueKey(active),
-            color: active ? V2.favorite : V2.ink,
-            size: 22,
-          ),
+      icon: AnimatedSwitcher(
+        duration: V2Motion.of(context, V2Motion.quick),
+        child: Icon(
+          active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          key: ValueKey(active),
+          color: active ? V2.favorite : V2.ink,
+          size: 21,
         ),
       ),
     );
@@ -414,11 +510,13 @@ class V2VariantSelector extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.enabled = true,
+    this.stitchGrid = false,
     super.key,
   });
   final Medicine family, selected;
   final ValueChanged<Medicine> onSelected;
   final bool enabled;
+  final bool stitchGrid;
 
   String _description(Medicine item) {
     final retail = item.retail;
@@ -442,7 +540,12 @@ class V2VariantSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final variants = family.variants;
+    final variants = selected.reviewStandardCheckout
+        ? [
+            ...family.variants.where((variant) => variant.inStock),
+            ...family.variants.where((variant) => !variant.inStock),
+          ]
+        : family.variants;
     if (variants.length == 1) {
       final label = _description(selected);
       return Text(
@@ -463,6 +566,94 @@ class V2VariantSelector extends StatelessWidget {
       if (text.isNotEmpty && counts[text] == 1) return text;
       final sku = isolateMetadata(item.sku.isEmpty ? item.id : item.sku);
       return text.isEmpty ? sku : '$text · $sku';
+    }
+
+    if (stitchGrid) {
+      final locale = Localizations.localeOf(context).languageCode;
+      return LayoutBuilder(
+        builder: (context, bounds) {
+          final narrow =
+              bounds.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(12) > 17;
+          final width = narrow ? bounds.maxWidth : (bounds.maxWidth - 8) / 2;
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final item in variants)
+                SizedBox(
+                  width: width,
+                  child: OutlinedButton(
+                    key: ValueKey('variant-${item.id}'),
+                    onPressed: enabled && item.inStock && item.id != selected.id
+                        ? () => onSelected(item)
+                        : null,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      side: BorderSide(
+                        color: item.id == selected.id ? V2.action : V2.line,
+                      ),
+                      backgroundColor: item.id == selected.id
+                          ? V2.tint
+                          : Colors.white,
+                      disabledBackgroundColor: item.id == selected.id
+                          ? V2.tint
+                          : V2.ice,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            optionLabel(item),
+                            style: V2.text(
+                              11,
+                              color: item.id == selected.id
+                                  ? V2.deepTintInk
+                                  : V2.ink,
+                              weight: item.id == selected.id
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        if (item.currentPrice case final amount?
+                            when item.inStock)
+                          Flexible(
+                            child: Text(
+                              formatV2Afn(amount, locale),
+                              textAlign: TextAlign.end,
+                              style: V2.text(
+                                10,
+                                color: V2.action,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          )
+                        else
+                          Flexible(
+                            child: Text(
+                              DariStrings.t('ناموجود', 'Out of stock'),
+                              textAlign: TextAlign.end,
+                              style: V2.text(10, color: V2.muted),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
     }
 
     return Column(
@@ -555,210 +746,190 @@ class V2QuantitySelector extends StatelessWidget {
 class V2ProductInformation extends StatefulWidget {
   const V2ProductInformation({required this.medicine, super.key});
   final Medicine medicine;
+
   @override
   State<V2ProductInformation> createState() => _V2ProductInformationState();
 }
 
 class _V2ProductInformationState extends State<V2ProductInformation> {
-  int section = 0;
+  int? section;
   bool originalShown = false;
+
   @override
   void didUpdateWidget(covariant V2ProductInformation oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.medicine.id != widget.medicine.id) {
+      section = null;
       originalShown = false;
-      section = 0;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final medicine = widget.medicine;
-    final labels = [
-      DariStrings.t('توضیحات', 'Description'),
-      DariStrings.t('روش مصرف', 'Use'),
-      DariStrings.t('نگهداری', 'Storage'),
-    ];
-    final icons = [
-      Icons.description_outlined,
-      Icons.medication_outlined,
-      Icons.shield_outlined,
-    ];
-    bool available(Map<String, String>? values) =>
-        values == null ||
-        ['en', 'fa'].any((lang) => values[lang]?.trim().isNotEmpty == true);
+    final retail = medicine.retail;
+    final t = DariStrings.t;
+    final english = DariStrings.isEnglish;
     final sections = [
-      0,
-      if (available(medicine.retail?.use)) 1,
-      if (available(medicine.retail?.storage)) 2,
+      (
+        0,
+        t('توضیحات محصول', 'Product description'),
+        retail?.description,
+        medicine.description,
+        medicine.descriptionDari,
+      ),
+      (
+        3,
+        t('مواد مؤثره و شرکت سازنده', 'Ingredients and manufacturer'),
+        null,
+        '',
+        '',
+      ),
+      (1, t('نحوه مصرف عمومی', 'Directions on the label'), retail?.use, '', ''),
+      (
+        4,
+        t('هشدارها و موارد منع مصرف', 'Warnings and contraindications'),
+        null,
+        '',
+        '',
+      ),
+      (5, t('عوارض جانبی احتمالی', 'Possible side effects'), null, '', ''),
+      (
+        2,
+        t('شرایط نگهداری', 'Storage conditions'),
+        retail?.storage,
+        medicine.storageInstructions,
+        '',
+      ),
     ];
-    final field = switch (section) {
-      0 => medicine.retail?.description,
-      1 => medicine.retail?.use,
-      _ => medicine.retail?.storage,
-    };
-    final original = field == null
-        ? switch (section) {
-            0 => medicine.description,
-            2 => medicine.storageInstructions,
-            _ => '',
-          }
-        : field['en'] ?? '';
-    final translated = field == null && section == 0
-        ? medicine.descriptionDari
-        : field?['fa'] ?? '';
-    final missingTranslation =
-        !DariStrings.isEnglish &&
-        original.trim().isNotEmpty &&
-        translated.trim().isEmpty;
-    final content = DariStrings.isEnglish || originalShown
-        ? original
-        : translated;
-    final body = missingTranslation && !originalShown
-        ? 'محتوای دری برای این بخش موجود نیست.'
-        : content.trim().isNotEmpty
-        ? content
-        : switch (section) {
-            0 => DariStrings.t(
-              'توضیحات تأییدشده برای این بسته موجود نیست.',
-              'A verified description is unavailable for this pack.',
-            ),
-            1 => DariStrings.t(
-              'روش مصرف و هشدارهای اختصاصی این محصول در کاتالوگ ثبت نشده است. مطابق نسخه یا راهنمای بسته مصرف کنید و برای مشوره با داکتر یا فارمسست تماس بگیرید.',
-              'Product-specific directions and warnings are not supplied by this catalogue. Follow your prescription or package guidance and consult a doctor or pharmacist.',
-            ),
-            _ => DariStrings.t(
-              'شرایط نگهداری برای این بسته ثبت نشده است. برچسپ بسته را ببینید.',
-              'Storage information has not been supplied for this pack. Check its label.',
-            ),
-          };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final i in sections) ...[
-          Material(
-            color: Colors.white,
-            child: InkWell(
-              key: ValueKey('detail-info-$i'),
-              onTap: () => setState(() {
-                section = i == section ? -1 : i;
-                originalShown = false;
-              }),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 11),
-                child: Row(
-                  children: [
-                    Icon(icons[i], size: 17, color: V2.action),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        labels[i],
-                        style: V2.text(
-                          14,
-                          color: V2.ink,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      i == section ? Icons.expand_less : Icons.expand_more,
-                      size: 20,
-                    ),
-                  ],
+
+    Widget sectionBody(
+      int id,
+      Map<String, String>? translations,
+      String fallbackOriginal,
+      String fallbackDari,
+    ) {
+      final original = (translations?['en'] ?? fallbackOriginal).trim();
+      final dari = (translations?['fa'] ?? fallbackDari).trim();
+      final hasOriginal = !english && dari.isEmpty && original.isNotEmpty;
+      final value = english || originalShown ? original : dari;
+      final body = value.isNotEmpty
+          ? value
+          : hasOriginal
+          ? 'محتوای دری برای این بخش موجود نیست.'
+          : t(
+              'معلومات اختصاصی این بسته در کاتالوگ موجود نیست. برچسپ بسته را ببینید.',
+              'Pack-specific information is unavailable in the catalogue. See the package label.',
+            );
+      return Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (id == 3) ...[
+              for (final entry in [
+                ...(retail?.ingredients ?? const <String>[]),
+                medicine.displayGenericName,
+                medicine.displayManufacturer,
+              ].where((text) => text.trim().isNotEmpty).toSet())
+                Text(
+                  isolateMetadata(entry),
+                  style: V2.text(13, color: V2.body),
                 ),
-              ),
-            ),
-          ),
-          AnimatedSize(
-            duration: V2Motion.of(context, V2Motion.quick),
-            alignment: Alignment.topCenter,
-            child: i == section
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          body,
-                          textDirection: searchTextDirection(
-                            body,
-                            Directionality.of(context),
-                          ),
-                          style: V2.text(13, color: V2.body, height: 1.5),
-                        ),
-                      ),
-                      if (missingTranslation && original.trim().isNotEmpty)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton(
-                            key: const Key('detail-show-original'),
-                            onPressed: () =>
-                                setState(() => originalShown = !originalShown),
-                            child: Text(
-                              originalShown
-                                  ? 'پنهان کردن متن اصلی'
-                                  : 'نمایش متن اصلی',
-                            ),
-                          ),
-                        ),
-                    ],
-                  )
-                : const SizedBox.shrink(),
-          ),
-          const Divider(height: 1, color: V2.line),
-        ],
-        const SizedBox(height: 18),
-        Text(
-          DariStrings.t('معلومات محصول', 'Product information'),
-          style: V2.text(14, weight: FontWeight.w700, color: V2.ink),
-        ),
-        const SizedBox(height: 8),
-        if (medicine.retail != null)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(
-              DariStrings.t('مشخصات اصلی روی برچسپ', 'Original label details'),
-              style: V2.text(13),
-            ),
-            children: [
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: SelectableText(
-                  [
-                    ...?medicine.retail?.ingredients,
-                    medicine.genericName,
-                    medicine.strength,
-                    medicine.dosageForm,
-                    medicine.packSize,
-                  ].where((s) => s.trim().isNotEmpty).toSet().join('\n'),
-                  textDirection: TextDirection.ltr,
-                ),
-              ),
-            ],
-          ),
-        for (final pair in [
-          (
-            DariStrings.t('نام جنریک', 'Generic name'),
-            medicine.displayGenericName,
-          ),
-          (
-            DariStrings.t('تولیدکننده', 'Manufacturer'),
-            medicine.displayManufacturer,
-          ),
-          (DariStrings.t('کود محصول', 'SKU'), medicine.sku),
-        ])
-          if (pair.$2.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Wrap(
-                spacing: 12,
+              const SizedBox(height: 8),
+              PackSpecifications(medicine: medicine),
+              Row(
                 children: [
-                  Text(pair.$1, style: V2.text(12, color: V2.muted)),
-                  Text(isolateMetadata(pair.$2), style: V2.text(13)),
+                  Expanded(
+                    child: Text(
+                      isolateMetadata(medicine.sku),
+                      style: V2.text(11, color: V2.muted),
+                    ),
+                  ),
+                  SharePackButton(medicine: medicine),
                 ],
               ),
+            ] else ...[
+              Text(
+                body,
+                textDirection: searchTextDirection(
+                  body,
+                  Directionality.of(context),
+                ),
+                style: V2.text(13, color: V2.body, height: 1.5),
+              ),
+              if (hasOriginal)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    key: const Key('detail-show-original'),
+                    onPressed: () =>
+                        setState(() => originalShown = !originalShown),
+                    child: Text(
+                      originalShown ? 'پنهان کردن متن اصلی' : 'نمایش متن اصلی',
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: V2.cardRadius,
+        side: BorderSide(color: V2.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (id, title, translations, fallbackOriginal, fallbackDari)
+              in sections) ...[
+            if (id != 0) const Divider(height: 1),
+            Semantics(
+              expanded: id == section,
+              child: InkWell(
+                key: ValueKey('detail-info-$id'),
+                onTap: () => setState(() {
+                  section = id == section ? null : id;
+                  originalShown = false;
+                }),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 42),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: V2.text(
+                            12,
+                            color: V2.ink,
+                            weight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        id == section ? Icons.expand_less : Icons.expand_more,
+                        size: 18,
+                        color: V2.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-      ],
+            if (id == section)
+              sectionBody(id, translations, fallbackOriginal, fallbackDari),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -27,15 +27,18 @@ class AuthFrame extends StatelessWidget {
     body: SafeArea(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          Container(
+            height: 56,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Stack(
               alignment: Alignment.center,
               children: [
                 Center(
                   child: Image.asset(
                     'assets/stitch/wordmark.webp',
-                    height: 28,
+                    width: 66,
+                    height: 32,
+                    fit: BoxFit.contain,
                     semanticLabel: 'Darmalton',
                   ),
                 ),
@@ -45,12 +48,22 @@ class AuthFrame extends StatelessWidget {
                       ? IconButton(
                           key: const Key('auth-back'),
                           tooltip: AuthCopy.of(context).back,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            side: const BorderSide(color: V2.line),
-                          ),
                           onPressed: () => cancelAuthentication(context),
-                          icon: const Icon(StitchSymbols.chevronLeft, size: 16),
+                          padding: EdgeInsets.zero,
+                          icon: Container(
+                            width: 38,
+                            height: 38,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: V2.line),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              StitchSymbols.chevronLeft,
+                              size: 16,
+                            ),
+                          ),
                         )
                       : const SizedBox(height: 40),
                 ),
@@ -64,13 +77,13 @@ class AuthFrame extends StatelessWidget {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
-                  vertical: 16,
+                  vertical: 20,
                 ),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: 440,
-                      minHeight: (bounds.maxHeight - 32).clamp(
+                      minHeight: (bounds.maxHeight - 40).clamp(
                         0,
                         double.infinity,
                       ),
@@ -202,7 +215,10 @@ InputDecoration authFieldDecoration(
     color: V2.action,
     height: 1.4,
   ),
-  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+  contentPadding: EdgeInsets.symmetric(
+    horizontal: 16,
+    vertical: hint == null ? 14 : 11,
+  ),
   border: OutlineInputBorder(
     borderRadius: BorderRadius.circular(16),
     borderSide: const BorderSide(color: V2.line),

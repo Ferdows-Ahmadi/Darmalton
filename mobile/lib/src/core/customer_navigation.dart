@@ -28,7 +28,7 @@ enum CustomerDestination {
   home('/catalogue', 'خانه', 'Home', Icons.home_outlined, Icons.home_rounded),
   categories(
     '/categories',
-    'دسته‌بندی',
+    'دسته‌ها',
     'Categories',
     Icons.grid_view_outlined,
     Icons.grid_view_rounded,
@@ -56,14 +56,14 @@ enum CustomerDestination {
   ),
   account(
     '/profile',
-    'حساب',
+    'حساب من',
     'Account',
     Icons.person_outline_rounded,
     Icons.person_rounded,
   ),
   favorites(
     '/favorites',
-    'علاقه‌مندی‌ها',
+    'علاقه‌مندی',
     'Favorites',
     Icons.favorite_border_rounded,
     Icons.favorite_rounded,

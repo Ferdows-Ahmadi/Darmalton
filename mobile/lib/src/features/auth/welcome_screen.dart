@@ -5,6 +5,7 @@ import '../../core/auth_gate.dart';
 import '../../core/providers.dart';
 import '../../core/widgets.dart' show GoogleAuthButton;
 import '../../presentation/v2/tokens.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'auth_components.dart';
 import 'auth_copy.dart';
 
@@ -26,7 +27,7 @@ class WelcomeScreen extends ConsumerWidget {
             child: Column(
               children: [
                 SizedBox(
-                  height: h * .57,
+                  height: h * .605,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -34,7 +35,7 @@ class WelcomeScreen extends ConsumerWidget {
                           Image.asset(
                             'assets/stitch/welcome.webp',
                             fit: BoxFit.cover,
-                            alignment: const Alignment(0, .25),
+                            alignment: Alignment.topCenter,
                             key: const Key('welcome-photo'),
                             excludeFromSemantics: true,
                           ),
@@ -54,14 +55,35 @@ class WelcomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      const Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: 128,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0xD9FAF7F2),
+                                Color(0x66FAF7F2),
+                                Color(0x00FAF7F2),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                       SafeArea(
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: Padding(
-                            padding: const EdgeInsets.only(top: 28),
+                            padding: const EdgeInsets.only(top: 32),
                             child: Image.asset(
                               'assets/stitch/wordmark.webp',
-                              height: 32,
+                              width: 66,
+                              height: 44,
+                              fit: BoxFit.contain,
                               semanticLabel: 'Darmalton',
                             ),
                           ),
@@ -86,9 +108,10 @@ class WelcomeScreen extends ConsumerWidget {
                             ),
                             textAlign: TextAlign.center,
                             style: V2.text(
-                              23,
+                              24,
                               weight: FontWeight.bold,
                               color: V2.ink,
+                              height: 1.375,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -125,6 +148,8 @@ class WelcomeScreen extends ConsumerWidget {
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size.fromHeight(48),
                               backgroundColor: Colors.white,
+                              foregroundColor: V2.ink,
+                              side: const BorderSide(color: V2.line),
                             ),
                             child: Text(c.createAccount),
                           ),
@@ -148,7 +173,7 @@ class WelcomeScreen extends ConsumerWidget {
                               }
                             },
                           ),
-                          TextButton(
+                          TextButton.icon(
                             key: const Key('welcome-guest'),
                             onPressed: busy
                                 ? null
@@ -162,7 +187,12 @@ class WelcomeScreen extends ConsumerWidget {
                                       context.go('/catalogue');
                                     }
                                   },
-                            child: Text(c.guest),
+                            icon: const Icon(
+                              StitchSymbols.arrowForward,
+                              size: 16,
+                            ),
+                            iconAlignment: IconAlignment.end,
+                            label: Text(c.guest),
                           ),
                         ],
                       ),

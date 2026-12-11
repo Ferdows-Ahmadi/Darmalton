@@ -36,7 +36,7 @@ void main() {
       expect(tester.getRect(dock).bottom, 844 - 34);
       expect(
         tester.getRect(find.byType(V2ProductGallery)).top,
-        tester.getRect(scroll).top,
+        tester.getRect(scroll).top + 8,
       );
       tester.view.padding = const FakeViewPadding(top: 42, bottom: 58);
       await tester.pumpAndSettle();
@@ -70,6 +70,10 @@ void main() {
       );
       await tester.pumpWidget(page(medicine));
       await tester.pumpAndSettle();
+      final description = find.byKey(const ValueKey('detail-info-0'));
+      expect(find.text('محتوای دری برای این بخش موجود نیست.'), findsNothing);
+      await tester.tap(description);
+      await tester.pumpAndSettle();
       expect(find.text('محتوای دری برای این بخش موجود نیست.'), findsOneWidget);
       expect(find.text(medicine.description), findsNothing);
       await tester.tap(find.byKey(const Key('detail-show-original')));
@@ -85,13 +89,21 @@ void main() {
       await tester.pumpWidget(page(Medicine.fromJson(fixture.sku('b'))));
       await tester.pumpAndSettle();
       expect(find.text(medicine.storageInstructions), findsNothing);
+      expect(find.byKey(const Key('detail-show-original')), findsNothing);
+      await tester.tap(description);
+      await tester.pumpAndSettle();
       expect(
-        find.text('توضیحات تأییدشده برای این بسته موجود نیست.'),
+        find.text(
+          'معلومات اختصاصی این بسته در کاتالوگ موجود نیست. برچسپ بسته را ببینید.',
+        ),
         findsOneWidget,
       );
       expect(find.byKey(const Key('detail-show-original')), findsNothing);
 
       await tester.pumpWidget(page(medicine));
+      await tester.pumpAndSettle();
+      expect(find.text('محتوای دری برای این بخش موجود نیست.'), findsNothing);
+      await tester.tap(description);
       await tester.pumpAndSettle();
       expect(find.text('محتوای دری برای این بخش موجود نیست.'), findsOneWidget);
       expect(find.text(medicine.description), findsNothing);
@@ -118,6 +130,8 @@ void main() {
             ),
           ),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('detail-info-0')));
         await tester.pumpAndSettle();
         expect(
           find.text(

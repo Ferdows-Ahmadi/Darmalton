@@ -19,9 +19,20 @@ class SettingsInfoScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (kind == SettingsInfoKind.help || kind == SettingsInfoKind.contact) {
-      return SupportCenter(initialThread: GoRouterState.of(context).uri.queryParameters['conversation']);
+      return SupportCenter(
+        initialThread: GoRouterState.of(
+          context,
+        ).uri.queryParameters['conversation'],
+      );
     }
     final content = _content(kind);
+    if (kind == SettingsInfoKind.privacy) {
+      return SupportHistoryScreen(
+        privacyNotice: content.body,
+        showPrivacyFirst:
+            GoRouterState.of(context).uri.queryParameters['tab'] != 'support',
+      );
+    }
     return Scaffold(
       appBar: WorkflowHeader(content.title, fallback: '/profile'),
       body: ListView(
@@ -88,10 +99,12 @@ class SettingsInfoScreen extends StatelessWidget {
     body: DariStrings.t(
       'توکن ورود در ذخیره امن دستگاه نگهداری می‌شود. مشخصات عمومی کاتالوگ ممکن است برای '
           'استفاده آفلاین ذخیره شود، اما قیمت، موجودی، وضعیت سفارش، نسخه و پرداخت در کش عمومی '
-          'ذخیره نمی‌شود. نسخه‌های ارسالی فقط برای مالک و کارکنان مجاز قابل دسترس است.',
+          'ذخیره نمی‌شود. نسخه‌های ارسالی فقط برای مالک و کارکنان مجاز قابل دسترس است.\n\n'
+          'عکس پروفایل و معلومات صحی اختیاری از راه حساب شما در دسترس است.',
       'The sign-in token is stored in secure device storage. Public catalogue details may be '
           'cached for offline use, but prices, stock, order status, prescriptions, and payments '
-          'are never stored in the public cache. Uploaded prescriptions are visible only to their owner and authorized staff.',
+          'are never stored in the public cache. Uploaded prescriptions are visible only to their owner and authorized staff.\n\n'
+          'Your profile photo and optional health information are available through your account.',
     ),
   ),
   SettingsInfoKind.help => (

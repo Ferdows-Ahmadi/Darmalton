@@ -34,6 +34,20 @@ def test_email_service_missing_rolls_back_signup(api_client, settings):
     assert not User.objects.filter(email="local@example.test").exists()
 
 
+def test_legacy_registration_preserves_session_response_until_smtp_cutover(
+    api_client, settings, mailoutbox
+):
+    settings.REQUIRE_REGISTRATION_EMAIL_VERIFICATION = False
+    settings.ACCOUNT_LINK_URL = ""
+    credentials = {"email": "legacy-signup@example.test", "password": "Safe-Strong-456!"}
+    result = post(api_client, "register", credentials)
+    assert result.status_code == 201
+    assert result.data["access"] and result.data["refresh"]
+    assert result.data["user"]["email_verified_at"] is None
+    assert not mailoutbox
+    assert post(api_client, "login", credentials).status_code == 200
+
+
 def test_reset_uses_non_disclosing_response_and_invalidates_old_session(
     api_client, user, mailoutbox, confirm_account_email
 ):

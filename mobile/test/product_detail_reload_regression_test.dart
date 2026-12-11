@@ -228,11 +228,24 @@ void main() {
       await tester.pumpWidget(controlled.page());
       await tester.pumpAndSettle();
       final list = find.byKey(const PageStorageKey('detail-a'));
+      final description = find.byKey(const ValueKey('detail-info-0'));
+      await tester.scrollUntilVisible(
+        description,
+        180,
+        scrollable: find
+            .descendant(of: list, matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.ensureVisible(description);
+      await tester.tap(description);
+      await tester.pumpAndSettle();
       final identity = find.byKey(const Key('detail-name'));
       final scrollable = find
           .descendant(of: list, matching: find.byType(Scrollable))
           .first;
       final position = tester.state<ScrollableState>(scrollable).position;
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
       final initialTop = tester.getTopLeft(identity).dy;
       final viewportTop = tester.getTopLeft(list).dy;
       expect(viewportTop, greaterThan(30));

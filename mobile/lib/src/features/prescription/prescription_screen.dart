@@ -504,6 +504,7 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
       child: Scaffold(
         appBar: WorkflowHeader(
           DariStrings.t('ارسال نسخه', 'Upload prescription'),
+          height: WorkflowHeader.compactHeight,
         ),
         backgroundColor: V2.surface,
         body: RefreshIndicator(

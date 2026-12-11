@@ -35,6 +35,7 @@ ROOT_URLCONF = "pharmacy.emulator_urls"
 REVIEW_PRODUCT_PHOTO_ROOT = (
     Path(__file__).resolve().parents[2] / "design" / "stitch-review-product-photos"
 )
+REVIEW_SIMULATE_PURCHASES = os.getenv("DARMALTON_REVIEW_SIMULATE_PURCHASES") == "true"
 EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
 EMAIL_FILE_PATH = REVIEW_ROOT / "mail"
 DEBUG = True

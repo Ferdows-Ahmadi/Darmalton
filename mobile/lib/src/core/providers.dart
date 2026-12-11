@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show FormData, MultipartFile;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'api_client.dart';
@@ -153,7 +154,10 @@ class AuthController extends AsyncNotifier<User?> {
       data: data,
     );
     if (response.data?['verification_required'] == true) {
-      throw const ApiException('Verification required', code: 'email_verification_required');
+      throw const ApiException(
+        'Verification required',
+        code: 'email_verification_required',
+      );
     }
     return response.data!;
   });
@@ -244,12 +248,44 @@ class AuthController extends AsyncNotifier<User?> {
     final generation = _authenticationGeneration;
     final response = await _api.patch<Map<String, dynamic>>(
       '/auth/me/',
-      data: {'preferred_language': const {'en','fa','ps'}.contains(languageCode) ? languageCode : 'fa'},
+      data: {
+        'preferred_language': const {'en', 'fa', 'ps'}.contains(languageCode)
+            ? languageCode
+            : 'fa',
+      },
     );
     final updated = User.fromJson(response.data!);
     if (_isCurrent(generation) &&
         state.value?.id == current.id &&
         updated.id == current.id) {
+      state = AsyncData(updated);
+    }
+  }
+
+  Future<void> updateAvatar(List<int>? pixels) async {
+    final owner = state.value?.id;
+    final generation = _authenticationGeneration;
+    if (owner == null || !_isCurrent(generation)) {
+      throw const ApiException('Authentication required', statusCode: 401);
+    }
+    const path = '/auth/me/avatar/';
+    final Map<String, dynamic> payload;
+    if (pixels == null) {
+      await _api.delete(path);
+      if (!_isCurrent(generation)) return;
+      payload = (await _api.get<Map<String, dynamic>>('/auth/me/')).data!;
+    } else {
+      payload = (await _api.post<Map<String, dynamic>>(
+        path,
+        data: FormData.fromMap({
+          'image': MultipartFile.fromBytes(pixels, filename: 'avatar'),
+        }),
+      )).data!;
+    }
+    final updated = User.fromJson(payload);
+    if (_isCurrent(generation) &&
+        state.value?.id == owner &&
+        updated.id == owner) {
       state = AsyncData(updated);
     }
   }
@@ -363,7 +399,8 @@ class CatalogueQuery {
   final String ordering;
 
   bool get hasLiveFilters =>
-      collection.isNotEmpty || shopperCategory.isNotEmpty ||
+      collection.isNotEmpty ||
+      shopperCategory.isNotEmpty ||
       offers ||
       manufacturer.isNotEmpty ||
       prescriptionRequired != null ||
@@ -392,7 +429,8 @@ class CatalogueQuery {
     collection,
     search,
     offers,
-    category, shopperCategory,
+    category,
+    shopperCategory,
     manufacturer,
     prescriptionRequired,
     inStock,
@@ -541,7 +579,8 @@ final medicinesProvider = StreamProvider.family<List<Medicine>, CatalogueQuery>(
             query: {
               if (query.search.isNotEmpty) 'search': query.search,
               if (query.category.isNotEmpty) 'category': query.category,
-              if (query.shopperCategory.isNotEmpty) 'shopper_category': query.shopperCategory,
+              if (query.shopperCategory.isNotEmpty)
+                'shopper_category': query.shopperCategory,
               if (query.collection.isNotEmpty) 'collection': query.collection,
               if (query.manufacturer.isNotEmpty)
                 'manufacturer': query.manufacturer,
@@ -926,10 +965,21 @@ class CartController extends AsyncNotifier<Cart> {
     String? prescriptionId,
   }) async {
     if (!medicine.canOrder) {
-      throw ApiException(DariStrings.t('وضعیت عرضه در دست بررسی فارمسست است.', 'Dispensing status is under pharmacist review.'));
+      throw ApiException(
+        DariStrings.t(
+          'وضعیت عرضه در دست بررسی فارمسست است.',
+          'Dispensing status is under pharmacist review.',
+        ),
+      );
     }
-    if(medicine.prescriptionRequired && (prescriptionId == null || prescriptionId.isEmpty)) {
-      throw ApiException(DariStrings.t('برای این بسته نسخهٔ تأییدشده لازم است.', 'This pack requires an approved prescription.'));
+    if (medicine.requiresPrescriptionForPurchase &&
+        (prescriptionId == null || prescriptionId.isEmpty)) {
+      throw ApiException(
+        DariStrings.t(
+          'برای این بسته نسخهٔ تأییدشده لازم است.',
+          'This pack requires an approved prescription.',
+        ),
+      );
     }
     final user = ref.read(authProvider).value;
     if (user == null) {

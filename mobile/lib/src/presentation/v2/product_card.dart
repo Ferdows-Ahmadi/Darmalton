@@ -175,7 +175,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
     final canAdd =
         live &&
         m.canOrder &&
-        !m.prescriptionRequired &&
+        !m.requiresPrescriptionForPurchase &&
         m.inStock &&
         m.currentPrice != null;
     final lang = Localizations.localeOf(context).languageCode;
@@ -200,7 +200,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
         : '';
     final tip = canAdd
         ? DariStrings.t('افزودن به سبد', 'Add to cart')
-        : live && m.inStock && m.canOrder && m.prescriptionRequired
+        : live && m.inStock && m.canOrder && m.requiresPrescriptionForPurchase
         ? DariStrings.t('مشاهده روند نسخه', 'View prescription flow')
         : DariStrings.t('مشاهده جزئیات محصول', 'View product details');
     final stitch = widget.stitchHome;
@@ -236,7 +236,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                   ),
                   decoration: BoxDecoration(
                     color: V2.tint,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(stitch == null ? 8 : 4),
                   ),
                   child: Text(
                     label,
@@ -279,7 +279,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                               (live &&
                                   m.inStock &&
                                   m.canOrder &&
-                                  m.prescriptionRequired))) {
+                                  m.requiresPrescriptionForPurchase))) {
                         widget.onAction!(m);
                       } else if (canAdd) {
                         add();
@@ -299,17 +299,19 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                     : stitch != null
                     ? 12
                     : 14,
-                backgroundColor: m.prescriptionRequired
+                backgroundColor: m.requiresPrescriptionForPurchase
                     ? V2.action
                     : Colors.white,
-                foregroundColor: m.prescriptionRequired ? Colors.white : V2.ink,
+                foregroundColor: m.requiresPrescriptionForPurchase
+                    ? Colors.white
+                    : V2.ink,
                 child: busy
                     ? const SizedBox.square(
                         dimension: 13,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Icon(
-                        m.prescriptionRequired
+                        m.requiresPrescriptionForPurchase
                             ? stitch == null
                                   ? Icons.description_outlined
                                   : StitchSymbols.uploadFile

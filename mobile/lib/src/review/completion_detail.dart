@@ -14,13 +14,8 @@ import '../presentation/v2/tokens.dart';
 
 /// An immediate calculation from a verified unit amount, never a server quote.
 /// Decimal strings remain exact even when values exceed JavaScript precision.
-String? completionItemSubtotal(String? unitPrice, int quantity) {
-  final cents = PriceQuote.moneyMinor(unitPrice);
-  if (cents == null || quantity < 1) return null;
-  final total = cents * BigInt.from(quantity);
-  return '${total ~/ BigInt.from(100)}.'
-      '${(total % BigInt.from(100)).toString().padLeft(2, '0')}';
-}
+String? completionItemSubtotal(String? unitPrice, int quantity) =>
+    calculateV2Subtotal(unitPrice, quantity);
 
 /// Review-only Product Detail. The normal application route is untouched.
 /// The caller owns the existing Cart/Rx navigation and authorization boundary.

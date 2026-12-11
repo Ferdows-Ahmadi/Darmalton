@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../presentation/v2/care_layout.dart';
 import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +20,7 @@ class AccountHeader extends ConsumerWidget implements PreferredSizeWidget {
   final VoidCallback back;
   final bool enabled;
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => const Size.fromHeight(60);
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final copy = AccountCopy.of(context);
@@ -34,6 +36,7 @@ class AccountHeader extends ConsumerWidget implements PreferredSizeWidget {
         : null;
     return WorkflowHeader(
       auth.value == null ? copy.guestTitle : copy.title,
+      height: preferredSize.height,
       onBack: back,
       backEnabled: enabled,
       backKey: const Key('account-back'),
@@ -60,13 +63,40 @@ class AccountHeader extends ConsumerWidget implements PreferredSizeWidget {
   }
 }
 
-class AccountAvatar extends StatelessWidget {
+final _accountAvatarProvider = FutureProvider.autoDispose
+    .family<Uint8List, (String, String)>((ref, avatar) async {
+      final (owner, revision) = avatar;
+      final session = ref.watch(authProvider).value;
+      if (session?.id != owner || session?.avatarRevision != revision) {
+        return Uint8List(0);
+      }
+      final bytes = await ref
+          .watch(apiClientProvider)
+          .privateDocument('/auth/me/avatar/');
+      return Uint8List.fromList(bytes);
+    }, retry: (_, _) => null);
+
+class AccountAvatar extends ConsumerWidget {
   const AccountAvatar({required this.user, this.size = 58, super.key});
   final User user;
   final double size;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final initials = accountInitials(user);
+    final revision = user.avatarRevision;
+    final bytes = revision == null
+        ? null
+        : ref.watch(_accountAvatarProvider((user.id, revision))).asData?.value;
+    if (bytes != null && bytes.isNotEmpty) {
+      return ClipOval(
+        child: Image.memory(
+          bytes,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
     return Container(
       width: size,
       height: size,
@@ -98,7 +128,34 @@ class AccountSummary extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         children: [
-          AccountAvatar(user: user, size: 72),
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: V2.tint),
+                ),
+                child: AccountAvatar(user: user, size: 72),
+              ),
+              PositionedDirectional(
+                end: -8,
+                bottom: -6,
+                child: IconButton(
+                  onPressed: open,
+                  padding: EdgeInsets.zero,
+                  tooltip: copy.t('تغییر عکس پروفایل', 'Change profile photo'),
+                  icon: const CircleAvatar(
+                    radius: 13,
+                    backgroundColor: Colors.white,
+                    foregroundColor: V2.action,
+                    child: Icon(StitchSymbols.photoCamera, size: 14),
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           Text(
             accountName(user).isEmpty ? copy.title : accountName(user),

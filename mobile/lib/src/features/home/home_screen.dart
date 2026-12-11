@@ -415,7 +415,7 @@ class V2HomeScreen extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Padding(
                       padding: V2.gutter,
                       child: DecoratedBox(
@@ -474,13 +474,24 @@ class V2HomeScreen extends ConsumerWidget {
                                     color: V2.ink,
                                     borderRadius: BorderRadius.circular(99),
                                   ),
-                                  child: Text(
-                                    t('ارسال نسخه', 'Upload'),
-                                    style: V2.text(
-                                      11,
-                                      color: Colors.white,
-                                      weight: FontWeight.w600,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        StitchSymbols.uploadFile,
+                                        color: Colors.white,
+                                        size: 14,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        t('ارسال نسخه', 'Upload'),
+                                        style: V2.text(
+                                          11,
+                                          color: Colors.white,
+                                          weight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -490,7 +501,7 @@ class V2HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     if (supplements.isNotEmpty) ...[
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                       rail(
                         'home-collection-supplements',
                         t('ویتامین‌ها و مراقبت پوست', 'Vitamins & skin care'),

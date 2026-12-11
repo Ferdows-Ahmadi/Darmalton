@@ -11,6 +11,7 @@ class User {
     required this.role,
     this.preferredLanguage = 'fa',
     this.phone,
+    this.avatarRevision,
     this.emailVerified = false,
   });
 
@@ -26,6 +27,7 @@ class User {
         : 'fa',
     emailVerified: json['email_verified_at'] != null,
     phone: json['phone'] as String?,
+    avatarRevision: json['avatar_revision'] as String?,
   );
 
   final String id;
@@ -35,6 +37,7 @@ class User {
   final String role;
   final String preferredLanguage;
   final String? phone;
+  final String? avatarRevision;
   final bool emailVerified;
 
   String get displayName {
@@ -257,12 +260,14 @@ class MedicineRetail {
     this.description,
     this.use,
     this.storage,
+    this.galleryUrls = const [],
   ]);
   final Map<String, String> name, strength, pack;
   final String? imageUrl, thumbnailUrl, detailImageUrl;
   final Map<String, String> form, variantLabel, generic;
   final Map<String, String>? description, use, storage;
   final List<String> relatedSkus, ingredients;
+  final List<String> galleryUrls;
 
   factory MedicineRetail.fromJson(Map<String, dynamic> json) {
     Map<String, String> localized(String field) =>
@@ -301,6 +306,9 @@ class MedicineRetail {
       json.containsKey('description') ? localized('description') : null,
       json.containsKey('use') ? localized('use') : null,
       json.containsKey('storage') ? localized('storage') : null,
+      unavailable
+          ? const []
+          : List<String>.from(json['gallery_urls'] as List? ?? const []),
     );
   }
 
@@ -320,6 +328,7 @@ class MedicineRetail {
     if (use != null) 'use': use,
     if (storage != null) 'storage': storage,
     'related_skus': relatedSkus,
+    if (galleryUrls.isNotEmpty) 'gallery_urls': galleryUrls,
     if (ingredients.isNotEmpty) 'source_detail': {'ingredients': ingredients},
   };
 
@@ -517,9 +526,15 @@ class Medicine {
       : !const {'prescription', 'non_prescription'}.contains(dispensingStatus);
   bool get canOrder =>
       !needsDispensingReview ||
+      reviewStandardCheckout ||
       (const bool.fromEnvironment('DARMALTON_DEMO') &&
           (demoPurchaseMode ==
               (prescriptionRequired ? 'prescription' : 'standard')));
+  bool get reviewStandardCheckout =>
+      const bool.fromEnvironment('DARMALTON_EMULATOR_REVIEW') &&
+      demoPurchaseMode == 'review_standard';
+  bool get requiresPrescriptionForPurchase =>
+      prescriptionRequired && !reviewStandardCheckout;
   final String familyCode;
   final String manufacturerDari, genericNameDari;
   String get displayManufacturer =>
@@ -700,6 +715,9 @@ class CartItem {
   final String? prescriptionId;
   final PriceQuote? pricing;
   final CartAuthorization? authorization;
+  bool get requiresPrescription =>
+      medicine.requiresPrescriptionForPurchase ||
+      (medicine.prescriptionRequired && prescriptionId != null);
 }
 
 class Cart {
@@ -867,7 +885,8 @@ class Order {
     required this.orderNumber,
     required this.status,
     required this.paymentMethod,
-    this.transferInstructions = '', this.deliveryMethod = 'STANDARD',
+    this.transferInstructions = '',
+    this.deliveryMethod = 'STANDARD',
     required this.paymentStatus,
     required this.currencyCode,
     required this.subtotal,

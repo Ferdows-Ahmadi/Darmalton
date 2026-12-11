@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from catalog.dispensing import require_dispensing_clearance
+from catalog.dispensing import purchase_requires_prescription, require_dispensing_clearance
 from catalog.models import InventoryBatch, Medicine, PharmacyBranch
 from operations.models import InventoryTransaction
 from operations.services import record_inventory_change
@@ -143,7 +143,9 @@ def create_order(
         require_dispensing_clearance(medicine)
         if medicine.status != Medicine.Status.ACTIVE:
             raise ValidationError(f"{medicine.brand_name} is no longer available.")
-        if medicine.prescription_required:
+        if purchase_requires_prescription(medicine) or (
+            medicine.prescription_required and cart_item.prescription_id
+        ):
             if not cart_item.prescription:
                 raise ValidationError(f"{medicine.brand_name} requires an approved prescription.")
             validated = validate_prescription_authorization(

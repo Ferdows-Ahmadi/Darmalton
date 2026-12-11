@@ -1,4 +1,3 @@
-import '../../presentation/v2/care_layout.dart';
 import 'package:flutter/material.dart';
 import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import '../../core/models.dart';
 import '../../core/providers.dart';
 import '../../core/push_session.dart';
 import '../../presentation/v2/tokens.dart';
+import '../../presentation/v2/workflow_header.dart';
 import '../cart/cart_components.dart' show CartColors, cartCount;
 import 'notification_copy.dart';
 import 'notification_data.dart';
@@ -68,11 +68,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final auth = ref.watch(authProvider);
     final count = ref.watch(unreadCountProvider);
     final data = ref.watch(inboxProvider(unread));
+    final topic = ref.watch(inboxTopicProvider);
     final signedIn = !auth.isLoading && !auth.hasError && auth.value != null;
+    final canMark = signedIn && !count.hasError && (count.value ?? 0) > 0;
     return Scaffold(
       backgroundColor: V2.surface,
       appBar: NotificationHeader(
         back: () => context.canPop() ? context.pop() : context.go('/profile'),
+        markAll: canMark ? markAll : null,
+        marking: marking,
       ),
       body: SafeArea(
         top: false,
@@ -86,102 +90,70 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: V2.surface,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.all(4),
-                        child: Row(
+                      if (signedIn)
+                        Wrap(
+                          spacing: 6,
                           children: [
-                            for (final option in [false, true])
-                              Expanded(
-                                child: InkWell(
-                                  key: Key(
-                                    option
-                                        ? 'notifications-unread'
-                                        : 'notifications-all',
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                  onTap: () => setState(() => unread = option),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: unread == option
-                                          ? CartColors.aqua
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      option
-                                          ? copy.unread(
-                                              count.hasError || count.isLoading
-                                                  ? null
-                                                  : count.value,
-                                            )
-                                          : copy.all,
-                                      textAlign: TextAlign.center,
-                                      style: V2.text(
-                                        11.5,
-                                        color: unread == option
-                                            ? V2.action
-                                            : V2.muted,
-                                        weight: unread == option
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                      ),
-                                    ),
-                                  ),
+                            for (final (value, label, onlyUnread) in [
+                              ('', copy.all, false),
+                              ('orders', copy.t('سفارش‌ها', 'Orders'), false),
+                              (
+                                'prescriptions',
+                                copy.t('نسخه‌ها', 'Prescriptions'),
+                                false,
+                              ),
+                              ('support', copy.t('پشتیبانی', 'Support'), false),
+                              (
+                                '',
+                                copy.unread(
+                                  count.hasValue ? count.value : null,
                                 ),
+                                true,
+                              ),
+                            ])
+                              ChoiceChip(
+                                key: Key(
+                                  onlyUnread
+                                      ? 'notifications-unread'
+                                      : value.isEmpty
+                                      ? 'notifications-all'
+                                      : 'notifications-topic-$value',
+                                ),
+                                showCheckmark: false,
+                                label: Text(label),
+                                labelPadding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                selected:
+                                    unread == onlyUnread && topic == value,
+                                selectedColor: V2.action,
+                                backgroundColor: Colors.white,
+                                labelStyle: V2.text(
+                                  11,
+                                  color: unread == onlyUnread && topic == value
+                                      ? Colors.white
+                                      : V2.ink,
+                                  weight: FontWeight.w600,
+                                ),
+                                shape: const StadiumBorder(
+                                  side: BorderSide(color: V2.line),
+                                ),
+                                onSelected: (_) {
+                                  setState(() => unread = onlyUnread);
+                                  ref
+                                      .read(inboxTopicProvider.notifier)
+                                      .setTopic(value);
+                                },
                               ),
                           ],
-                        ),
-                      ),
-                      if (signedIn)
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final x in [
-                                ('', 'همه', 'All'),
-                                ('orders', 'سفارش‌ها', 'Orders'),
-                                ('prescriptions', 'نسخه‌ها', 'Prescriptions'),
-                                ('support', 'پشتیبانی', 'Support'),
-                              ])
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: 6,
-                                  ),
-                                  child: ChoiceChip(
-                                    showCheckmark: false,
-                                    label: Text(copy.t(x.$2, x.$3)),
-                                    selected:
-                                        ref.watch(inboxTopicProvider) == x.$1,
-                                    onSelected: (_) => ref
-                                        .read(inboxTopicProvider.notifier)
-                                        .setTopic(x.$1),
-                                  ),
-                                ),
-                            ],
-                          ),
                         ),
                       if (signedIn)
                         const Padding(
                           padding: EdgeInsets.only(top: 10),
                           child: PushPermissionNotice(),
-                        ),
-                      if (signedIn && !count.hasError && (count.value ?? 0) > 0)
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: TextButton(
-                            onPressed: marking ? null : markAll,
-                            child: Text(
-                              copy.readAll,
-                              style: V2.text(11, color: V2.action),
-                            ),
-                          ),
                         ),
                       if (actionError != null)
                         Text(
@@ -328,35 +300,45 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 }
 
 class NotificationHeader extends ConsumerWidget implements PreferredSizeWidget {
-  const NotificationHeader({required this.back, super.key});
+  const NotificationHeader({
+    required this.back,
+    this.markAll,
+    this.marking = false,
+    super.key,
+  });
   final VoidCallback back;
+  final VoidCallback? markAll;
+  final bool marking;
   @override
-  Size get preferredSize => const Size.fromHeight(52);
+  Size get preferredSize =>
+      const Size.fromHeight(WorkflowHeader.standardHeight);
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final count = ref.watch(unreadCountProvider);
     final copy = NotificationCopy.of(context);
-    return AppBar(
-      toolbarHeight: 52,
-      centerTitle: false,
-      titleSpacing: 0,
-      leading: IconButton(
-        key: const Key('notifications-back'),
-        onPressed: back,
-        tooltip: copy.back,
-        icon: const Icon(Icons.arrow_back_rounded, size: 23),
-      ),
-      title: Text(copy.title),
+    return WorkflowHeader(
+      copy.title,
+      onBack: back,
+      backKey: const Key('notifications-back'),
       actions: [
-        IconButton(
-          tooltip: copy.refresh,
-          onPressed: () => refreshNotifications(ref),
-          icon: Badge(
-            isLabelVisible: !count.hasError && (count.value ?? 0) > 0,
-            label: Text(cartCount(count.value ?? 0)),
-            child: const Icon(Icons.refresh_rounded, size: 22),
+        if (markAll != null)
+          TextButton(
+            onPressed: marking ? null : markAll,
+            child: Text(
+              copy.readAll,
+              style: V2.text(11, color: V2.action, weight: FontWeight.w700),
+            ),
+          )
+        else
+          IconButton(
+            tooltip: copy.refresh,
+            onPressed: () => refreshNotifications(ref),
+            icon: Badge(
+              isLabelVisible: !count.hasError && (count.value ?? 0) > 0,
+              label: Text(cartCount(count.value ?? 0)),
+              child: const Icon(Icons.refresh_rounded, size: 22),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -470,8 +452,12 @@ class NotificationRow extends ConsumerWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 7),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-        decoration: careSurface(
-          color: item.isRead ? Colors.white : const Color(0xffedf3ff),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: V2.cardRadius,
+          border: Border.all(
+            color: item.isRead ? V2.line : V2.action.withValues(alpha: .24),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,8 +466,8 @@ class NotificationRow extends ConsumerWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: semantic.$2,
-                shape: BoxShape.circle,
+                color: item.isRead ? V2.ice : V2.tint,
+                borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(semantic.$1, color: semantic.$3, size: 23),
             ),

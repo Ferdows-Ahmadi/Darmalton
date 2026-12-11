@@ -295,7 +295,7 @@ class ApiClient {
   /// Authenticated user-selected attachment; never accept an API-provided URL.
   Future<List<int>> privateDocument(String path) async {
     if (!RegExp(
-      r'^/(prescriptions/[a-fA-F0-9-]{36}/file|support/conversations/[a-fA-F0-9-]{36}/attachments/[a-fA-F0-9-]{36})/$',
+      r'^/(auth/me/avatar|prescriptions/[a-fA-F0-9-]{36}/file|support/conversations/[a-fA-F0-9-]{36}/attachments/[a-fA-F0-9-]{36})/$',
     ).hasMatch(path)) {
       throw ArgumentError('Invalid document path');
     }

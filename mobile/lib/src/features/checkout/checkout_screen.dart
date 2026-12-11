@@ -271,8 +271,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
     final selected = records.where((a) => a.id == _selected).firstOrNull;
     final value = cart.value;
-    final hasRx =
-        value?.items.any((line) => line.medicine.prescriptionRequired) == true;
+    final hasRx = value?.items.any((line) => line.requiresPrescription) == true;
     final rx = hasRx
         ? ref.watch(checkoutRxProvider(value!))
         : const AsyncData(true);
@@ -324,6 +323,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         backgroundColor: V2.surface,
         appBar: WorkflowHeader(
           copy.title,
+          height: WorkflowHeader.compactHeight,
           backKey: const Key('address-back'),
           fallback: '/cart',
         ),

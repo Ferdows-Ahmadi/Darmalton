@@ -188,6 +188,7 @@ void main() {
     expect(formatV2Afn('100.00', 'en'), '100\u00a0AFN');
     expect(formatV2Afn('100.00', 'fa'), '۱۰۰\u00a0افغانی');
     expect(formatV2Afn('100.50', 'fa'), '۱۰۰٫۵۰\u00a0افغانی');
+    expect(formatV2Afn('1750.50', 'fa'), '۱٬۷۵۰٫۵۰\u00a0افغانی');
     expect(formatV2Afn('0.05', 'en'), '0.05\u00a0AFN');
     expect(
       formatV2Afn('12345678901234567890.0100', 'en'),

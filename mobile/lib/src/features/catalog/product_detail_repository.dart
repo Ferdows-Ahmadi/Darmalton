@@ -129,15 +129,48 @@ final productDetailProvider = FutureProvider.autoDispose
 final productRelatedProvider = FutureProvider.autoDispose
     .family<List<Medicine>, Medicine>((ref, selected) async {
       final approved = selected.retail?.relatedSkus ?? const [];
-      if (selected.dispensingStatus != 'non_prescription' || approved.isEmpty) return [];
       final api = ref.watch(apiClientProvider);
-      final matches = await Future.wait(approved.take(6).map((sku) async {
-        final response = await api.get<Map<String, dynamic>>('/medicines/',
-            skipAuthorization: true, query: {'search': sku, 'page_size': 10});
-        return (response.data?['results'] as List? ?? const [])
-          .map((raw) => Medicine.fromJson(Map<String,dynamic>.from(raw as Map)))
-          .where((m) => m.sku == sku && m.familyKey != selected.familyKey &&
-              !m.prescriptionRequired && m.dispensingStatus == 'non_prescription');
-      }));
+      if (selected.reviewStandardCheckout &&
+          selected.sku.startsWith('REVIEW-SHOWCASE-')) {
+        final response = await api.get<Map<String, dynamic>>(
+          '/medicines/',
+          skipAuthorization: true,
+          query: {'shopper_category': 'medical-devices', 'page_size': 12},
+        );
+        final rows = (response.data?['results'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(Medicine.fromJson)
+            .where(
+              (item) =>
+                  item.inStock &&
+                  !item.prescriptionRequired &&
+                  item.detailImage.isNotEmpty,
+            );
+        return groupMedicineFamilies(rows).take(4).toList();
+      }
+      if (selected.dispensingStatus != 'non_prescription' || approved.isEmpty) {
+        return [];
+      }
+      final matches = await Future.wait(
+        approved.take(6).map((sku) async {
+          final response = await api.get<Map<String, dynamic>>(
+            '/medicines/',
+            skipAuthorization: true,
+            query: {'search': sku, 'page_size': 10},
+          );
+          return (response.data?['results'] as List? ?? const [])
+              .map(
+                (raw) =>
+                    Medicine.fromJson(Map<String, dynamic>.from(raw as Map)),
+              )
+              .where(
+                (m) =>
+                    m.sku == sku &&
+                    m.familyKey != selected.familyKey &&
+                    !m.prescriptionRequired &&
+                    m.dispensingStatus == 'non_prescription',
+              );
+        }),
+      );
       return groupMedicineFamilies(matches.expand((rows) => rows));
     }, retry: (_, _) => null);

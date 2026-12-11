@@ -1,8 +1,13 @@
-param([switch]$Offline,[switch]$ProductionBundle,[string]$ApiUrl,[string]$InitScript)
+param([switch]$Offline,[switch]$ProductionBundle,[string]$ApiUrl,[string]$InitScript,[string]$GoogleClientId=$env:GOOGLE_CLIENT_ID)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if($ProductionBundle -and $ApiUrl -notmatch '^https://[^/]+/api/v1/?$'){throw 'Specify the intended HTTPS API endpoint for a production bundle.'}
 $defines=if($ProductionBundle){@("API_BASE_URL=$ApiUrl")}else{@('DARMALTON_EMULATOR_REVIEW=true','API_BASE_URL=http://127.0.0.1:8000/api/v1')}
+if($GoogleClientId){
+ $GoogleClientId=$GoogleClientId.Trim()
+ if($GoogleClientId -notmatch '^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$'){throw 'Supply a Google OAuth Web client ID.'}
+ $defines+=@("GOOGLE_CLIENT_ID=$GoogleClientId")
+}
 $out=Join-Path $root 'tmp/stitch-delivery'
 New-Item -ItemType Directory -Force $out |Out-Null
 Push-Location (Join-Path $root 'mobile')

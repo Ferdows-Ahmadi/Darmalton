@@ -54,12 +54,23 @@ def needs_prescription(queryset):
 
 def demo_purchase_mode(medicine):
     if (
+        getattr(settings, "REVIEW_SIMULATE_PURCHASES", False)
+        and settings.SETTINGS_MODULE == "pharmacy.emulator_settings"
+        and not settings.PRODUCTION
+        and dispensing_status(medicine) == "unverified"
+    ):
+        return "review_standard"
+    if (
         getattr(settings, "CUSTOMER_DEMO", False)
         and not settings.PRODUCTION
         and (medicine.source_inventory or {}).get("phase3_synthetic") is True
     ):
         return "prescription" if medicine.prescription_required else "standard"
     return None
+
+
+def purchase_requires_prescription(medicine):
+    return medicine.prescription_required and demo_purchase_mode(medicine) != "review_standard"
 
 
 def require_dispensing_clearance(medicine):

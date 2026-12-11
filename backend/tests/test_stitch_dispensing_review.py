@@ -8,14 +8,44 @@ from rest_framework.exceptions import ValidationError
 from accounts.models import User
 from catalog.dispensing import (
     confirmed_nonprescription,
+    demo_purchase_mode,
     dispensing_status,
     needs_prescription,
+    purchase_requires_prescription,
     require_dispensing_clearance,
 )
 from catalog.dispensing_review import classify_workbook_pack, review_token
 from catalog.models import DispensingReview, Medicine
 
 pytestmark = pytest.mark.django_db
+
+
+def test_simulated_checkout_is_explicit_and_isolated(medicine, settings):
+    medicine.sku = "REVIEW-SHOWCASE-PARA-500"
+    medicine.source_inventory = {"stitch_showcase": True, "test_fixture": True}
+    medicine.prescription_required = True
+    settings.CUSTOMER_DEMO = False
+    settings.REVIEW_SIMULATE_PURCHASES = True
+    assert demo_purchase_mode(medicine) is None
+    assert purchase_requires_prescription(medicine)
+    with pytest.raises(ValidationError):
+        require_dispensing_clearance(medicine)
+
+    settings.SETTINGS_MODULE = "pharmacy.emulator_settings"
+    assert demo_purchase_mode(medicine) == "review_standard"
+    assert not purchase_requires_prescription(medicine)
+    require_dispensing_clearance(medicine)
+    assert dispensing_status(medicine) == "unverified"
+    medicine.sku = "MED-0008"
+    medicine.source_inventory = {"Medicine Code / SKU": medicine.sku}
+    assert demo_purchase_mode(medicine) == "review_standard"
+    require_dispensing_clearance(medicine)
+    settings.REVIEW_SIMULATE_PURCHASES = False
+    assert demo_purchase_mode(medicine) is None
+    settings.REVIEW_SIMULATE_PURCHASES = True
+    settings.PRODUCTION = True
+    assert demo_purchase_mode(medicine) is None
+    assert purchase_requires_prescription(medicine)
 
 
 @pytest.fixture

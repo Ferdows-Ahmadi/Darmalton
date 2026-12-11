@@ -174,6 +174,9 @@ ANDROID_LINK_FINGERPRINTS = [
 APPLE_LINK_APP_ID = os.getenv("DARMALTON_APPLE_LINK_APP_ID", "").strip()
 ACCOUNT_LOGIN_URL = os.getenv("DARMALTON_ACCOUNT_LOGIN_URL", "").strip()
 ACCOUNT_LINK_URL = os.getenv("DARMALTON_ACCOUNT_LINK_URL", "").strip()
+REQUIRE_REGISTRATION_EMAIL_VERIFICATION = (
+    os.getenv("DARMALTON_REQUIRE_REGISTRATION_EMAIL_VERIFICATION", "true").lower() == "true"
+)
 EMAIL_BACKEND = os.getenv("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = os.getenv("DJANGO_EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("DJANGO_EMAIL_PORT", "587"))

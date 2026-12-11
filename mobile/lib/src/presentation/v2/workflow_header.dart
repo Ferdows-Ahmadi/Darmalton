@@ -5,6 +5,9 @@ import 'tokens.dart';
 
 /// A labelled, directional toolbar for transactional destinations.
 class WorkflowHeader extends StatelessWidget implements PreferredSizeWidget {
+  static const standardHeight = 61.0;
+  static const compactHeight = 57.0;
+
   const WorkflowHeader(
     this.title, {
     super.key,
@@ -13,20 +16,23 @@ class WorkflowHeader extends StatelessWidget implements PreferredSizeWidget {
     this.backKey,
     this.actions = const [],
     this.fallback = '/catalogue',
+    this.height = standardHeight,
   });
   final String title, fallback;
   final bool backEnabled;
   final Key? backKey;
   final VoidCallback? onBack;
   final List<Widget> actions;
+  final double height;
   @override
-  Size get preferredSize => const Size.fromHeight(54);
+  Size get preferredSize => Size.fromHeight(height);
   @override
   Widget build(BuildContext context) => AppBar(
     automaticallyImplyLeading: false,
     centerTitle: true,
     titleSpacing: 0,
-    toolbarHeight: 54,
+    toolbarHeight: height,
+    leadingWidth: 54,
     backgroundColor: V2.surface,
     foregroundColor: V2.ink,
     leading: IconButton(
@@ -51,8 +57,13 @@ class WorkflowHeader extends StatelessWidget implements PreferredSizeWidget {
       title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: V2.text(16, color: V2.ink, weight: FontWeight.w700, height: 1.15),
+      style: V2.text(
+        height == compactHeight ? 15 : 16,
+        color: V2.ink,
+        weight: FontWeight.w700,
+      ),
     ),
     actions: actions,
+    shape: const Border(bottom: BorderSide(color: V2.line)),
   );
 }

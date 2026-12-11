@@ -7,7 +7,7 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from catalog.dispensing import require_dispensing_clearance
+from catalog.dispensing import purchase_requires_prescription, require_dispensing_clearance
 from catalog.models import InventoryBatch, Medicine
 from catalog.package_derivatives import retired_review_thumbnail
 from catalog.pricing import quote_price, request_channel, request_pricing_context
@@ -193,7 +193,10 @@ class CartItemSerializer(serializers.ModelSerializer):
             require_dispensing_clearance(medicine)
         if medicine and medicine.status != Medicine.Status.ACTIVE:
             raise serializers.ValidationError({"medicine_id": "This medicine is inactive."})
-        if medicine and medicine.prescription_required:
+        if medicine and (
+            purchase_requires_prescription(medicine)
+            or (medicine.prescription_required and prescription)
+        ):
             if not prescription:
                 raise serializers.ValidationError(
                     {"prescription_id": "برای این دوا نسخه تأییدشده لازم است."}

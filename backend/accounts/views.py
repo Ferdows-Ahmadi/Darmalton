@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, DecimalField, Sum, Value
 from django.db.models.functions import Coalesce
@@ -34,6 +35,9 @@ class RegisterView(generics.GenericAPIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if not settings.REQUIRE_REGISTRATION_EMAIL_VERIFICATION:
+            user = serializer.save()
+            return response.Response(token_payload(user), status=status.HTTP_201_CREATED)
         with transaction.atomic():
             user = serializer.save(verification_required=True)
             issue(user, "verify", user.email)

@@ -82,26 +82,51 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
               key: Key('onboarding-photo-$i'),
             ),
           ),
-          const IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0, .42, .70, 1],
-                  colors: [
-                    Color(0x28000000),
-                    Colors.transparent,
-                    Color(0x880e0c0a),
-                    Color(0xfa191614),
-                  ],
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 112,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x73000000), Colors.transparent],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Align(
+            alignment: Alignment.bottomCenter,
+            child: FractionallySizedBox(
+              widthFactor: 1,
+              heightFactor: .3843,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0, .25, .58, 1],
+                      colors: [
+                        Colors.transparent,
+                        Color(0x59181715),
+                        Color(0xE0181715),
+                        V2.ink,
+                      ],
+                    ),
+                  ),
+                  child: SizedBox.expand(),
                 ),
               ),
             ),
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
               child: Column(
                 children: [
                   Row(
@@ -111,8 +136,10 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       TextButton(
                         onPressed: finish,
                         style: TextButton.styleFrom(
-                          backgroundColor: Colors.white,
+                          backgroundColor: V2.surface.withValues(alpha: .9),
                           foregroundColor: V2.ink,
+                          minimumSize: const Size(64, 32),
+                          textStyle: V2.text(12, weight: FontWeight.w600),
                         ),
                         child: Text(c.t('رد کردن', 'Skip')),
                       ),
@@ -133,27 +160,28 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                               scenes[page].$1,
                               style: const TextStyle(
                                 color: Color(0xffffd4bc),
-                                fontSize: 12,
+                                fontSize: 11,
+                                height: 1.5,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 7),
+                            const SizedBox(height: 8),
                             Text(
                               scenes[page].$2,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 29,
-                                height: 1.30,
+                                fontSize: 26,
+                                height: 1.25,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            const SizedBox(height: 9),
+                            const SizedBox(height: 8),
                             Text(
                               scenes[page].$3,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 15,
-                                height: 1.65,
+                                fontSize: 13,
+                                height: 1.625,
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -185,6 +213,9 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                                 ),
                                 FilledButton.icon(
                                   key: const Key('onboarding-next'),
+                                  style: FilledButton.styleFrom(
+                                    shape: const StadiumBorder(),
+                                  ),
                                   onPressed: page == 2
                                       ? finish
                                       : () {

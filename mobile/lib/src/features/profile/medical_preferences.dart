@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/phone_number.dart';
 import '../../core/providers.dart';
 import '../../core/strings.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import '../../presentation/v2/tokens.dart';
 
 class MedicalPreferences extends ConsumerStatefulWidget {
@@ -12,9 +14,14 @@ class MedicalPreferences extends ConsumerStatefulWidget {
 }
 
 class _MedicalState extends ConsumerState<MedicalPreferences> {
-  final note = TextEditingController(), entry = TextEditingController();
-  final allergies = <String>[];
-  bool ready = false, busy = false, expanded = false, dirty = false;
+  final note = TextEditingController();
+  final allergyEntry = TextEditingController();
+  final conditionEntry = TextEditingController();
+  final emergencyPhone = TextEditingController();
+  final allergies = <String>[], conditions = <String>[];
+  static const bloodGroups = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+  String bloodGroup = '';
+  bool ready = false, busy = false, dirty = false;
   String? feedback;
   bool get owned =>
       mounted && ref.read(authProvider).asData?.value?.id == widget.owner;
@@ -35,6 +42,11 @@ class _MedicalState extends ConsumerState<MedicalPreferences> {
         allergies
           ..clear()
           ..addAll((d['allergies'] as List).cast<String>());
+        conditions
+          ..clear()
+          ..addAll((d['chronic_conditions'] as List? ?? []).cast<String>());
+        bloodGroup = d['blood_group'] as String? ?? '';
+        emergencyPhone.text = d['emergency_phone'] as String? ?? '';
         note.text = d['medical_notes'] as String? ?? '';
         ready = true;
       });
@@ -54,6 +66,18 @@ class _MedicalState extends ConsumerState<MedicalPreferences> {
 
   Future<void> save() async {
     if (busy || !ready || !owned) return;
+    final String phone;
+    try {
+      phone = normalizeAfghanPhone(emergencyPhone.text, allowBlank: true);
+    } on FormatException {
+      setState(() {
+        feedback = DariStrings.t(
+          'شماره تماس اضطراری معتبر وارد کنید.',
+          'Enter a valid emergency contact number.',
+        );
+      });
+      return;
+    }
     setState(() {
       busy = true;
       feedback = null;
@@ -63,7 +87,13 @@ class _MedicalState extends ConsumerState<MedicalPreferences> {
           .read(apiClientProvider)
           .patch(
             '/auth/me/medical-profile/',
-            data: {'allergies': allergies, 'medical_notes': note.text.trim()},
+            data: {
+              'allergies': List.of(allergies),
+              'blood_group': bloodGroup,
+              'chronic_conditions': List.of(conditions),
+              'emergency_phone': phone,
+              'medical_notes': note.text.trim(),
+            },
           );
       if (owned) {
         setState(() {
@@ -88,9 +118,131 @@ class _MedicalState extends ConsumerState<MedicalPreferences> {
   @override
   void dispose() {
     note.dispose();
-    entry.dispose();
+    allergyEntry.dispose();
+    conditionEntry.dispose();
+    emergencyPhone.dispose();
     super.dispose();
   }
+
+  InputDecoration fieldStyle(String label, {IconData? icon}) => InputDecoration(
+    hintText: label,
+    hintStyle: V2.text(12, color: V2.muted),
+    counterText: '',
+    suffixIcon: icon == null ? null : Icon(icon, size: 18),
+    filled: true,
+    fillColor: Colors.white,
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(13),
+      borderSide: const BorderSide(color: V2.line),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(13),
+      borderSide: const BorderSide(color: V2.line),
+    ),
+  );
+
+  Widget sectionLabel(String label) => Padding(
+    padding: const EdgeInsets.only(top: 12, bottom: 6),
+    child: Text(label, style: V2.text(12, weight: FontWeight.w600)),
+  );
+
+  Widget entries({
+    required String title,
+    required String hint,
+    required List<String> selected,
+    required List<String> suggestions,
+    required TextEditingController input,
+  }) {
+    final values = {...suggestions, ...selected};
+    void add() {
+      final value = input.text.trim();
+      if (value.isEmpty || selected.length >= 50) return;
+      setState(() {
+        if (!selected.contains(value)) selected.add(value);
+        input.clear();
+        dirty = true;
+      });
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionLabel(title),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final value in values)
+              chip(
+                text: value,
+                selected: selected.contains(value),
+                onTap: (active) {
+                  if (active && selected.length >= 50) return;
+                  setState(() {
+                    if (active) {
+                      selected.add(value);
+                    } else {
+                      selected.remove(value);
+                    }
+                    dirty = true;
+                  });
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: input,
+                enabled: !busy,
+                maxLength: 120,
+                onSubmitted: (_) => add(),
+                style: V2.text(13),
+                decoration: fieldStyle(hint),
+              ),
+            ),
+            const SizedBox(width: 6),
+            OutlinedButton(
+              onPressed: busy ? null : add,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: V2.deepTintInk,
+                backgroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(48, 42),
+                side: const BorderSide(color: V2.line),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
+                ),
+              ),
+              child: Text(DariStrings.t('افزودن', 'Add')),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget chip({
+    required String text,
+    required bool selected,
+    required ValueChanged<bool> onTap,
+    bool latin = false,
+  }) => FilterChip(
+    label: Text(text, textDirection: latin ? TextDirection.ltr : null),
+    labelStyle: V2.text(12, weight: FontWeight.w600),
+    selected: selected,
+    showCheckmark: false,
+    onSelected: busy ? null : onTap,
+    backgroundColor: Colors.white,
+    selectedColor: V2.tint,
+    side: BorderSide(color: selected ? V2.brand : V2.line),
+    shape: const StadiumBorder(),
+    visualDensity: VisualDensity.compact,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -99,100 +251,174 @@ class _MedicalState extends ConsumerState<MedicalPreferences> {
     final id = ref.watch(authProvider).asData?.value?.id;
     if (id == null || id != widget.owner) return const SizedBox.shrink();
     final t = DariStrings.t;
-    return Card(
-      color: V2.surface,
-      child: ExpansionTile(
-        key: const Key('profile-medical'),
-        title: Text(
-          t('معلومات صحی (اختیاری)', 'Health information (optional)'),
-          style: V2.text(14, weight: FontWeight.bold),
-        ),
-        onExpansionChanged: (open) {
-          expanded = open;
-          if (open) load();
-        },
-        childrenPadding: const EdgeInsets.all(12),
-        children: [
-          Text(
-            t(
-              'تنها معلوماتی را که می‌خواهید با داروخانه شریک کنید بنویسید. این بخش اختیاری است.',
-              'Share only what you want the pharmacy to know. These details are optional.',
-            ),
-            style: V2.text(12),
+    final edge = RoundedRectangleBorder(
+      borderRadius: V2.cardRadius,
+      side: const BorderSide(color: V2.line),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: ClipRRect(
+        borderRadius: V2.cardRadius,
+        child: ExpansionTile(
+          key: const Key('profile-medical'),
+          shape: edge,
+          collapsedShape: edge,
+          backgroundColor: V2.surface,
+          collapsedBackgroundColor: const Color(0xFFF9EEE3),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+          leading: const CircleAvatar(
+            radius: 16,
+            backgroundColor: Colors.white,
+            foregroundColor: V2.brand,
+            child: Icon(Icons.medical_services_outlined, size: 18),
           ),
-          if (!ready && busy) const LinearProgressIndicator(),
-          if (!ready && !busy)
-            TextButton(
-              onPressed: load,
-              child: Text(t('دوباره تلاش کنید', 'Retry')),
+          title: Text(
+            t('معلومات صحی (اختیاری)', 'Health information (optional)'),
+            style: V2.text(14, weight: FontWeight.bold),
+          ),
+          subtitle: Text(
+            t(
+              'گروپ خون، حساسیت‌ها و تماس اضطراری',
+              'Blood group, allergies and emergency contact',
             ),
-          if (ready) ...[
-            Wrap(
-              spacing: 4,
-              children: [
-                for (final a in allergies)
-                  InputChip(
-                    label: Text(a),
-                    onDeleted: busy
-                        ? null
-                        : () => setState(() {
-                            allergies.remove(a);
+            style: V2.text(11, color: V2.muted),
+          ),
+          onExpansionChanged: (open) {
+            if (open) load();
+          },
+          childrenPadding: const EdgeInsets.all(12),
+          children: [
+            if (!ready && busy) const LinearProgressIndicator(),
+            if (!ready && !busy)
+              TextButton(
+                onPressed: load,
+                child: Text(t('دوباره تلاش کنید', 'Retry')),
+              ),
+            if (ready)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  sectionLabel(t('گروپ خون', 'Blood group')),
+                  Wrap(
+                    spacing: 5,
+                    children: [
+                      for (final value in [...bloodGroups, 'unknown'])
+                        chip(
+                          text: value == 'unknown'
+                              ? t('نامشخص', 'Unknown')
+                              : value,
+                          selected: bloodGroup == value,
+                          latin: value != 'unknown',
+                          onTap: (selected) => setState(() {
+                            bloodGroup = selected ? value : '';
                             dirty = true;
                           }),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: entry,
-                    maxLength: 120,
-                    enabled: !busy,
-                    decoration: InputDecoration(
-                      labelText: t('حساسیت‌های شناخته‌شده', 'Known allergies'),
-                      counterText: '',
+                  entries(
+                    title: t(
+                      'حساسیت‌های دوایی شناخته‌شده',
+                      'Known medicine allergies',
+                    ),
+                    hint: t('افزودن حساسیت دیگر…', 'Add another allergy…'),
+                    selected: allergies,
+                    suggestions: [
+                      t('پنی‌سیلین', 'Penicillin'),
+                      t('آسپرین', 'Aspirin'),
+                      t('سولفونامید', 'Sulfonamides'),
+                      t('ایبوپروفن', 'Ibuprofen'),
+                    ],
+                    input: allergyEntry,
+                  ),
+                  entries(
+                    title: t(
+                      'سوابق و بیماری‌های موجود',
+                      'Existing health conditions',
+                    ),
+                    hint: t('افزودن وضعیت صحی دیگر…', 'Add another condition…'),
+                    selected: conditions,
+                    suggestions: [
+                      t('فشار خون', 'High blood pressure'),
+                      t('دیابت', 'Diabetes'),
+                      t('آسم', 'Asthma'),
+                    ],
+                    input: conditionEntry,
+                  ),
+                  sectionLabel(
+                    t(
+                      'شماره تماس اضطراری (اختیاری)',
+                      'Emergency contact (optional)',
                     ),
                   ),
-                ),
-                IconButton(
-                  onPressed: busy
-                      ? null
-                      : () {
-                          final a = entry.text.trim();
-                          if (a.isEmpty || allergies.length >= 50) return;
-                          setState(() {
-                            if (!allergies.contains(a)) allergies.add(a);
-                            entry.clear();
-                            dirty = true;
-                          });
-                        },
-                  tooltip: t('افزودن', 'Add'),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
-            ),
-            TextField(
-              controller: note,
-              minLines: 2,
-              maxLines: 4,
-              maxLength: 2000,
-              enabled: !busy,
-              onChanged: (_) => setState(() => dirty = true),
-              decoration: InputDecoration(
-                labelText: t(
-                  'یادداشت برای فارمسست',
-                  'Notes for the pharmacist',
-                ),
+                  TextField(
+                    controller: emergencyPhone,
+                    maxLength: 32,
+                    enabled: !busy,
+                    keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
+                    style: V2.text(13),
+                    onChanged: (_) => setState(() => dirty = true),
+                    decoration: fieldStyle(
+                      '+93',
+                      icon: Icons.emergency_outlined,
+                    ),
+                  ),
+                  sectionLabel(
+                    t('یادداشت برای فارمسست', 'Notes for the pharmacist'),
+                  ),
+                  TextField(
+                    controller: note,
+                    minLines: 2,
+                    maxLines: 4,
+                    maxLength: 2000,
+                    enabled: !busy,
+                    onChanged: (_) => setState(() => dirty = true),
+                    style: V2.text(13),
+                    decoration: fieldStyle(
+                      t('یادداشت اختیاری…', 'Optional notes…'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF9EEE3),
+                      borderRadius: V2.cardRadius,
+                      border: Border.all(color: V2.tint),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                            StitchSymbols.verifiedUser,
+                          size: 17,
+                          color: V2.deepTintInk,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            t(
+                              'این بخش اختیاری است. معلومات در حساب شما خصوصی می‌ماند. برای مشوره طبی با یک متخصص صحی تماس بگیرید.',
+                              'These details are optional and remain private to your account. Contact a health professional for medical advice.',
+                            ),
+                            style: V2.text(12, color: V2.deepTintInk),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: dirty && !busy ? save : null,
+                    child: Text(
+                      t('ذخیره معلومات صحی', 'Save health information'),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            OutlinedButton(
-              onPressed: dirty && !busy ? save : null,
-              child: Text(t('ذخیره معلومات صحی', 'Save health information')),
-            ),
+            if (feedback != null) Text(feedback!, style: V2.text(12)),
           ],
-          if (feedback != null) Text(feedback!, style: V2.text(12)),
-        ],
+        ),
       ),
     );
   }

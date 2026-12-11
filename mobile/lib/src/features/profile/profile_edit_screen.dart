@@ -4,6 +4,7 @@ import '../../presentation/v2/workflow_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
 import '../../core/models.dart';
 import '../../core/phone_number.dart';
@@ -28,6 +29,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   String? owner;
   bool hydrating = false;
   bool saving = false;
+  bool photoBusy = false;
   String? failure;
 
   @override
@@ -88,6 +90,78 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   void back() {
     if (saving) return;
     context.canPop() ? context.pop() : context.go('/profile');
+  }
+
+  Future<void> editAvatar(User user) async {
+    if (photoBusy) return;
+    final copy = AccountCopy.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(StitchSymbols.photoLibrary),
+              title: Text(copy.t('انتخاب از گالری', 'Choose from gallery')),
+              onTap: () => Navigator.pop(context, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(StitchSymbols.photoCamera),
+              title: Text(copy.t('گرفتن عکس', 'Take a photo')),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            if (user.avatarRevision != null)
+              ListTile(
+                leading: const Icon(StitchSymbols.delete),
+                title: Text(copy.t('حذف عکس', 'Remove photo')),
+                onTap: () => Navigator.pop(context, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null ||
+        !mounted ||
+        ref.read(authProvider).value?.id != user.id) {
+      return;
+    }
+    setState(() => photoBusy = true);
+    try {
+      if (choice == 'remove') {
+        await ref.read(authProvider.notifier).updateAvatar(null);
+      } else {
+        final photo = await ImagePicker().pickImage(
+          source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 88,
+        );
+        if (photo == null ||
+            !mounted ||
+            ref.read(authProvider).value?.id != user.id) {
+          return;
+        }
+        final bytes = await photo.readAsBytes();
+        if (!mounted || ref.read(authProvider).value?.id != user.id) return;
+        await ref.read(authProvider.notifier).updateAvatar(bytes);
+      }
+    } catch (_) {
+      if (mounted && ref.read(authProvider).value?.id == user.id) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              copy.t(
+                'عکس ذخیره نشد. یک تصویر دیگر را انتخاب کنید و دوباره تلاش کنید.',
+                'The photo could not be saved. Choose another image and try again.',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => photoBusy = false);
+    }
   }
 
   String fieldError(String code, AccountCopy copy) => switch (code) {
@@ -224,16 +298,51 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
         backgroundColor: V2.surface,
         appBar: WorkflowHeader(
           copy.edit,
+          height: 60,
           onBack: back,
           backEnabled: !saving,
           backKey: const Key('account-back'),
         ),
+        bottomNavigationBar: user == null
+            ? null
+            : ColoredBox(
+                color: Colors.white,
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: SizedBox(
+                    height: 44,
+                    child: FilledButton(
+                      key: const Key('account-save'),
+                      onPressed: !saving && valid() && dirty(user)
+                          ? save
+                          : null,
+                      child: saving
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox.square(
+                                  dimension: 17,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(copy.saving),
+                              ],
+                            )
+                          : Text(copy.save),
+                    ),
+                  ),
+                ),
+              ),
         body: SafeArea(
           top: false,
+          bottom: false,
           child: auth.isLoading
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
                   children: [
                     if (auth.hasError) ...[
                       Text(copy.loadFailed, style: V2.text(13)),
@@ -244,112 +353,176 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                     ] else if (user == null)
                       const AccountGuest(destination: '/settings/profile')
                     else ...[
-                      Center(child: AccountAvatar(user: user, size: 82)),
-                      const SizedBox(height: 28),
-                      Form(
-                        key: form,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                      Center(
+                        child: Stack(
+                          clipBehavior: Clip.none,
                           children: [
-                            nameField(
-                              first,
-                              'first_name',
-                              copy.firstName,
-                              Icons.person_outline_rounded,
-                            ),
-                            const SizedBox(height: 14),
-                            nameField(
-                              last,
-                              'last_name',
-                              copy.lastName,
-                              Icons.badge_outlined,
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              key: const Key('account-phone'),
-                              controller: phone,
-                              enabled: !saving,
-                              keyboardType: TextInputType.phone,
-                              textDirection: TextDirection.ltr,
-                              textInputAction: TextInputAction.done,
-                              style: V2.text(14, color: V2.ink),
-                              autovalidateMode:
-                                  AutovalidateMode.onUserInteraction,
-                              forceErrorText: errors['phone'] == null
-                                  ? null
-                                  : fieldError(errors['phone']!, copy),
-                              decoration: decoration(
-                                copy.phone,
-                                Icons.phone_outlined,
-                                helper: copy.phoneOptional,
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: V2.tint),
                               ),
-                              validator: (_) => normalizedPhone() == null
-                                  ? copy.invalidPhone
-                                  : null,
+                              child: AccountAvatar(user: user, size: 80),
                             ),
-                            const SizedBox(height: 14),
-                            if (user.email.isNotEmpty)
-                              TextFormField(
-                                key: ValueKey(
-                                  'account-email-${user.id}-${user.email}',
+                            PositionedDirectional(
+                              end: -6,
+                              bottom: -8,
+                              child: IconButton(
+                                tooltip: copy.t(
+                                  'تغییر عکس پروفایل',
+                                  'Change profile photo',
                                 ),
-                                initialValue: user.email,
-                                readOnly: true,
-                                textDirection: TextDirection.ltr,
-                                style: V2.text(14, color: V2.ink),
-                                decoration: decoration(
-                                  copy.email,
-                                  StitchSymbols.mail,
-                                  helper: copy.emailReadOnly,
+                                onPressed: photoBusy
+                                    ? null
+                                    : () => editAvatar(user),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: V2.action,
                                 ),
-                              ),
-                            MedicalPreferences(
-                              key: ValueKey(user.id),
-                              owner: user.id,
-                            ),
-                            if (failure != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: Text(
-                                  failure == 'offline'
-                                      ? copy.offline
-                                      : copy.failed,
-                                  style: V2.text(
-                                    12,
-                                    color: failure == 'offline'
-                                        ? V2.muted
-                                        : CartColors.destructive,
-                                  ),
-                                ),
-                              ),
-                            const SizedBox(height: 28),
-                            SizedBox(
-                              height: 48,
-                              child: FilledButton(
-                                key: const Key('account-save'),
-                                onPressed: !saving && valid() && dirty(user)
-                                    ? save
-                                    : null,
-                                child: saving
-                                    ? Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const SizedBox(
-                                            width: 17,
-                                            height: 17,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(copy.saving),
-                                        ],
+                                icon: photoBusy
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       )
-                                    : Text(copy.save),
+                                    : const Icon(
+                                        StitchSymbols.photoCamera,
+                                        size: 16,
+                                      ),
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                      Center(
+                        child: TextButton(
+                          onPressed: photoBusy ? null : () => editAvatar(user),
+                          child: Text(
+                            copy.t(
+                              'تغییر یا حذف تصویر پروفایل',
+                              'Change or remove profile photo',
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: V2.line),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Form(
+                            key: form,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    const CircleAvatar(
+                                      radius: 13,
+                                      backgroundColor: V2.tint,
+                                      foregroundColor: V2.action,
+                                      child: Icon(
+                                        Icons.person_outline_rounded,
+                                        size: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        copy.t(
+                                          'اطلاعات شخصی',
+                                          'Personal information',
+                                        ),
+                                        style: V2.text(
+                                          14,
+                                          weight: FontWeight.w700,
+                                          color: V2.ink,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                nameField(
+                                  first,
+                                  'first_name',
+                                  copy.firstName,
+                                  Icons.person_outline_rounded,
+                                ),
+                                const SizedBox(height: 14),
+                                nameField(
+                                  last,
+                                  'last_name',
+                                  copy.lastName,
+                                  Icons.badge_outlined,
+                                ),
+                                const SizedBox(height: 14),
+                                TextFormField(
+                                  key: const Key('account-phone'),
+                                  controller: phone,
+                                  enabled: !saving,
+                                  keyboardType: TextInputType.phone,
+                                  textDirection: TextDirection.ltr,
+                                  textInputAction: TextInputAction.done,
+                                  style: V2.text(14, color: V2.ink),
+                                  autovalidateMode:
+                                      AutovalidateMode.onUserInteraction,
+                                  forceErrorText: errors['phone'] == null
+                                      ? null
+                                      : fieldError(errors['phone']!, copy),
+                                  decoration: decoration(
+                                    copy.phone,
+                                    Icons.phone_outlined,
+                                    helper: copy.phoneOptional,
+                                  ),
+                                  validator: (_) => normalizedPhone() == null
+                                      ? copy.invalidPhone
+                                      : null,
+                                ),
+                                const SizedBox(height: 14),
+                                if (user.email.isNotEmpty)
+                                  TextFormField(
+                                    key: ValueKey(
+                                      'account-email-${user.id}-${user.email}',
+                                    ),
+                                    initialValue: user.email,
+                                    readOnly: true,
+                                    textDirection: TextDirection.ltr,
+                                    style: V2.text(14, color: V2.ink),
+                                    decoration: decoration(
+                                      copy.email,
+                                      StitchSymbols.mail,
+                                      helper: copy.emailReadOnly,
+                                    ),
+                                  ),
+                                MedicalPreferences(
+                                  key: ValueKey(user.id),
+                                  owner: user.id,
+                                ),
+                                if (failure != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 12),
+                                    child: Text(
+                                      failure == 'offline'
+                                          ? copy.offline
+                                          : copy.failed,
+                                      style: V2.text(
+                                        12,
+                                        color: failure == 'offline'
+                                            ? V2.muted
+                                            : CartColors.destructive,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],

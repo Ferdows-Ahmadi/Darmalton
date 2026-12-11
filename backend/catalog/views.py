@@ -432,6 +432,8 @@ class MedicineViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = self.identity_queryset(super().get_queryset())
+        if settings.SETTINGS_MODULE != "pharmacy.emulator_settings":
+            queryset = queryset.exclude(sku__startswith="REVIEW-SHOWCASE-")
         curated = self.request.query_params.get("curated", "")
         curated_only = self._boolean_parameter("curated", curated) if curated else False
         if curated_only:

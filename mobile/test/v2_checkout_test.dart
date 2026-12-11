@@ -17,7 +17,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'v2_addresses_test.dart' as support;
 
-Medicine medicine({String id = 'sku-5', bool rx = false}) => Medicine.fromJson({
+Medicine medicine({
+  String id = 'sku-5',
+  bool rx = false,
+  String? purchaseMode,
+}) => Medicine.fromJson({
   'id': id,
   'sku': id,
   'brand_name': 'Amlo',
@@ -26,6 +30,7 @@ Medicine medicine({String id = 'sku-5', bool rx = false}) => Medicine.fromJson({
   'pack_size': '20 tablets',
   'dosage_form': {'name': 'tablet'},
   'prescription_required': rx,
+  'demo_purchase_mode': purchaseMode,
   'price': '60.00',
   'available_quantity': 10,
 });
@@ -35,9 +40,10 @@ CartItem line({
   String? prescription = 'rx',
   int quantity = 2,
   int stock = 10,
+  String? purchaseMode,
 }) => CartItem(
   id: 'line-$id',
-  medicine: medicine(id: id, rx: rx),
+  medicine: medicine(id: id, rx: rx, purchaseMode: purchaseMode),
   quantity: quantity,
   availableQuantity: stock,
   unitPrice: '60.00',
@@ -394,6 +400,19 @@ void main() {
       expect(checkoutPrescriptionsValid(mixed, [prescription()], now), false);
     },
   );
+  test('review checkout keeps explicit prescription links enforceable', () {
+    const review = bool.fromEnvironment('DARMALTON_EMULATOR_REVIEW');
+    final unlinked = line(
+      rx: true,
+      prescription: null,
+      purchaseMode: 'review_standard',
+    );
+    final linked = line(rx: true, purchaseMode: 'review_standard');
+    expect(unlinked.requiresPrescription, !review);
+    expect(linked.requiresPrescription, isTrue);
+    final cart = Cart(id: 'review', items: [unlinked], subtotal: '120.00');
+    expect(checkoutPrescriptionsValid(cart, [], DateTime.now()), review);
+  });
   for (final language in ['en', 'fa']) {
     testWidgets(
       'nested fixed Back, exact review metadata and COD only $language',
