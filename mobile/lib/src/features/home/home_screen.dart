@@ -53,6 +53,24 @@ class V2HomeScreen extends ConsumerWidget {
               .where((b) => bannerAppLocation(b.actionUrl) != null)
               .toList()
         : const <PromotionalBanner>[];
+    final economy = [...offers];
+    if (economy.isEmpty && online) {
+      economy.addAll(
+        items
+            .map(homeCatalogueBaseVariant)
+            .where(
+              (m) =>
+                  m.inStock &&
+                  m.canOrder &&
+                  !m.prescriptionRequired &&
+                  m.currentPrice != null,
+            ),
+      );
+      economy.sort(
+        (a, b) => (double.tryParse(a.currentPrice!) ?? double.infinity)
+            .compareTo(double.tryParse(b.currentPrice!) ?? double.infinity),
+      );
+    }
     final recent =
         ref.watch(homeRecentProductsProvider).value ?? const <Medicine>[];
     Future<void> refresh() async {
@@ -78,78 +96,107 @@ class V2HomeScreen extends ConsumerWidget {
         isLabelVisible: count > 0,
         label: Text(formatV2Count(count, language)),
         backgroundColor: V2.action,
-        child: Icon(icon, size: 22),
+        child: Icon(icon, size: 21),
       ),
     );
-    Widget heading(String title, String route) => Padding(
+    Widget heading(String title, String route, {String? link}) => Padding(
       padding: V2.gutter,
       child: Row(
         children: [
           Expanded(
             child: Text(
               title,
-              style: V2.text(15, weight: FontWeight.w700, color: V2.ink),
+              style: V2.text(14, weight: FontWeight.w700, color: V2.ink),
             ),
           ),
-          TextButton(
-            onPressed: () => open(route),
+          InkWell(
+            onTap: () => open(route),
             child: Text(
-              t('مشاهده همه', 'View all'),
+              link ?? t('مشاهده همه', 'View all'),
               style: V2.text(11, color: V2.action, weight: FontWeight.w600),
             ),
           ),
         ],
       ),
     );
-    Widget rail(String key, String title, String route, List<Medicine> list) =>
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            heading(title, route),
-            V2ProductRail(
-              key: PageStorageKey(key),
-              items: list.take(9).toList(),
-              live: online,
-              presentation: ProductCardPresentation.homeDiscovery,
-            ),
-          ],
-        );
+    Widget rail(
+      String key,
+      String title,
+      String route,
+      List<Medicine> list, {
+      StitchHomeCard card = StitchHomeCard.shelf,
+      int? columns,
+      String? link,
+    }) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heading(title, route, link: link),
+        const SizedBox(height: 8),
+        V2ProductRail(
+          key: PageStorageKey(key),
+          items: list.take(9).toList(),
+          live: online,
+          presentation: ProductCardPresentation.homeDiscovery,
+          stitchHome: card,
+          stitchColumns: columns,
+        ),
+      ],
+    );
     Widget service(
       String label,
       IconData icon,
       String route, {
-      bool primary = false,
+      required Color fill,
+      required Color foreground,
+      Color? iconColor,
+      bool outlined = false,
     }) => Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: TextButton.icon(
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, 42),
-            backgroundColor: primary ? V2.action : V2.tint,
-            foregroundColor: primary ? Colors.white : V2.action,
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: () => open(route),
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: 44,
+          child: Center(
+            child: Container(
+              height: 32,
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(12),
+                border: outlined ? Border.all(color: V2.line) : null,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 15, color: iconColor ?? foreground),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: V2.text(
+                        11,
+                        color: foreground,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          icon: Icon(icon, size: 16),
-          label: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-          ),
-          onPressed: () => open(route),
         ),
       ),
     );
     return MainScaffold(
       destination: CustomerDestination.home,
+      stitchHomeNavigation: true,
       onOfflineRetry: refresh,
       hasUsableContent: feedItems.isNotEmpty,
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          toolbarHeight: 48,
+          toolbarHeight: 50,
           titleSpacing: 14,
           centerTitle: false,
           title: const V2Wordmark(key: Key('home-wordmark')),
@@ -170,60 +217,64 @@ class V2HomeScreen extends ConsumerWidget {
             ),
           ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(49),
+            preferredSize: const Size.fromHeight(59),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 7),
-              child: Material(
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: V2.line),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        key: const Key('home-search'),
-                        onTap: () => open('/search'),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 9,
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.search,
-                                size: 18,
-                                color: V2.muted,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  t(
-                                    'جستجوی دوا، ویتامین یا مراقبت پوست…',
-                                    'Search medicines, vitamins or skin care…',
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: V2.text(12, color: V2.muted),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 11),
+              child: SizedBox(
+                height: 40,
+                key: const Key('stitch-home-search'),
+                child: Material(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: V2.line),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          key: const Key('home-search'),
+                          onTap: () => open('/search'),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 9,
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.search,
+                                  size: 18,
+                                  color: V2.muted,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    t(
+                                      'جستجوی دوا، ویتامین یا مراقبت پوست…',
+                                      'Search medicines, vitamins or skin care…',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: V2.text(12, color: V2.muted),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: t('ارسال تصویر نسخه', 'Upload prescription'),
-                      icon: const Icon(
-                        Icons.photo_camera_outlined,
-                        color: V2.action,
-                        size: 19,
+                      IconButton(
+                        tooltip: t('ارسال تصویر نسخه', 'Upload prescription'),
+                        icon: const Icon(
+                          Icons.photo_camera_outlined,
+                          color: V2.action,
+                          size: 19,
+                        ),
+                        onPressed: () => open('/prescription'),
                       ),
-                      onPressed: () => open('/prescription'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -231,199 +282,357 @@ class V2HomeScreen extends ConsumerWidget {
         ),
         body: RefreshIndicator(
           onRefresh: refresh,
-          child: ListView(
-            key: const PageStorageKey('v2-home-scroll'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 8, bottom: 18),
-            children: [
-              if (!online && items.isEmpty && feed.hasError)
-                V2OfflineState(onRetry: refresh)
-              else ...[
-                const EditorialHero(),
-                const SizedBox(height: 12),
-                const DepartmentPhotos(),
-                Padding(
-                  padding: V2.gutter,
-                  child: Row(
-                    children: [
-                      service(
-                        t('ارسال نسخه', 'Prescription'),
-                        Icons.upload_file_outlined,
-                        '/prescription',
-                        primary: true,
-                      ),
-                      service(
-                        t('تخفیف‌ها', 'Offers'),
-                        Icons.percent,
-                        '/search?offers=true',
-                      ),
-                      service(
-                        t('تحویل', 'Delivery'),
-                        Icons.local_shipping_outlined,
-                        '/addresses',
-                      ),
-                    ],
-                  ),
-                ),
-                if (data?.cached == true)
-                  Padding(
-                    padding: V2.gutter,
-                    child: Text(
-                      t(
-                        'موجودی و قیمت‌ها پس از اتصال به‌روز می‌شوند.',
-                        'Reconnect to update prices and availability.',
-                      ),
-                      style: V2.text(12),
-                    ),
-                  ),
-                if (feed.isLoading && items.isEmpty)
-                  const V2ProductSkeleton()
-                else if (feed.hasError && items.isEmpty)
-                  V2Message(onRetry: refresh)
-                else if (items.isEmpty && offers.isEmpty)
-                  V2Message(empty: true, onRetry: refresh),
-                if (items.isNotEmpty)
-                  rail(
-                    'home-collection-featured',
-                    t('منتخب‌های برای شما', 'Selected for you'),
-                    '/search',
-                    items.take(6).toList(),
-                  ),
-                if (items.length > 6) ...[
-                  heading(
-                    t('از فهرست دواخانه', 'From the pharmacy'),
-                    '/search',
-                  ),
-                  Padding(
-                    padding: V2.gutter,
-                    child: V2MedicineGrid(
-                      items: items.skip(6).take(6).toList(),
-                      live: online,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Padding(
-                  padding: V2.gutter,
-                  child: ListTile(
-                    tileColor: V2.tint,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: V2.cardRadius,
-                    ),
-                    title: Text(
-                      t('خدمات نسخه داکتر', 'Prescription service'),
-                      style: V2.text(11, color: V2.action),
-                    ),
-                    subtitle: Text(
-                      t(
-                        'ارسال عکس نسخه برای بررسی',
-                        'Send a prescription for review',
-                      ),
-                      style: V2.text(14, weight: FontWeight.w700),
-                    ),
-                    trailing: const Icon(
-                      Icons.upload_file_outlined,
-                      color: V2.ink,
-                    ),
-                    onTap: () => open('/prescription'),
-                  ),
-                ),
-                if (supplements.isNotEmpty)
-                  rail(
-                    'home-collection-supplements',
-                    t('ویتامین‌ها و مکمل‌ها', 'Vitamins and supplements'),
-                    '/collections/daily-supplements',
-                    supplements,
-                  ),
-                if (cms.isNotEmpty)
-                  Padding(
-                    padding: V2.gutter,
-                    child: PromotionCarousel(banners: cms),
-                  ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: V2.gutter,
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => open('/search?shopper_category=baby-care'),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 390),
+              child: ListView(
+                key: const PageStorageKey('v2-home-scroll'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(top: 8, bottom: 18),
+                children: [
+                  if (!online && items.isEmpty && feed.hasError)
+                    V2OfflineState(onRetry: refresh)
+                  else ...[
+                    const EditorialHero(),
+                    const SizedBox(height: 16),
+                    const DepartmentPhotos(),
+                    const SizedBox(height: 2),
+                    Padding(
+                      padding: V2.gutter,
                       child: Row(
+                        key: const Key('stitch-home-shortcuts'),
                         children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    t('مراقبت خانواده', 'Family care'),
-                                    style: V2.text(
-                                      11,
-                                      color: V2.action,
-                                      weight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    t(
-                                      'مراقبت برای مادر و طفل',
-                                      'Care for mother and baby',
-                                    ),
-                                    style: V2.text(
-                                      15,
-                                      color: V2.ink,
-                                      weight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    t('مشاهده محصولات', 'Explore products'),
-                                    style: V2.text(11, color: V2.muted),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          service(
+                            t('ارسال نسخه', 'Prescription'),
+                            Icons.document_scanner_outlined,
+                            '/prescription',
+                            fill: V2.action,
+                            foreground: Colors.white,
                           ),
-                          SizedBox(
-                            width: 115,
-                            height: 96,
-                            child: Image.asset(
-                              'assets/stitch/family-banner.webp',
-                              fit: BoxFit.cover,
-                              cacheWidth: 360,
-                            ),
+                          const SizedBox(width: 6),
+                          service(
+                            t('تخفیف‌ها', 'Offers'),
+                            Icons.percent,
+                            '/search?offers=true',
+                            fill: V2.tint,
+                            foreground: const Color(0xff8f3c14),
+                          ),
+                          const SizedBox(width: 6),
+                          service(
+                            t('تحویل', 'Delivery'),
+                            Icons.bolt_outlined,
+                            '/addresses',
+                            fill: Colors.white,
+                            foreground: V2.ink,
+                            iconColor: V2.action,
+                            outlined: true,
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ),
-                if (offers.isNotEmpty)
-                  rail(
-                    'home-collection-offers',
-                    t('پیشنهادهای اقتصادی', 'Current offers'),
-                    '/search?offers=true',
-                    offers,
-                  ),
-                if (recent.isNotEmpty)
-                  rail(
-                    'home-collection-recent',
-                    t('تازه مشاهده کردید', 'Recently viewed'),
-                    '/search',
-                    recent,
-                  ),
-                const SizedBox(height: 12),
-                Padding(
-                  padding: V2.gutter,
-                  child: OutlinedButton.icon(
-                    onPressed: () => open('/categories'),
-                    icon: const Icon(Icons.grid_view, size: 16),
-                    label: Text(
-                      t('همه دسته‌بندی‌ها', 'Browse all departments'),
+                    const SizedBox(height: 10),
+                    if (data?.cached == true)
+                      Padding(
+                        padding: V2.gutter,
+                        child: Text(
+                          t(
+                            'موجودی و قیمت‌ها پس از اتصال به‌روز می‌شوند.',
+                            'Reconnect to update prices and availability.',
+                          ),
+                          style: V2.text(12),
+                        ),
+                      ),
+                    if (feed.isLoading && items.isEmpty)
+                      const V2ProductSkeleton()
+                    else if (feed.hasError && items.isEmpty)
+                      V2Message(onRetry: refresh)
+                    else if (items.isEmpty && offers.isEmpty)
+                      V2Message(empty: true, onRetry: refresh),
+                    if (items.isNotEmpty)
+                      rail(
+                        'home-collection-featured',
+                        t('منتخب‌های برای شما', 'Selected for you'),
+                        '/search',
+                        items.take(5).toList(),
+                      ),
+                    if (items.length > 5) ...[
+                      const SizedBox(height: 16),
+                      KeyedSubtree(
+                        key: const Key('stitch-home-popular'),
+                        child: rail(
+                          'home-collection-popular',
+                          t('اقلام پرکاربرد', 'Popular essentials'),
+                          '/search',
+                          items.skip(5).take(6).toList(),
+                          card: StitchHomeCard.popular,
+                          columns: 3,
+                          link: t('همه محصولات', 'All products'),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: V2.gutter,
+                      child: DecoratedBox(
+                        key: const Key('stitch-home-prescription'),
+                        decoration: const BoxDecoration(
+                          color: V2.tint,
+                          borderRadius: V2.cardRadius,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      t(
+                                        'سرویس نسخه داکتر',
+                                        'Prescription service',
+                                      ),
+                                      style: V2.text(
+                                        10,
+                                        color: const Color(0xff8f3c14),
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t(
+                                        'ارسال عکس نسخه برای بررسی',
+                                        'Send a prescription for review',
+                                      ),
+                                      style: V2.text(
+                                        13,
+                                        weight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              InkWell(
+                                onTap: () => open('/prescription'),
+                                borderRadius: BorderRadius.circular(99),
+                                child: Container(
+                                  height: 32,
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: V2.ink,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    t('ارسال نسخه', 'Upload'),
+                                    style: V2.text(
+                                      11,
+                                      color: Colors.white,
+                                      weight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ],
+                    if (supplements.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      rail(
+                        'home-collection-supplements',
+                        t('ویتامین‌ها و مراقبت پوست', 'Vitamins & skin care'),
+                        '/collections/daily-supplements',
+                        supplements.take(4).toList(),
+                      ),
+                    ],
+                    if (cms.isNotEmpty)
+                      Padding(
+                        padding: V2.gutter,
+                        child: PromotionCarousel(banners: cms),
+                      ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: V2.gutter,
+                      child: Card(
+                        key: const Key('stitch-home-family'),
+                        margin: EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () =>
+                              open('/search?shopper_category=baby-care'),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 7,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        t(
+                                          'بسته‌های صحی فامیلی',
+                                          'Family wellness packs',
+                                        ),
+                                        style: V2.text(
+                                          10,
+                                          color: V2.action,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        t(
+                                          'مراقبت کامل برای مادر و طفل',
+                                          'Care for mother and baby',
+                                        ),
+                                        style: V2.text(
+                                          14,
+                                          height: 1.375,
+                                          color: V2.ink,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Container(
+                                        constraints: const BoxConstraints(
+                                          minHeight: 28,
+                                        ),
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: V2.ice,
+                                          borderRadius: BorderRadius.circular(
+                                            99,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          t('مشاهده بسته‌ها', 'View packs'),
+                                          style: V2.text(
+                                            11,
+                                            weight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 5,
+                                child: SizedBox(
+                                  height: 112,
+                                  child: Image.asset(
+                                    'assets/stitch/family-banner.webp',
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 360,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (economy.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      rail(
+                        'home-collection-offers',
+                        t('پیشنهادات اقتصادی', 'Everyday value'),
+                        offers.isEmpty ? '/search' : '/search?offers=true',
+                        economy.take(4).toList(),
+                        card: StitchHomeCard.economy,
+                        columns: 4,
+                        link: t('همه', 'All'),
+                      ),
+                    ],
+                    if (recent.isNotEmpty)
+                      rail(
+                        'home-collection-recent',
+                        t('تازه مشاهده کردید', 'Recently viewed'),
+                        '/search',
+                        recent,
+                      ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: V2.gutter,
+                      child: Container(
+                        key: const Key('stitch-home-trust'),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: V2.cardRadius,
+                          border: Border.all(color: V2.line),
+                        ),
+                        child: Row(
+                          children: [
+                            for (final (index, service) in <(IconData, String)>[
+                              (
+                                Icons.verified_user_outlined,
+                                t('بررسی فارمسست', 'Pharmacist review'),
+                              ),
+                              (
+                                Icons.local_shipping_outlined,
+                                t('تحویل در کابل', 'Kabul delivery'),
+                              ),
+                              (
+                                Icons.payments_outlined,
+                                t('پرداخت هنگام تحویل', 'Pay on delivery'),
+                              ),
+                            ].indexed)
+                              Expanded(
+                                child: Container(
+                                  decoration: index != 1
+                                      ? null
+                                      : const BoxDecoration(
+                                          border: Border.symmetric(
+                                            vertical: BorderSide(
+                                              color: V2.line,
+                                            ),
+                                          ),
+                                        ),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        service.$1,
+                                        size: 18,
+                                        color: V2.action,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        service.$2,
+                                        textAlign: TextAlign.center,
+                                        style: V2.text(
+                                          10,
+                                          weight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

@@ -284,6 +284,7 @@ void main() {
         }
         expect(rails, {
           'home-collection-featured',
+          'home-collection-popular',
           'home-collection-supplements',
           'home-collection-offers',
         });

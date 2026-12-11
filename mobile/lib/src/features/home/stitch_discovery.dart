@@ -23,33 +23,81 @@ class DepartmentPhotos extends StatelessWidget {
     final rows = [
       if (onSelected != null) ('', 'cat-medicines', 'همه', 'All'),
       ...stitchDepartments,
+      if (onSelected == null)
+        ('first-aid', 'cat-first-aid', 'کمک اولیه', 'First aid'),
+      if (onSelected == null)
+        ('oral-care', 'cat-oral', 'بهداشت دهان', 'Oral care'),
     ];
     final scale = MediaQuery.textScalerOf(context).scale(11) / 11;
+    final home = onSelected == null;
+    final compact = home && scale <= 1.1;
+    void open((String, String, String, String) department) {
+      if (onSelected case final select?) {
+        select(department.$1);
+      } else if (department.$1 == 'first-aid' || department.$1 == 'oral-care') {
+        context.push(
+          Uri(
+            path: '/search',
+            queryParameters: {
+              'query': DariStrings.tForLanguage(
+                locale,
+                department.$3,
+                department.$4,
+              ),
+            },
+          ).toString(),
+        );
+      } else {
+        context.push('/search?shopper_category=${department.$1}');
+      }
+    }
+
     return SizedBox(
-      height: 56 + 30 * scale,
+      height: compact
+          ? 79
+          : home
+          ? 60 + 32 * scale
+          : 56 + 30 * scale,
       child: ListView.separated(
         padding: V2.gutter,
         scrollDirection: Axis.horizontal,
         itemCount: rows.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        separatorBuilder: (_, _) => SizedBox(width: home ? 12 : 6),
         itemBuilder: (_, i) {
           final d = rows[i];
+          final label = DariStrings.tForLanguage(locale, d.$3, d.$4);
+          final style = V2.text(
+            home ? 10 : 11,
+            color: V2.ink,
+            weight: FontWeight.w600,
+            height: compact ? 1.5 : 1.25,
+          );
+          var width = 64 * scale.clamp(1.0, 1.6);
+          if (compact) {
+            final painter = TextPainter(
+              text: TextSpan(text: label, style: style),
+              textScaler: MediaQuery.textScalerOf(context),
+              textDirection: Directionality.of(context),
+              maxLines: 1,
+            )..layout();
+            width = painter.width.ceilToDouble().clamp(56, 150).toDouble();
+            painter.dispose();
+          }
           return Semantics(
             selected: selected == d.$1,
             button: true,
             child: InkWell(
               key: ValueKey('department-${d.$1}'),
-              onTap: () => onSelected != null
-                  ? onSelected!(d.$1)
-                  : context.push('/search?shopper_category=${d.$1}'),
+              onTap: () => open(d),
               borderRadius: V2.cardRadius,
               child: SizedBox(
-                width: 64 * scale.clamp(1.0, 1.6),
+                width: width,
                 child: Column(
                   children: [
                     Container(
-                      width: 52,
-                      height: 52,
+                      width: home ? 56 : 52,
+                      height: home ? 56 : 52,
+                      padding: home ? const EdgeInsets.all(6) : EdgeInsets.zero,
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -62,7 +110,7 @@ class DepartmentPhotos extends StatelessWidget {
                       child: ClipOval(
                         child: Image.asset(
                           'assets/stitch/${d.$2}.webp',
-                          fit: BoxFit.cover,
+                          fit: home ? BoxFit.contain : BoxFit.cover,
                           cacheWidth: 160,
                           excludeFromSemantics: true,
                         ),
@@ -70,16 +118,11 @@ class DepartmentPhotos extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      DariStrings.tForLanguage(locale, d.$3, d.$4),
-                      maxLines: 2,
+                      label,
+                      maxLines: compact ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: V2.text(
-                        11,
-                        color: V2.ink,
-                        weight: FontWeight.w600,
-                        height: 1.25,
-                      ),
+                      style: style,
                     ),
                   ],
                 ),
@@ -151,7 +194,8 @@ class _EditorialHeroState extends State<EditorialHero> {
     return Padding(
       padding: V2.gutter,
       child: SizedBox(
-        height: 176 + 120 * (scale - 1).clamp(0.0, 3.0),
+        key: const Key('stitch-hero-stage'),
+        height: 176 + 185 * (scale - 1).clamp(0.0, 3.0),
         child: ClipRRect(
           borderRadius: V2.cardRadius,
           child: Stack(
@@ -171,7 +215,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                         child: SizedBox.expand(
                           child: Image.asset(
                             'assets/stitch/${s.$1}.webp',
-                            alignment: Alignment.centerLeft,
+                            alignment: Alignment.center,
                             fit: BoxFit.cover,
                             cacheWidth: 960,
                             excludeFromSemantics: true,
@@ -191,7 +235,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                           ),
                         ),
                       if (i != 0)
-                        ColoredBox(color: V2.surface.withValues(alpha: .72)),
+                        ColoredBox(color: V2.surface.withValues(alpha: .75)),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: FractionallySizedBox(
@@ -199,7 +243,9 @@ class _EditorialHeroState extends State<EditorialHero> {
                               MediaQuery.sizeOf(context).width < 350 ||
                                   scale > 1.4
                               ? .80
-                              : .64,
+                              : i == 0
+                              ? .60
+                              : .75,
                           child: Padding(
                             padding: const EdgeInsets.all(14),
                             child: Column(
@@ -228,40 +274,44 @@ class _EditorialHeroState extends State<EditorialHero> {
                                 const SizedBox(height: 3),
                                 Text(
                                   s.$3,
-                                  maxLines: 3,
+                                  maxLines: scale <= 1.1 ? 2 : 3,
                                   overflow: TextOverflow.ellipsis,
                                   style: V2.text(
-                                    17,
+                                    i == 0 ? 17 : 16,
                                     color: V2.ink,
                                     weight: FontWeight.bold,
-                                    height: 1.26,
+                                    height: 1.375,
                                   ),
                                 ),
                                 const SizedBox(height: 3),
-                                Flexible(
-                                  child: Text(
-                                    s.$4,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: V2.text(
-                                      11,
-                                      color: V2.body,
-                                      height: 1.3,
+                                Expanded(
+                                  child: Align(
+                                    alignment: AlignmentDirectional.topStart,
+                                    child: Text(
+                                      s.$4,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: V2.text(
+                                        11,
+                                        color: V2.muted,
+                                        height: 1.375,
+                                      ),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
                                 FilledButton.icon(
                                   onPressed: () => context.push(s.$6),
                                   style: FilledButton.styleFrom(
                                     minimumSize: const Size(64, 32),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
                                     visualDensity: VisualDensity.compact,
-                                    backgroundColor: i == 0
-                                        ? V2.ink
-                                        : V2.action,
+                                    backgroundColor: i == 1
+                                        ? V2.action
+                                        : V2.ink,
                                     shape: const StadiumBorder(),
                                   ),
                                   icon: const Icon(
@@ -273,7 +323,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                                     style: V2.text(
                                       11,
                                       color: Colors.white,
-                                      weight: FontWeight.w700,
+                                      weight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -287,7 +337,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                 },
               ),
               Positioned(
-                bottom: 5,
+                bottom: 10,
                 left: 0,
                 right: 0,
                 child: IgnorePointer(
@@ -296,13 +346,13 @@ class _EditorialHeroState extends State<EditorialHero> {
                     children: [
                       for (int i = 0; i < 3; i++)
                         Container(
-                          width: index == i ? 14 : 5,
-                          height: 5,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          width: index == i ? 16 : 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
                           decoration: BoxDecoration(
                             color: index == i
-                                ? V2.action
-                                : V2.muted.withValues(alpha: .45),
+                                ? V2.ink
+                                : V2.ink.withValues(alpha: .30),
                             borderRadius: BorderRadius.circular(5),
                           ),
                         ),

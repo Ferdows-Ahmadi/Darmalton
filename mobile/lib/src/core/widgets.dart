@@ -123,6 +123,7 @@ class MainScaffold extends ConsumerStatefulWidget {
     this.hasUsableContent = true,
     this.showBottomNavigation = true,
     this.animateCartBadge = false,
+    this.stitchHomeNavigation = false,
     super.key,
   });
 
@@ -133,6 +134,7 @@ class MainScaffold extends ConsumerStatefulWidget {
   final bool hasUsableContent;
   final bool showBottomNavigation;
   final bool animateCartBadge;
+  final bool stitchHomeNavigation;
 
   @override
   ConsumerState<MainScaffold> createState() => _MainScaffoldState();
@@ -187,6 +189,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         bottomNavigationBar: widget.showBottomNavigation
             ? V2Navigation(
                 destination: widget.destination,
+                stitchHome: widget.stitchHomeNavigation,
                 languageCode: languageCode,
                 animateCartBadge: widget.animateCartBadge,
                 cartCount: widget.animateCartBadge
