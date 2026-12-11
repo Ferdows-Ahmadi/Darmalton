@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/widgets.dart' show DarmaltonWordmark;
 import '../../core/strings.dart';
@@ -43,7 +44,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.location_on_outlined,
+                      StitchSymbols.locationOn,
                       size: 19,
                       color: Color(0xFF123D49),
                     ),
@@ -147,7 +148,11 @@ class HomeSearch extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.search, size: 22, color: Color(0xFF123D49)),
+              const Icon(
+                StitchSymbols.search,
+                size: 22,
+                color: Color(0xFF123D49),
+              ),
             ],
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/customer_navigation.dart';
 import 'motion.dart';
+import 'stitch_symbols.dart';
 import 'tokens.dart';
 
 class V2Navigation extends StatelessWidget {
@@ -81,9 +82,20 @@ class V2Navigation extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(18),
                                   ),
                                   child: Icon(
-                                    item == selected
-                                        ? item.selectedIcon
-                                        : item.icon,
+                                    switch (item) {
+                                      CustomerDestination.home =>
+                                        StitchSymbols.home,
+                                      CustomerDestination.categories =>
+                                        StitchSymbols.gridView,
+                                      CustomerDestination.favorites =>
+                                        StitchSymbols.favorite,
+                                      CustomerDestination.orders =>
+                                        StitchSymbols.receiptLong,
+                                      CustomerDestination.account =>
+                                        StitchSymbols.person,
+                                      _ => item.icon,
+                                    },
+                                    fill: item == selected ? 1 : 0,
                                     color: item == selected
                                         ? V2.action
                                         : stitchHome

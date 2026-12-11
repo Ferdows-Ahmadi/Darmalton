@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'exact_medicines.dart';
 import 'package:go_router/go_router.dart';
 import '../../presentation/v2/money.dart';
@@ -310,7 +311,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
                   error: (_, _) => SliverToBoxAdapter(
                     child: TextButton.icon(
                       onPressed: retry,
-                      icon: const Icon(Icons.refresh),
+                      icon: const Icon(StitchSymbols.refresh),
                       label: Text(
                         t(
                           'دریافت اقلام ممکن نشد. تلاش مجدد',

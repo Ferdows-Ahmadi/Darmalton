@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/strings.dart';
 import '../../presentation/v2/bidi.dart';
@@ -44,7 +45,7 @@ class CatalogSearchHeader extends StatelessWidget
       leading: IconButton(
         key: const Key('listing-back'),
         tooltip: DariStrings.t('بازگشت', 'Back'),
-        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
+        icon: const Icon(StitchSymbols.chevronLeft, size: 22),
         onPressed: () {
           final router = GoRouter.maybeOf(context);
           if (router != null) {
@@ -134,6 +135,6 @@ class CatalogCartAction extends StatelessWidget {
     key: const Key('header-cart'),
     tooltip: DariStrings.t('سبد خرید', 'Cart'),
     onPressed: () => GoRouter.maybeOf(context)?.push('/cart'),
-    icon: const Icon(Icons.shopping_bag_outlined, size: 21),
+    icon: const Icon(StitchSymbols.shoppingBag, size: 21),
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -202,8 +203,8 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                                         },
                                   icon: Icon(
                                     page == 2
-                                        ? Icons.check
-                                        : Icons.arrow_forward,
+                                        ? StitchSymbols.check
+                                        : StitchSymbols.arrowForward,
                                     size: 17,
                                   ),
                                   label: Text(

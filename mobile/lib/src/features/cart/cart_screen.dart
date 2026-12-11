@@ -4,6 +4,7 @@ import '../../core/auth_gate.dart';
 import '../../presentation/v2/tokens.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
@@ -400,7 +401,7 @@ class _CartAddress extends ConsumerWidget {
           const CircleAvatar(
             radius: 17,
             backgroundColor: V2.ice,
-            child: Icon(Icons.location_on_outlined, size: 17, color: V2.action),
+            child: Icon(StitchSymbols.locationOn, size: 17, color: V2.action),
           ),
           const SizedBox(width: 8),
           Expanded(

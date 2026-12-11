@@ -71,18 +71,27 @@ final wellness = fixture('wellness', [
 void main() {
   setUpAll(() async {
     final font = FontLoader('Vazirmatn');
-    for (final weight in ['Regular', 'Medium', 'Bold']) {
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
       font.addFont(rootBundle.load('assets/fonts/Vazirmatn-$weight.ttf'));
     }
     await font.load();
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await (FontLoader(
+      'StitchSymbols',
+    )..addFont(rootBundle.load('assets/fonts/StitchSymbols.ttf'))).load();
   });
-  for (final height in [884, 1800]) {
-    testWidgets('Stitch homepage at 390 × $height', (tester) async {
+  for (final (width, height) in [
+    (390, 884),
+    (390, 1800),
+    if (capture.isNotEmpty) ...[(360, 884), (430, 884)],
+  ]) {
+    testWidgets('Stitch homepage at $width × $height', (tester) async {
       DariStrings.configure('fa');
-      await tester.binding.setSurfaceSize(Size(390, height.toDouble()));
+      await tester.binding.setSurfaceSize(
+        Size(width.toDouble(), height.toDouble()),
+      );
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         ProviderScope(
@@ -123,7 +132,7 @@ void main() {
         await Future.wait([
           for (final asset in [
             'wordmark',
-            'home-care',
+            'home-care-board',
             'family-banner',
             ...stitchDepartments.map((d) => d.$2),
             'cat-first-aid',
@@ -135,7 +144,14 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      final name = height == 884 ? '390x884' : 'full';
+      final search = tester.getRect(
+        find.byKey(const Key('stitch-home-search')),
+      );
+      final wordmark = tester.getRect(find.byKey(const Key('home-wordmark')));
+      expect(search.width, (width > 390 ? 390 : width) - 28);
+      expect(search.center.dx, width / 2);
+      expect(wordmark.width, greaterThan(50));
+      final name = height == 884 ? '${width}x$height' : 'full';
       if (capture.isEmpty) {
         await expectLater(
           find.byKey(boundary),

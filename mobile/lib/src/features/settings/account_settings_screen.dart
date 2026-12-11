@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -242,7 +243,7 @@ class _SecuritySettingsScreenState
               leading: Icon(
                 ref.watch(authProvider).value?.emailVerified == true
                     ? Icons.verified_user
-                    : Icons.mail_outline,
+                    : StitchSymbols.mail,
               ),
               title: Text(
                 (ref.watch(authProvider).value?.emailVerified ?? false)
@@ -315,7 +316,7 @@ class _SecuritySettingsScreenState
           ),
           const SizedBox(height: 10),
           const _AccountHeader(
-            icon: Icons.lock_outline_rounded,
+            icon: StitchSymbols.lock,
             title: 'تغییر رمز عبور',
             subtitle: 'یک رمز یکتا و حداقل هشت‌حرفی انتخاب کنید.',
           ),

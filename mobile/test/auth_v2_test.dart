@@ -1,6 +1,8 @@
 import 'package:darmalton_pharmacy/src/features/auth/email_action_screen.dart';
 import 'package:darmalton_pharmacy/src/features/auth/onboarding_screen.dart';
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:darmalton_pharmacy/src/core/api_client.dart';
 import 'package:darmalton_pharmacy/src/core/app_settings.dart';
@@ -13,8 +15,11 @@ import 'package:darmalton_pharmacy/src/features/auth/auth_copy.dart';
 import 'package:darmalton_pharmacy/src/features/auth/login_screen.dart';
 import 'package:darmalton_pharmacy/src/features/auth/register_screen.dart';
 import 'package:darmalton_pharmacy/src/features/auth/welcome_screen.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/stitch_symbols.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,6 +98,7 @@ class UiHarness {
     this.language = 'en',
     this.register = false,
     this.welcome = false,
+    String? initialLocation,
   }) {
     settings = UiSettings(language);
     container = ProviderContainer(
@@ -103,11 +109,13 @@ class UiHarness {
       ],
     );
     router = GoRouter(
-      initialLocation: welcome
-          ? '/welcome'
-          : register
-          ? '/register'
-          : '/login',
+      initialLocation:
+          initialLocation ??
+          (welcome
+              ? '/welcome'
+              : register
+              ? '/register'
+              : '/login'),
       routes: [
         GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
         GoRoute(
@@ -116,8 +124,12 @@ class UiHarness {
         ),
         GoRoute(
           path: '/account/email/:stage',
-          builder: (_, s) =>
-              EmailActionScreen(stage: s.pathParameters['stage']!),
+          builder: (_, s) => EmailActionScreen(
+            key: ValueKey(s.uri),
+            stage: s.pathParameters['stage']!,
+            mode: s.uri.queryParameters['mode'] ?? '',
+            email: s.uri.queryParameters['email'] ?? '',
+          ),
         ),
         GoRoute(
           path: '/login',
@@ -168,6 +180,9 @@ class _UiApp extends ConsumerWidget {
       locale: Locale(language),
       supportedLocales: const [Locale('en'), Locale('fa')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: _stitchCaptureDir.isEmpty
+          ? null
+          : (_, child) => RepaintBoundary(key: _stitchCaptureKey, child: child),
     );
   }
 }
@@ -182,7 +197,97 @@ Future<void> pump(WidgetTester tester, UiHarness harness) async {
   await tester.pumpAndSettle();
 }
 
+const _stitchCaptureDir = String.fromEnvironment('AUTH_FRAME_OUTPUT');
+const _stitchCaptureKey = ValueKey('auth-frame-evidence');
+
 void main() {
+  if (_stitchCaptureDir.isNotEmpty) {
+    setUpAll(() async {
+      final font = FontLoader('Vazirmatn');
+      for (final name in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+        font.addFont(rootBundle.load('assets/fonts/Vazirmatn-$name.ttf'));
+      }
+      await font.load();
+      await (FontLoader(
+        'StitchSymbols',
+      )..addFont(rootBundle.load('assets/fonts/StitchSymbols.ttf'))).load();
+      await (FontLoader(
+        'MaterialIcons',
+      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    });
+    testWidgets('capture the Stitch authentication states', (tester) async {
+      final h = UiHarness(language: 'fa', initialLocation: '/onboarding');
+      await pump(tester, h);
+      tester.view.physicalSize = const Size(390, 884);
+      await tester.runAsync(() async {
+        final context = tester.element(find.byKey(_stitchCaptureKey));
+        await Future.wait([
+          for (final asset in [
+            'wordmark',
+            'welcome',
+            'onboarding-1',
+            'onboarding-2',
+            'onboarding-3',
+          ])
+            precacheImage(AssetImage('assets/stitch/$asset.webp'), context),
+          precacheImage(
+            const AssetImage('assets/branding/google-g.png'),
+            context,
+          ),
+        ]);
+      });
+      Future<void> capture(String name) async {
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: name);
+        await tester.runAsync(() async {
+          final boundary = tester.renderObject<RenderRepaintBoundary>(
+            find.byKey(_stitchCaptureKey),
+          );
+          final image = await boundary.toImage();
+          try {
+            final png = (await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            ))!;
+            final output = await Directory(
+              _stitchCaptureDir,
+            ).create(recursive: true);
+            await File(
+              '${output.path}/$name.png',
+            ).writeAsBytes(png.buffer.asUint8List());
+          } finally {
+            image.dispose();
+          }
+        });
+      }
+
+      for (final n in [1, 2, 3]) {
+        await capture('onboarding-$n');
+        await tester.tap(find.byKey(const Key('onboarding-next')));
+        await tester.pumpAndSettle();
+      }
+      await capture('welcome');
+      final snapshots = {
+        'register': '/register',
+        'login': '/login',
+        'forgot': '/account/email/forgot',
+        'new-password': '/account/email/new',
+        'recovery-sent': '/account/email/sent?email=review%40example.test',
+        'email-check': '/account/email/pending?email=review%40example.test',
+        'email-verified': '/account/email/verified',
+        'verification-expired': '/account/email/expired?mode=verify',
+        'recovery-expired': '/account/email/expired?mode=reset',
+        'password-changed': '/account/email/reset-done',
+      };
+      for (final entry in snapshots.entries) {
+        h.router.go(entry.value);
+        await capture(entry.key);
+      }
+      h.router.go('/login');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('auth-submit')));
+      await capture('auth-validation');
+    });
+  }
   test('Dari account copy uses the original Darmalton wordmark spelling', () {
     const fa = AuthCopy('fa');
     for (final body in [
@@ -318,7 +423,7 @@ void main() {
       final icon = tester.widget<Icon>(
         find.descendant(of: back, matching: find.byType(Icon)).first,
       );
-      expect(icon.icon, Icons.arrow_back_ios_new_rounded);
+      expect(icon.icon, StitchSymbols.chevronLeft);
       expect(icon.icon!.matchTextDirection, isTrue);
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.byType(BottomNavigationBar), findsNothing);

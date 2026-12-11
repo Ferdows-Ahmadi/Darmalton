@@ -1,5 +1,6 @@
 import '../../core/customer_demo.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -140,7 +141,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   enableSuggestions: false,
                   decoration: authFieldDecoration(
                     copy.email,
-                    Icons.mail_outline_rounded,
+                    StitchSymbols.mail,
                     hint: 'name@example.af',
                   ),
                   validator: (value) =>
@@ -193,7 +194,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onFieldSubmitted: (_) => _submit(),
                   decoration: authFieldDecoration(
                     copy.password,
-                    Icons.lock_outline_rounded,
+                    StitchSymbols.lock,
                     hint: '••••••••',
                     suffixIcon: IconButton(
                       key: const Key('auth-password-visibility'),
@@ -203,8 +204,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : () => setState(() => _obscure = !_obscure),
                       icon: Icon(
                         _obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                            ? StitchSymbols.visibility
+                            : StitchSymbols.visibilityOff,
                         size: 21,
                       ),
                     ),

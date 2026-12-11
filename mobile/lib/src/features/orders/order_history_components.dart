@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'order_reorder_button.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import '../../core/models.dart';
 import '../../presentation/v2/tokens.dart';
 import '../../presentation/v2/motion.dart';
@@ -237,7 +238,9 @@ class HistoryCard extends StatelessWidget {
                 style: buttonStyle,
                 onPressed: open,
                 icon: Icon(
-                  active ? Icons.local_shipping_outlined : Icons.arrow_forward,
+                  active
+                      ? StitchSymbols.localShipping
+                      : StitchSymbols.arrowForward,
                   size: 16,
                 ),
                 label: Text(active ? copy.track : copy.details),

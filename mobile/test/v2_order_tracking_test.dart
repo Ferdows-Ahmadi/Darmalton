@@ -12,6 +12,7 @@ import 'package:darmalton_pharmacy/src/presentation/v2/navigation.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/tokens.dart';
 import 'package:dio/dio.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/stitch_symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -327,7 +328,7 @@ void main() {
           final icon = tester.widget<Icon>(
             find.descendant(of: back, matching: find.byType(Icon)).first,
           );
-          expect(icon.icon, Icons.arrow_back_ios_new_rounded);
+          expect(icon.icon, StitchSymbols.chevronLeft);
           expect(icon.icon!.matchTextDirection, isTrue);
           expect(
             find.byKey(const ValueKey('tracking-status-PREPARING')),

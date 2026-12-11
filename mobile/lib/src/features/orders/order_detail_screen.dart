@@ -2,6 +2,7 @@ import 'order_reorder_button.dart';
 import '../notifications/notification_data.dart';
 import '../../core/strings.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
@@ -216,7 +217,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen>
                           Icon(
                             offline
                                 ? Icons.cloud_off_outlined
-                                : Icons.error_outline,
+                                : StitchSymbols.error,
                             color: offline ? V2.muted : CartColors.destructive,
                             size: 32,
                           ),

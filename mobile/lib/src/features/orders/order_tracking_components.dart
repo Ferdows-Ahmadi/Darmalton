@@ -1,6 +1,7 @@
 import '../../presentation/v2/care_layout.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -121,7 +122,7 @@ class _TrackingCopyButtonState extends State<TrackingCopyButton> {
       'OUT_FOR_DELIVERY' => (
         ink: V2.action,
         surface: CartColors.information,
-        icon: Icons.local_shipping_outlined,
+        icon: StitchSymbols.localShipping,
       ),
       _ => (ink: V2.body, surface: V2.surface, icon: Icons.info_outline),
     };
@@ -253,7 +254,9 @@ class _StageMarker extends StatelessWidget {
                 radius: 13,
                 backgroundColor: active ? V2.action : V2.ice,
                 child: Icon(
-                  step.completed ? Icons.check : trackingRole(step.state).icon,
+                  step.completed
+                      ? StitchSymbols.check
+                      : trackingRole(step.state).icon,
                   color: active ? Colors.white : V2.muted,
                   size: 15,
                 ),

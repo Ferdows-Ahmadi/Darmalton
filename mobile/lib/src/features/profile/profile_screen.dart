@@ -1,4 +1,5 @@
 import '../../core/customer_navigation.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import '../../presentation/v2/navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,21 +208,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         rows: [
                           row(
                             'account-personal',
-                            Icons.person_outline,
+                            StitchSymbols.person,
                             copy.t('معلومات شخصی', 'Personal information'),
                             copy.editSubtitle,
                             '/settings/profile',
                           ),
                           row(
                             'account-addresses',
-                            Icons.location_on_outlined,
+                            StitchSymbols.locationOn,
                             copy.addresses,
                             copy.addressesBody,
                             '/addresses',
                           ),
                           AccountRow(
                             key: const Key('account-payment'),
-                            icon: Icons.payments_outlined,
+                            icon: StitchSymbols.payments,
                             title: copy.t('شیوهٔ پرداخت', 'Payment method'),
                             subtitle: copy.t(
                               'پرداخت نقدی هنگام تحویل',
@@ -244,7 +245,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       const Icon(
-                                        Icons.payments_outlined,
+                                        StitchSymbols.payments,
                                         color: V2.action,
                                       ),
                                       const SizedBox(height: 8),
@@ -307,7 +308,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         if (user != null)
                           row(
                             'account-security',
-                            Icons.lock_outline_rounded,
+                            StitchSymbols.lock,
                             copy.t('امنیت و رمز عبور', 'Password and security'),
                             '',
                             '/settings/security',

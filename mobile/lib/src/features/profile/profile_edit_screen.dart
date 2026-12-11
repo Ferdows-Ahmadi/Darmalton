@@ -1,4 +1,5 @@
 import 'medical_preferences.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import '../../presentation/v2/workflow_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -298,7 +299,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                                 style: V2.text(14, color: V2.ink),
                                 decoration: decoration(
                                   copy.email,
-                                  Icons.mail_outline_rounded,
+                                  StitchSymbols.mail,
                                   helper: copy.emailReadOnly,
                                 ),
                               ),

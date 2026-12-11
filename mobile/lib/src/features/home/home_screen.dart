@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/customer_navigation.dart';
 import '../../core/models.dart';
@@ -92,9 +93,19 @@ class V2HomeScreen extends ConsumerWidget {
       key: Key(key),
       tooltip: label,
       onPressed: () => open(path),
+      style: IconButton.styleFrom(
+        fixedSize: const Size(40, 44),
+        minimumSize: const Size(40, 44),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       icon: Badge(
         isLabelVisible: count > 0,
-        label: Text(formatV2Count(count, language)),
+        alignment: AlignmentDirectional.topEnd,
+        offset: const Offset(5, -4),
+        label: key == 'header-cart'
+            ? Text(formatV2Count(count, language))
+            : null,
         backgroundColor: V2.action,
         child: Icon(icon, size: 21),
       ),
@@ -188,7 +199,7 @@ class V2HomeScreen extends ConsumerWidget {
         ),
       ),
     );
-    return MainScaffold(
+    Widget page(double sideInset) => MainScaffold(
       destination: CustomerDestination.home,
       stitchHomeNavigation: true,
       onOfflineRetry: refresh,
@@ -197,83 +208,117 @@ class V2HomeScreen extends ConsumerWidget {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           toolbarHeight: 50,
-          titleSpacing: 14,
+          titleSpacing: sideInset + 14,
           centerTitle: false,
-          title: const V2Wordmark(key: Key('home-wordmark')),
+          title: const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: V2Wordmark(key: Key('home-wordmark')),
+          ),
           actions: [
-            action(
-              'notification-button',
-              t('اعلان‌ها', 'Notifications'),
-              Icons.notifications_none,
-              '/notifications',
-              unread,
-            ),
-            action(
-              'header-cart',
-              t('سبد خرید', 'Cart'),
-              Icons.shopping_bag_outlined,
-              '/cart',
-              cart,
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: sideInset + 14, top: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  action(
+                    'notification-button',
+                    t('اعلان‌ها', 'Notifications'),
+                    StitchSymbols.notifications,
+                    '/notifications',
+                    unread,
+                  ),
+                  const SizedBox(width: 4),
+                  action(
+                    'header-cart',
+                    t('سبد خرید', 'Cart'),
+                    StitchSymbols.shoppingBag,
+                    '/cart',
+                    cart,
+                  ),
+                ],
+              ),
             ),
           ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(59),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 11),
-              child: SizedBox(
-                height: 40,
-                key: const Key('stitch-home-search'),
-                child: Material(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: V2.line),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          key: const Key('home-search'),
-                          onTap: () => open('/search'),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 9,
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.search,
-                                  size: 18,
-                                  color: V2.muted,
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    t(
-                                      'جستجوی دوا، ویتامین یا مراقبت پوست…',
-                                      'Search medicines, vitamins or skin care…',
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: V2.text(12, color: V2.muted),
+            child: Container(
+              width: double.infinity,
+              foregroundDecoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Color(0x99E7E2D9))),
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  sideInset + 14,
+                  8,
+                  sideInset + 14,
+                  11,
+                ),
+                child: SizedBox(
+                  height: 40,
+                  key: const Key('stitch-home-search'),
+                  child: Material(
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: V2.line),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            key: const Key('home-search'),
+                            onTap: () => open('/search'),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 9,
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    StitchSymbols.search,
+                                    size: 18,
+                                    color: V2.muted,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      t(
+                                        'جستجوی دوا، ویتامین یا مراقبت پوست…',
+                                        'Search medicines, vitamins or skin care…',
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: V2.text(12, color: V2.muted),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: t('ارسال تصویر نسخه', 'Upload prescription'),
-                        icon: const Icon(
-                          Icons.photo_camera_outlined,
-                          color: V2.action,
-                          size: 19,
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: IconButton(
+                            tooltip: t(
+                              'ارسال تصویر نسخه',
+                              'Upload prescription',
+                            ),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 40,
+                              height: 40,
+                            ),
+                            icon: const Icon(
+                              StitchSymbols.photoCamera,
+                              color: V2.action,
+                              size: 19,
+                            ),
+                            onPressed: () => open('/prescription'),
+                          ),
                         ),
-                        onPressed: () => open('/prescription'),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -304,7 +349,7 @@ class V2HomeScreen extends ConsumerWidget {
                         children: [
                           service(
                             t('ارسال نسخه', 'Prescription'),
-                            Icons.document_scanner_outlined,
+                            StitchSymbols.documentScanner,
                             '/prescription',
                             fill: V2.action,
                             foreground: Colors.white,
@@ -312,15 +357,15 @@ class V2HomeScreen extends ConsumerWidget {
                           const SizedBox(width: 6),
                           service(
                             t('تخفیف‌ها', 'Offers'),
-                            Icons.percent,
+                            StitchSymbols.percent,
                             '/search?offers=true',
                             fill: V2.tint,
-                            foreground: const Color(0xff8f3c14),
+                            foreground: V2.deepTintInk,
                           ),
                           const SizedBox(width: 6),
                           service(
                             t('تحویل', 'Delivery'),
-                            Icons.bolt_outlined,
+                            StitchSymbols.bolt,
                             '/addresses',
                             fill: Colors.white,
                             foreground: V2.ink,
@@ -397,7 +442,7 @@ class V2HomeScreen extends ConsumerWidget {
                                       ),
                                       style: V2.text(
                                         10,
-                                        color: const Color(0xff8f3c14),
+                                        color: V2.deepTintInk,
                                         weight: FontWeight.w700,
                                       ),
                                     ),
@@ -468,79 +513,81 @@ class V2HomeScreen extends ConsumerWidget {
                         child: InkWell(
                           onTap: () =>
                               open('/search?shopper_category=baby-care'),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 7,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        t(
-                                          'بسته‌های صحی فامیلی',
-                                          'Family wellness packs',
-                                        ),
-                                        style: V2.text(
-                                          10,
-                                          color: V2.action,
-                                          weight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      Text(
-                                        t(
-                                          'مراقبت کامل برای مادر و طفل',
-                                          'Care for mother and baby',
-                                        ),
-                                        style: V2.text(
-                                          14,
-                                          height: 1.375,
-                                          color: V2.ink,
-                                          weight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Container(
-                                        constraints: const BoxConstraints(
-                                          minHeight: 28,
-                                        ),
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: V2.ice,
-                                          borderRadius: BorderRadius.circular(
-                                            99,
+                          child: Padding(
+                            padding: const EdgeInsets.all(1),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: 7,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          t(
+                                            'بسته‌های صحی فامیلی',
+                                            'Family wellness packs',
                                           ),
-                                        ),
-                                        child: Text(
-                                          t('مشاهده بسته‌ها', 'View packs'),
                                           style: V2.text(
-                                            11,
-                                            weight: FontWeight.w600,
+                                            10,
+                                            color: V2.action,
+                                            weight: FontWeight.w700,
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                        Text(
+                                          t(
+                                            'مراقبت کامل برای مادر و طفل',
+                                            'Care for mother and baby',
+                                          ),
+                                          style: V2.text(
+                                            14,
+                                            height: 1.375,
+                                            color: V2.ink,
+                                            weight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Container(
+                                          constraints: const BoxConstraints(
+                                            minHeight: 28,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 6,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: V2.ice,
+                                            borderRadius: BorderRadius.circular(
+                                              99,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            t('مشاهده بسته‌ها', 'View packs'),
+                                            style: V2.text(
+                                              11,
+                                              weight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Expanded(
-                                flex: 5,
-                                child: SizedBox(
-                                  height: 112,
-                                  child: Image.asset(
-                                    'assets/stitch/family-banner.webp',
-                                    fit: BoxFit.cover,
-                                    cacheWidth: 360,
+                                Expanded(
+                                  flex: 5,
+                                  child: SizedBox(
+                                    height: 112,
+                                    child: Image.asset(
+                                      'assets/stitch/family-banner.webp',
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 360,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -582,15 +629,15 @@ class V2HomeScreen extends ConsumerWidget {
                           children: [
                             for (final (index, service) in <(IconData, String)>[
                               (
-                                Icons.verified_user_outlined,
+                                StitchSymbols.verifiedUser,
                                 t('بررسی فارمسست', 'Pharmacist review'),
                               ),
                               (
-                                Icons.local_shipping_outlined,
+                                StitchSymbols.localShipping,
                                 t('تحویل در کابل', 'Kabul delivery'),
                               ),
                               (
-                                Icons.payments_outlined,
+                                StitchSymbols.payments,
                                 t('پرداخت هنگام تحویل', 'Pay on delivery'),
                               ),
                             ].indexed)
@@ -636,6 +683,10 @@ class V2HomeScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+    return LayoutBuilder(
+      builder: (_, bounds) =>
+          page(((bounds.maxWidth - 390) / 2).clamp(0.0, double.infinity)),
     );
   }
 }

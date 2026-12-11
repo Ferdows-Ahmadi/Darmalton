@@ -1,5 +1,6 @@
 import '../../presentation/v2/care_layout.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/app_settings.dart';
@@ -569,7 +570,7 @@ class NotificationRow extends ConsumerWidget {
     item.supportId != null
         ? Icons.headset_mic_outlined
         : item.orderId != null
-        ? Icons.local_shipping_outlined
+        ? StitchSymbols.localShipping
         : Icons.description_outlined,
     V2.ice,
     V2.muted,
@@ -601,9 +602,7 @@ class NotificationEmpty extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           child: Icon(
-            error
-                ? Icons.error_outline_rounded
-                : Icons.notifications_none_outlined,
+            error ? StitchSymbols.error : Icons.notifications_none_outlined,
             size: 46,
             color: error ? CartColors.destructive : V2.action,
           ),

@@ -13,6 +13,7 @@ abstract final class V2 {
   static const danger = Color(0xFFB3261E);
   static const favorite = Color(0xFFA84629);
   static const tint = Color(0xFFF7DFCE);
+  static const deepTintInk = Color(0xFF8F3C14);
   static const ice = Color(0xFFF2EFE9);
   static const panelShadow = BoxShadow(
     color: Color(0x0D181715),

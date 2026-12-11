@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/models.dart';
@@ -506,7 +507,7 @@ class HomeEditorialBanner extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 5),
                                     Icon(
-                                      Icons.arrow_forward,
+                                      StitchSymbols.arrowForward,
                                       size: 14,
                                       color: Colors.white,
                                     ),

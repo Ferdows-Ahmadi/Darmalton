@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_settings.dart';
@@ -13,10 +14,12 @@ class AuthFrame extends StatelessWidget {
     this.busy = false,
     this.footer,
     this.alignFormToTop = false,
+    this.showBack = true,
     super.key,
   });
   final Widget child;
   final bool busy, alignFormToTop;
+  final bool showBack;
   final Widget? footer;
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -38,19 +41,18 @@ class AuthFrame extends StatelessWidget {
                 ),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: IconButton(
-                    key: const Key('auth-back'),
-                    tooltip: AuthCopy.of(context).back,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: V2.line),
-                    ),
-                    onPressed: () => cancelAuthentication(context),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 16,
-                    ),
-                  ),
+                  child: showBack
+                      ? IconButton(
+                          key: const Key('auth-back'),
+                          tooltip: AuthCopy.of(context).back,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(color: V2.line),
+                          ),
+                          onPressed: () => cancelAuthentication(context),
+                          icon: const Icon(StitchSymbols.chevronLeft, size: 16),
+                        )
+                      : const SizedBox(height: 40),
                 ),
               ],
             ),
@@ -276,7 +278,7 @@ class AuthFeedback extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+            isError ? StitchSymbols.error : Icons.info_outline_rounded,
             size: 20,
             color: isError ? V2.danger : V2.muted,
           ),
@@ -307,43 +309,39 @@ class AuthLanguageChoices extends ConsumerWidget {
           .save(settings.copyWith(languageCode: code));
     }
 
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: V2.line),
-        ),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final code in ['en', 'fa']) ...[
-              TextButton(
-                key: Key('auth-language-$code'),
-                onPressed: enabled ? () => select(code) : null,
-                style: TextButton.styleFrom(
-                  foregroundColor: current == code ? Colors.white : V2.muted,
-                  backgroundColor: current == code
-                      ? V2.action
-                      : Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  textStyle: TextStyle(
-                    fontWeight: current == code
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                    fontSize: 13,
-                  ),
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: V2.surface.withValues(alpha: .95),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: V2.line),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        children: [
+          for (final code in ['fa', 'en']) ...[
+            TextButton(
+              key: Key('auth-language-$code'),
+              onPressed: enabled ? () => select(code) : null,
+              style: TextButton.styleFrom(
+                foregroundColor: current == code ? Colors.white : V2.ink,
+                backgroundColor: current == code
+                    ? V2.action
+                    : Colors.transparent,
+                shape: const StadiumBorder(),
+                minimumSize: const Size(44, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: V2.text(
+                  11,
+                  weight: current == code ? FontWeight.w700 : FontWeight.w600,
                 ),
-                child: Text(code == 'en' ? 'EN' : 'دری'),
               ),
-            ],
+              child: Text(code == 'en' ? 'EN' : 'دری'),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

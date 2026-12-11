@@ -1,6 +1,7 @@
 import 'category_directory_design.dart';
 import '../home/stitch_discovery.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../core/customer_navigation.dart' show openCustomerLocation;
@@ -201,7 +202,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
               ListTile(
                 title: Text(entry.value),
                 trailing: _listing.query.ordering == entry.key
-                    ? const Icon(Icons.check, color: V2.action)
+                    ? const Icon(StitchSymbols.check, color: V2.action)
                     : null,
                 onTap: () => Navigator.pop(context, entry.key),
               ),
@@ -351,7 +352,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                   textInputAction: TextInputAction.search,
                   style: V2.text(13),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search, size: 18),
+                    prefixIcon: const Icon(StitchSymbols.search, size: 18),
                     isDense: true,
                     hintText: t(
                       'جستجوی دوا، ویتامین یا برند…',
@@ -592,7 +593,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                                     'پاک کردن جستجوهای اخیر',
                                     'Clear recent searches',
                                   ),
-                                  icon: const Icon(Icons.delete_outline),
+                                  icon: const Icon(StitchSymbols.delete),
                                   onPressed: () => ref
                                       .read(recentSearchesProvider.notifier)
                                       .clear(),
@@ -630,7 +631,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                           child: _message(
                             _listing.offline
                                 ? Icons.cloud_off_outlined
-                                : Icons.error_outline,
+                                : StitchSymbols.error,
                             _listing.offline
                                 ? t('اتصال برقرار نیست', 'You’re offline')
                                 : t(

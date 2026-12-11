@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/api_client.dart';
@@ -371,7 +372,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.local_shipping_outlined,
+                            StitchSymbols.localShipping,
                             size: 18,
                             color: V2.action,
                           ),
@@ -419,7 +420,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                       builder: (_, constraints) {
                         final name = _field(
                               'recipient_name',
-                              Icons.person_outline,
+                              StitchSymbols.person,
                               required: true,
                               limit: 150,
                             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/widgets.dart' show MedicineImage;
@@ -486,7 +487,7 @@ class _Quantity extends StatelessWidget {
               width: 40,
               height: 40,
               child: Icon(
-                Icons.remove,
+                StitchSymbols.remove,
                 size: 21,
                 color: onDecrease == null ? V2.muted : V2.action,
               ),
@@ -510,7 +511,7 @@ class _Quantity extends StatelessWidget {
               width: 40,
               height: 40,
               child: Icon(
-                Icons.add,
+                StitchSymbols.add,
                 size: 21,
                 color: onIncrease == null ? V2.muted : V2.action,
               ),

@@ -9,6 +9,7 @@ import 'package:darmalton_pharmacy/src/features/orders/order_history_screen.dart
 import 'package:darmalton_pharmacy/src/features/orders/order_tracking_components.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:dio/dio.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/stitch_symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -255,7 +256,7 @@ void main() {
       final icon = tester.widget<Icon>(
         find.descendant(of: back, matching: find.byType(Icon)),
       );
-      expect(icon.icon, Icons.arrow_back_ios_new_rounded);
+      expect(icon.icon, StitchSymbols.chevronLeft);
       expect(icon.icon!.matchTextDirection, isTrue);
       expect(find.byType(HistoryCard), findsWidgets);
       expect(tester.takeException(), isNull);

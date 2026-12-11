@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -211,7 +212,7 @@ class _OrderConfirmationScreenState
               FilledButton.icon(
                 key: const Key('confirmation-track'),
                 onPressed: () => context.go('/orders/${order.id}'),
-                icon: const Icon(Icons.local_shipping_outlined),
+                icon: const Icon(StitchSymbols.localShipping),
                 label: Text(copy.track),
               ),
               const SizedBox(height: 8),

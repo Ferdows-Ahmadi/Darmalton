@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,11 +26,11 @@ final _topics = {
     'Medicine and prescriptions',
   ),
   'order': (
-    Icons.local_shipping_outlined,
+    StitchSymbols.localShipping,
     'سفارش و تحویل',
     'Orders and delivery',
   ),
-  'payment': (Icons.payments_outlined, 'کمک در پرداخت', 'Payment help'),
+  'payment': (StitchSymbols.payments, 'کمک در پرداخت', 'Payment help'),
   'return': (
     Icons.assignment_return_outlined,
     'بازگشت و شکایات',
@@ -191,7 +192,7 @@ class _CenterState extends ConsumerState<SupportCenter> {
                           onPressed: accepting
                               ? () => open('prescription')
                               : null,
-                          icon: const Icon(Icons.chat_outlined),
+                          icon: const Icon(StitchSymbols.chat),
                           label: Text(_t('گفت‌وگو', 'Message')),
                         ),
                         if (RegExp(r'^\+?[0-9 ()-]{6,24}$').hasMatch(phone))
@@ -206,7 +207,7 @@ class _CenterState extends ConsumerState<SupportCenter> {
                                 ).showSnackBar(SnackBar(content: Text(phone)));
                               }
                             },
-                            icon: const Icon(Icons.call_outlined),
+                            icon: const Icon(StitchSymbols.call),
                             label: Text(_t('تماس تلفنی', 'Call')),
                           ),
                       ],
@@ -519,7 +520,7 @@ class _ChatState extends ConsumerState<SupportChat> {
         actions: [
           IconButton(
             onPressed: loading ? null : () => refresh(),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(StitchSymbols.refresh),
             tooltip: _t('تازه‌سازی', 'Refresh'),
           ),
         ],
@@ -603,7 +604,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                                         ),
                                       ),
                                     ),
-                                    icon: const Icon(Icons.attach_file),
+                                    icon: const Icon(StitchSymbols.attachFile),
                                     label: Text(
                                       _t('دیدن پیوست', 'View attachment'),
                                     ),
@@ -641,7 +642,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                         children: [
                           IconButton(
                             onPressed: busy ? null : attach,
-                            icon: const Icon(Icons.attach_file),
+                            icon: const Icon(StitchSymbols.attachFile),
                             tooltip: _t('افزودن پیوست', 'Attach file'),
                           ),
                           Expanded(
@@ -662,7 +663,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                           ),
                           IconButton.filled(
                             onPressed: busy ? null : send,
-                            icon: const Icon(Icons.send_outlined),
+                            icon: const Icon(StitchSymbols.send),
                             tooltip: _t('ارسال', 'Send'),
                           ),
                         ],

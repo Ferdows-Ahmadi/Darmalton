@@ -28,7 +28,14 @@ import 'support/order_confirmation_fixture.dart';
 import 'v2_addresses_test.dart' as addresses;
 import 'v2_checkout_test.dart' as checkout;
 
-const imageDir = '../docs/qa/stitch-commerce/widget-renders';
+const imageDir = String.fromEnvironment(
+  'COMMERCE_FRAME_OUTPUT',
+  defaultValue: '../docs/qa/stitch-commerce/widget-renders',
+);
+const viewportHeight = int.fromEnvironment(
+  'COMMERCE_FRAME_HEIGHT',
+  defaultValue: 844,
+);
 const record = bool.fromEnvironment('RECORD_COMMERCE_FRAMES');
 const compare = bool.fromEnvironment('COMPARE_COMMERCE_FRAMES');
 const boundaryKey = ValueKey('commerce-evidence-frame');
@@ -36,13 +43,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     final loader = FontLoader('Vazirmatn');
-    for (final name in ['Regular', 'Medium', 'Bold']) {
+    for (final name in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
       loader.addFont(rootBundle.load('assets/fonts/Vazirmatn-$name.ttf'));
     }
     await loader.load();
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await (FontLoader(
+      'StitchSymbols',
+    )..addFont(rootBundle.load('assets/fonts/StitchSymbols.ttf'))).load();
   });
   final pending = confirmationFixture();
   final delivered = Order.fromJson({
@@ -55,7 +65,9 @@ void main() {
       testWidgets('Nine commerce screens at $width logical pixels in $lang', (
         tester,
       ) async {
-        await tester.binding.setSurfaceSize(Size(width.toDouble(), 844));
+        await tester.binding.setSurfaceSize(
+          Size(width.toDouble(), viewportHeight.toDouble()),
+        );
         addTearDown(() => tester.binding.setSurfaceSize(null));
         DariStrings.configure(lang);
         final screens = <String, Widget>{
@@ -120,15 +132,15 @@ void main() {
           );
           expect(
             tester.getSize(find.byKey(boundaryKey)),
-            Size(width.toDouble(), 844),
+            Size(width.toDouble(), viewportHeight.toDouble()),
           );
           expect(
             find.byType(CircularProgressIndicator),
             findsNothing,
             reason: 'screen settled: ${entry.key}',
           );
-          if ((record || compare) && lang == 'fa') {
-            final filename = '${entry.key}-fa-$width.png';
+          if (record || (compare && lang == 'fa')) {
+            final filename = '${entry.key}-$lang-$width.png';
             if (record) {
               await tester.runAsync(() async {
                 final rect = tester.renderObject<RenderRepaintBoundary>(
@@ -148,7 +160,7 @@ void main() {
                 }
               });
             }
-            if (compare) {
+            if (compare && lang == 'fa') {
               await expectLater(
                 find.byKey(boundaryKey),
                 matchesGoldenFile(

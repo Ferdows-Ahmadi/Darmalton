@@ -1,6 +1,7 @@
 import '../../presentation/v2/care_layout.dart';
 import '../../core/widgets.dart' show MedicineImage;
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import '../../core/design_system.dart' show DarmaltonColors;
 import '../../core/models.dart';
 import '../../presentation/v2/money.dart';
@@ -366,7 +367,7 @@ class CheckoutProgress extends StatelessWidget {
       runSpacing: 4,
       children: [
         for (final step in [
-          (Icons.check_circle_outline, t('سبد خرید', 'Cart'), V2.success),
+          (StitchSymbols.checkCircle, t('سبد خرید', 'Cart'), V2.success),
           (
             Icons.looks_two_rounded,
             t('آدرس و پرداخت', 'Address & payment'),
@@ -497,7 +498,7 @@ class CheckoutMethods extends StatelessWidget {
             children: [
               choice(
                 'cash',
-                Icons.payments_outlined,
+                StitchSymbols.payments,
                 copy.cod,
                 copy.codBody,
                 payment == 'CASH_ON_DELIVERY',
@@ -657,7 +658,7 @@ class CheckoutMessage extends StatelessWidget {
     child: Row(
       children: [
         Icon(
-          error ? Icons.error_outline : Icons.info_outline,
+          error ? StitchSymbols.error : Icons.info_outline,
           color: error ? CartColors.destructive : V2.muted,
           size: 20,
         ),

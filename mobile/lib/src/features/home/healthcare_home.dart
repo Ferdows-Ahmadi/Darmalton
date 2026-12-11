@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import '../../core/customer_navigation.dart';
 import '../../core/strings.dart';
 import '../../presentation/v2/tokens.dart';
@@ -178,7 +179,7 @@ class HealthcareServices extends StatelessWidget {
         '/prescription',
       ),
       (
-        Icons.support_agent_outlined,
+        StitchSymbols.supportAgent,
         DariStrings.t('راهنمای دواخانه', 'Pharmacy help'),
         '/settings/help',
       ),

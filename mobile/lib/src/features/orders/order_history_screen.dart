@@ -1,6 +1,7 @@
 import '../../core/customer_navigation.dart';
 import '../../presentation/v2/navigation.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
@@ -139,7 +140,7 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                               '',
                               icon: offline
                                   ? Icons.cloud_off_outlined
-                                  : Icons.error_outline,
+                                  : StitchSymbols.error,
                               color: offline
                                   ? V2.muted
                                   : CartColors.destructive,
@@ -288,7 +289,7 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                   onPressed: onAction,
                   icon: Icon(
                     action == copy.shopping
-                        ? Icons.shopping_bag_outlined
+                        ? StitchSymbols.shoppingBag
                         : Icons.refresh_rounded,
                     size: 20,
                   ),

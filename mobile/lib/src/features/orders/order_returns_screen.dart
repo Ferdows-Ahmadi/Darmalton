@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
@@ -201,7 +202,7 @@ class _OrderReturnsState extends ConsumerState<OrderReturnsScreen> {
                                   () => quantities[i.id] =
                                       (quantities[i.id] ?? 0) - 1,
                                 ),
-                          icon: const Icon(Icons.remove, size: 18),
+                          icon: const Icon(StitchSymbols.remove, size: 18),
                         ),
                         Text('${quantities[i.id] ?? 0}'),
                         IconButton(
@@ -214,7 +215,7 @@ class _OrderReturnsState extends ConsumerState<OrderReturnsScreen> {
                                   () => quantities[i.id] =
                                       (quantities[i.id] ?? 0) + 1,
                                 ),
-                          icon: const Icon(Icons.add, size: 18),
+                          icon: const Icon(StitchSymbols.add, size: 18),
                         ),
                       ],
                     ),

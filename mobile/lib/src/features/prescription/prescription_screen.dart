@@ -1,4 +1,5 @@
 import 'private_document.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'prescription_record.dart';
 import '../../presentation/v2/tokens.dart';
 import '../cart/cart_components.dart' show cartCount;
@@ -250,14 +251,14 @@ class _PrescriptionScreenState extends ConsumerState<PrescriptionScreen> {
               const SizedBox(height: 10),
               ListTile(
                 key: const Key('prescription-camera-option'),
-                leading: const Icon(Icons.photo_camera_outlined),
+                leading: const Icon(StitchSymbols.photoCamera),
                 title: const Text('عکس گرفتن'),
                 onTap: () =>
                     Navigator.pop(context, PrescriptionPickSource.camera),
               ),
               ListTile(
                 key: const Key('prescription-gallery-option'),
-                leading: const Icon(Icons.photo_library_outlined),
+                leading: const Icon(StitchSymbols.photoLibrary),
                 title: const Text('انتخاب از گالری'),
                 onTap: () =>
                     Navigator.pop(context, PrescriptionPickSource.gallery),
@@ -736,17 +737,17 @@ class _UploadCard extends StatelessWidget {
           for (final option in [
             (
               PrescriptionPickSource.camera,
-              Icons.photo_camera_outlined,
+              StitchSymbols.photoCamera,
               DariStrings.t('گرفتن عکس', 'Take a photo'),
             ),
             (
               PrescriptionPickSource.gallery,
-              Icons.photo_library_outlined,
+              StitchSymbols.photoLibrary,
               DariStrings.t('انتخاب از گالری', 'Choose from gallery'),
             ),
             (
               PrescriptionPickSource.file,
-              Icons.picture_as_pdf_outlined,
+              StitchSymbols.pictureAsPdf,
               DariStrings.t('بارگذاری PDF', 'Upload PDF'),
             ),
           ])
@@ -844,7 +845,7 @@ class _UploadCard extends StatelessWidget {
             child: OutlinedButton.icon(
               key: const Key('prescription-source-button'),
               onPressed: submitting ? null : onPick,
-              icon: const Icon(Icons.attach_file),
+              icon: const Icon(StitchSymbols.attachFile),
               label: Text(
                 file?.name ??
                     (customerDemo
@@ -888,7 +889,7 @@ class _UploadCard extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: submitting ? null : onRetake,
-                    icon: const Icon(Icons.camera_alt_outlined),
+                    icon: const Icon(StitchSymbols.photoCamera),
                     label: const Text('عکس دوباره'),
                   ),
                 ),
@@ -900,7 +901,7 @@ class _UploadCard extends StatelessWidget {
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFA95050),
                   ),
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(StitchSymbols.delete),
                   label: const Text('حذف'),
                 ),
               ),
@@ -917,7 +918,7 @@ class _UploadCard extends StatelessWidget {
             decoration: InputDecoration(
               labelText: DariStrings.translate('نام مریض (اختیاری)'),
               errorText: issues['patient_name'],
-              prefixIcon: const Icon(Icons.person_outline),
+              prefixIcon: const Icon(StitchSymbols.person),
             ),
           ),
           const SizedBox(height: 10),
@@ -969,7 +970,7 @@ class _UploadCard extends StatelessWidget {
         FilledButton.icon(
           key: const Key('prescription-upload-button'),
           onPressed: submitting ? null : onSubmit,
-          icon: const Icon(Icons.send_outlined),
+          icon: const Icon(StitchSymbols.send),
           label: Text(submitting ? 'در حال ارسال...' : 'ارسال برای بررسی'),
         ),
       ],
@@ -1038,8 +1039,8 @@ class _PrescriptionCard extends ConsumerWidget {
                 icon: warning
                     ? Icons.cancel_outlined
                     : prescription.effectiveStatus == 'APPROVED'
-                    ? Icons.check_circle_outline
-                    : Icons.schedule_outlined,
+                    ? StitchSymbols.checkCircle
+                    : StitchSymbols.schedule,
                 color: statusColor,
                 backgroundColor: statusSurface,
               ),
@@ -1096,7 +1097,7 @@ class _PrescriptionCard extends ConsumerWidget {
           }.contains(prescription.effectiveStatus))
             TextButton.icon(
               onPressed: onResubmit,
-              icon: const Icon(Icons.upload_file),
+              icon: const Icon(StitchSymbols.uploadFile),
               label: Text(
                 DariStrings.t('ارسال نسخهٔ جدید', 'Submit a new prescription'),
               ),

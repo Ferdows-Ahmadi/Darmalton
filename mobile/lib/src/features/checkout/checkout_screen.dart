@@ -1,5 +1,6 @@
 import '../cart/cart_feedback.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
@@ -503,7 +504,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               icon: Icon(
                                 _showItems
                                     ? Icons.expand_less
-                                    : Icons.expand_more,
+                                    : StitchSymbols.expandMore,
                               ),
                             ),
                             CheckoutAction(

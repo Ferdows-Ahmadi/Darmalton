@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
@@ -111,7 +112,7 @@ class PrescriptionRecordScreen extends ConsumerWidget {
                           Card(
                             child: ListTile(
                               leading: const Icon(
-                                Icons.history,
+                                StitchSymbols.history,
                                 color: V2.action,
                               ),
                               title: Text(
@@ -177,7 +178,7 @@ class _AttachmentState extends ConsumerState<_RecordAttachment> {
     if (!isImage) {
       return OutlinedButton.icon(
         onPressed: open,
-        icon: const Icon(Icons.picture_as_pdf_outlined),
+        icon: const Icon(StitchSymbols.pictureAsPdf),
         label: Text(t('مشاهده پیوست', 'View attachment')),
       );
     }

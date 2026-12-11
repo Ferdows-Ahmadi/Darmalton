@@ -1,5 +1,6 @@
 import '../../core/customer_demo.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -147,7 +148,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   textInputAction: TextInputAction.next,
                   decoration: authFieldDecoration(
                     copy.t('نام کامل', 'Full name'),
-                    Icons.person_outline,
+                    StitchSymbols.person,
                     hint: '',
                   ),
                 ),
@@ -173,7 +174,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   enableSuggestions: false,
                   decoration: authFieldDecoration(
                     copy.email,
-                    Icons.mail_outline_rounded,
+                    StitchSymbols.mail,
                     hint: 'name@example.af',
                   ),
                   validator: (value) =>
@@ -203,7 +204,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   onFieldSubmitted: (_) => _submit(),
                   decoration: authFieldDecoration(
                     copy.password,
-                    Icons.lock_outline_rounded,
+                    StitchSymbols.lock,
                     hint: '••••••••',
                     suffixIcon: IconButton(
                       key: const Key('auth-password-visibility'),
@@ -213,8 +214,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           : () => setState(() => _obscure = !_obscure),
                       icon: Icon(
                         _obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                            ? StitchSymbols.visibility
+                            : StitchSymbols.visibilityOff,
                         size: 21,
                       ),
                     ),

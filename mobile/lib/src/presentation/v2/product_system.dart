@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
@@ -102,11 +103,12 @@ class V2FavoriteButton extends ConsumerWidget {
           height: stitchHome ? 24 : 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .84),
+            color: Colors.white.withValues(alpha: stitchHome ? .90 : .84),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(
-            active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            StitchSymbols.favorite,
+            fill: active ? 1 : 0,
             color: active ? V2.favorite : V2.muted,
             size: stitchHome ? 14 : 16,
           ),
@@ -114,7 +116,10 @@ class V2FavoriteButton extends ConsumerWidget {
       ),
       style: IconButton.styleFrom(
         minimumSize: const Size(48, 48),
-        padding: EdgeInsets.zero,
+        padding: stitchHome
+            ? const EdgeInsetsDirectional.only(top: 6, end: 6)
+            : EdgeInsets.zero,
+        alignment: stitchHome ? AlignmentDirectional.topEnd : null,
       ),
     );
   }

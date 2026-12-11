@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models.dart';
 import '../../core/strings.dart';
@@ -43,7 +44,7 @@ class HomeDiscoverySearch extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.search, size: 22, color: V2.ink),
+                    const Icon(StitchSymbols.search, size: 22, color: V2.ink),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -122,7 +123,11 @@ class HomeDiscoveryHeading extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.arrow_forward, size: 15, color: V2.action),
+                const Icon(
+                  StitchSymbols.arrowForward,
+                  size: 15,
+                  color: V2.action,
+                ),
               ],
             ),
           ),
@@ -357,7 +362,7 @@ class _CollectionTile extends StatelessWidget {
                                   box.maxWidth >= 160) ...[
                                 const SizedBox(width: 3),
                                 const Icon(
-                                  Icons.arrow_forward,
+                                  StitchSymbols.arrowForward,
                                   size: 13,
                                   color: Colors.white,
                                 ),
@@ -433,7 +438,11 @@ class HomeServiceStrip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(Icons.arrow_forward, size: 20, color: V2.action),
+              const Icon(
+                StitchSymbols.arrowForward,
+                size: 20,
+                color: V2.action,
+              ),
             ],
           ),
         ),

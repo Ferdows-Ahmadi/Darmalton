@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
@@ -536,7 +537,7 @@ class _DetailError extends StatelessWidget {
               ? Icons.inventory_2_outlined
               : offline
               ? Icons.wifi_off_outlined
-              : Icons.error_outline,
+              : StitchSymbols.error,
           size: 36,
           color: missing ? V2.action : const Color(0xFFA95050),
         ),
@@ -565,7 +566,7 @@ class _DetailError extends StatelessWidget {
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: retry,
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(StitchSymbols.refresh),
           label: Text(DariStrings.t('تلاش دوباره', 'Retry')),
         ),
       ],

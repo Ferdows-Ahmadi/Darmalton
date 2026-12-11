@@ -11,6 +11,7 @@ import 'package:darmalton_pharmacy/src/features/profile/profile_screen.dart';
 import 'package:darmalton_pharmacy/src/features/profile/profile_edit_screen.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
 import 'package:dio/dio.dart';
+import 'package:darmalton_pharmacy/src/presentation/v2/stitch_symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -288,7 +289,7 @@ void main() {
               )
               .first,
         );
-        expect(icon.icon, Icons.arrow_back_ios_new_rounded);
+        expect(icon.icon, StitchSymbols.chevronLeft);
         expect(icon.icon!.matchTextDirection, isTrue);
         final chevron = t.widget<Icon>(
           find

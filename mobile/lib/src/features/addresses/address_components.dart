@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/design_system.dart' show DarmaltonColors;
 import '../../core/models.dart';
@@ -28,7 +29,7 @@ IconData addressIcon(String label) => switch (label.trim().toLowerCase()) {
   'home' || 'خانه' => Icons.home_outlined,
   'work' || 'محل کار' || 'کار' => Icons.work_outline_rounded,
   'family' || 'خانواده' => Icons.people_outline_rounded,
-  _ => Icons.location_on_outlined,
+  _ => StitchSymbols.locationOn,
 };
 
 class SavedAddressCard extends ConsumerWidget {
@@ -220,12 +221,12 @@ class SavedAddressCard extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 17),
+                            icon: const Icon(StitchSymbols.edit, size: 17),
                             tooltip: copy.editTitle,
                             onPressed: working == null ? onTap : null,
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 17),
+                            icon: const Icon(StitchSymbols.delete, size: 17),
                             tooltip: copy.delete,
                             onPressed: working != null
                                 ? null

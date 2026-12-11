@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,7 +28,7 @@ class OrderReceiptScreen extends ConsumerWidget {
         error: (_, _) => Center(
           child: TextButton.icon(
             onPressed: () => ref.invalidate(trackingOrderProvider(id)),
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(StitchSymbols.refresh),
             label: Text(
               c.t(
                 'دریافت رسید ممکن نشد. تلاش دوباره',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -165,7 +166,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'ایمیل حساب خود را وارد کنید تا لینک بازیابی برای شما ارسال شود.',
           'Enter your account email to request a recovery link.',
         ),
-        Icons.lock_reset,
+        StitchSymbols.lockReset,
       ),
       'sent': (
         c.t('درخواست بازیابی ارسال شد', 'Check your inbox'),
@@ -173,7 +174,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'اگر حساب واجد شرایط باشد، لینک بازیابی به ایمیل آن فرستاده می‌شود. پوشه اسپم را نیز بررسی کنید.',
           'If an eligible account exists, a recovery link will be sent. Check your spam folder too.',
         ),
-        Icons.mark_email_unread_outlined,
+        StitchSymbols.markEmailUnread,
       ),
       'new': (
         c.t('تعیین رمز عبور جدید', 'Set a new password'),
@@ -181,7 +182,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'رمز عبور جدید باید حداقل ۸ نویسه داشته باشد.',
           'Choose a new password of at least 8 characters.',
         ),
-        Icons.lock_outline,
+        StitchSymbols.lock,
       ),
       'reset-done': (
         c.t('رمز عبور تغییر یافت', 'Password changed'),
@@ -189,7 +190,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'اکنون می‌توانید با رمز جدید وارد شوید.',
           'You can now sign in with your new password.',
         ),
-        Icons.check_circle,
+        StitchSymbols.checkCircle,
       ),
       'expired': (
         c.t('لینک نامعتبر یا منقضی است', 'This link is invalid or expired'),
@@ -197,7 +198,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'ممکن است لینک قبلاً استفاده شده باشد. لینک جدید درخواست کنید.',
           'The link may already have been used. Request a fresh link.',
         ),
-        Icons.link_off,
+        widget.mode == 'reset' ? StitchSymbols.gppMaybe : StitchSymbols.linkOff,
       ),
       'pending': (
         c.t('ایمیل خود را تأیید کنید', 'Verify your email'),
@@ -205,7 +206,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'لینک تأیید را در صندوق ایمیل خود باز کنید. پوشه اسپم را نیز بررسی کنید.',
           'Open the confirmation link in your email. Check your spam folder too.',
         ),
-        Icons.mark_email_unread_outlined,
+        StitchSymbols.forwardToInbox,
       ),
       'confirm': (
         c.t('تأیید نشانی ایمیل', 'Confirm your email'),
@@ -213,7 +214,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'برای تأیید مالکیت این نشانی، دکمه زیر را انتخاب کنید.',
           'Confirm below if you requested this change.',
         ),
-        Icons.mark_email_read_outlined,
+        StitchSymbols.markEmailRead,
       ),
       'verified': (
         c.t('ایمیل شما تأیید شد', 'Email verified'),
@@ -221,19 +222,30 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
           'اکنون می‌توانید با ایمیل خود وارد شوید.',
           'You can now sign in with your email.',
         ),
-        Icons.verified,
+        StitchSymbols.verified,
       ),
       'request-verify': (
         c.t('درخواست لینک تأیید', 'Request a verification link'),
         c.t('ایمیل حساب خود را وارد کنید.', 'Enter your account email.'),
-        Icons.mail_outline,
+        StitchSymbols.mail,
       ),
     };
     final data = texts[stage] ?? texts['expired']!;
     final isField = {'forgot', 'request-verify', 'new'}.contains(stage);
     final done = {'sent', 'reset-done', 'verified'}.contains(stage);
+    final success = stage == 'verified' || stage == 'reset-done';
+    final mailbox = stage == 'pending' || stage == 'sent';
+    final backToSignIn = TextButton(
+      onPressed: busy ? null : () => context.go('/login'),
+      style: stage == 'expired' || stage == 'sent'
+          ? _secondaryActionStyle
+          : null,
+      child: Text(c.t('بازگشت به ورود', 'Back to sign in')),
+    );
     return AuthFrame(
       busy: busy,
+      showBack: !success,
+      footer: isField ? backToSignIn : null,
       child: AutofillGroup(
         child: Form(
           key: form,
@@ -244,23 +256,26 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
                 alignment: isField
                     ? AlignmentDirectional.centerStart
                     : Alignment.center,
-                child: CircleAvatar(
-                  radius: isField ? 26 : 40,
-                  backgroundColor: const Color(0xfff8dfce),
-                  child: Icon(
-                    data.$3,
-                    color: stage == 'verified' || stage == 'reset-done'
-                        ? Colors.green.shade800
-                        : V2.action,
-                    size: isField ? 26 : 32,
-                  ),
+                child: _EmailActionMark(
+                  icon: data.$3,
+                  field: isField,
+                  success: success,
                 ),
               ),
               const SizedBox(height: 20),
               Text(
                 data.$1,
                 textAlign: isField ? TextAlign.start : TextAlign.center,
-                style: V2.text(25, color: V2.ink, weight: FontWeight.bold),
+                style: V2.text(
+                  stage == 'forgot'
+                      ? 25
+                      : success || isField
+                      ? 24
+                      : 23,
+                  color: V2.ink,
+                  weight: FontWeight.w700,
+                  height: 1.25,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -282,7 +297,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
                       ).hasMatch(v?.trim() ?? '')
                       ? null
                       : c.emailInvalid,
-                  decoration: authFieldDecoration(c.email, Icons.mail_outline),
+                  decoration: authFieldDecoration(c.email, StitchSymbols.mail),
                 ),
               if (stage == 'new')
                 for (final rep in [false, true])
@@ -306,7 +321,7 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
                         rep
                             ? c.t('تکرار رمز عبور جدید', 'Confirm password')
                             : c.t('رمز عبور جدید', 'New password'),
-                        Icons.lock_outline,
+                        StitchSymbols.lock,
                         suffixIcon: IconButton(
                           tooltip: (rep ? obscureRepeat : obscure)
                               ? c.showPassword
@@ -318,17 +333,36 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
                               obscure = !obscure;
                             }
                           }),
-                          icon: const Icon(Icons.visibility_outlined),
+                          icon: const Icon(StitchSymbols.visibility),
                         ),
                       ),
                     ),
                   ),
-              if ((stage == 'pending' || stage == 'sent') &&
-                  email.text.contains('@'))
-                Text(
-                  '${email.text.substring(0, 1)}••••@${email.text.split('@').last}',
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.center,
+              if (mailbox && email.text.contains('@'))
+                Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: V2.line),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        '${email.text.substring(0, 1)}••••@${email.text.split('@').last}',
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.center,
+                        style: V2.text(
+                          13,
+                          weight: FontWeight.w600,
+                          color: V2.ink,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               if (error != null) AuthFeedback(message: error!),
               if (notice != null)
@@ -369,18 +403,14 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
                       }
                     : act,
               ),
-              if (stage == 'pending' || stage == 'sent')
+              if (mailbox)
                 TextButton(
                   onPressed: busy ? null : act,
                   child: Text(c.t('ارسال مجدد لینک', 'Resend link')),
                 ),
-              if (stage == 'sent')
+              if (mailbox)
                 TextButton(
-                  onPressed: () => context.go('/login'),
-                  child: Text(c.signIn),
-                ),
-              if (stage == 'pending' || stage == 'sent')
-                TextButton(
+                  style: _secondaryActionStyle,
                   onPressed: busy
                       ? null
                       : () => change(
@@ -388,14 +418,69 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
                         ),
                   child: Text(c.t('تغییر نشانی ایمیل', 'Change email address')),
                 ),
-              if (!done)
-                TextButton(
-                  onPressed: busy ? null : () => context.go('/login'),
-                  child: Text(c.t('بازگشت به ورود', 'Back to sign in')),
-                ),
+              if (!isField && !success) ...[
+                const SizedBox(height: 8),
+                backToSignIn,
+              ],
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+final _secondaryActionStyle = TextButton.styleFrom(
+  minimumSize: const Size.fromHeight(44),
+  backgroundColor: Colors.white,
+  foregroundColor: V2.ink,
+  side: const BorderSide(color: V2.line),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+);
+
+class _EmailActionMark extends StatelessWidget {
+  const _EmailActionMark({
+    required this.icon,
+    required this.field,
+    required this.success,
+  });
+
+  final IconData icon;
+  final bool field;
+  final bool success;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = Container(
+      width: field ? 52 : 64,
+      height: field ? 52 : 64,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: V2.tint,
+        borderRadius: BorderRadius.circular(field ? 16 : 32),
+      ),
+      child: Icon(
+        icon,
+        size: field ? 26 : 28,
+        color: success ? V2.success : V2.deepTintInk,
+      ),
+    );
+    if (field) return mark;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: V2.line),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: (success ? V2.success : V2.action).withValues(alpha: .30),
+          ),
+        ),
+        child: mark,
       ),
     );
   }

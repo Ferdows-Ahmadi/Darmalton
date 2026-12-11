@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/models.dart';
@@ -243,9 +244,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                     overflow: TextOverflow.ellipsis,
                     style: V2.text(
                       9.5,
-                      color: stitch == null
-                          ? V2.action
-                          : const Color(0xff8f3c14),
+                      color: stitch == null ? V2.action : V2.deepTintInk,
                       weight: FontWeight.w700,
                       height: 1.25,
                     ),
@@ -268,6 +267,9 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
               style: IconButton.styleFrom(
                 minimumSize: const Size(48, 48),
                 maximumSize: const Size(48, 48),
+                alignment: stitch == null
+                    ? null
+                    : AlignmentDirectional.bottomEnd,
               ),
               onPressed: busy
                   ? null
@@ -285,7 +287,12 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                         open(m);
                       }
                     },
-              padding: EdgeInsets.zero,
+              padding: stitch == null
+                  ? EdgeInsets.zero
+                  : EdgeInsetsDirectional.only(
+                      end: stitch == StitchHomeCard.economy ? 4 : 6,
+                      bottom: stitch == StitchHomeCard.economy ? 4 : 6,
+                    ),
               icon: CircleAvatar(
                 radius: stitch == StitchHomeCard.economy
                     ? 10
@@ -303,9 +310,11 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                       )
                     : Icon(
                         m.prescriptionRequired
-                            ? Icons.description_outlined
+                            ? stitch == null
+                                  ? Icons.description_outlined
+                                  : StitchSymbols.uploadFile
                             : canAdd
-                            ? Icons.add
+                            ? StitchSymbols.add
                             : Icons.info_outline,
                         size: stitch == StitchHomeCard.economy
                             ? 12
@@ -556,37 +565,42 @@ class V2ProductRail extends StatelessWidget {
       if (items.isEmpty) return const SizedBox.shrink();
       // Shelves contain a small bounded set. Let the tallest actual pack set the row
       // height, including wrapped AFN prices, rather than guessing font metrics.
-      return Align(
-        alignment: AlignmentDirectional.topStart,
-        heightFactor: 1,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: V2.gutter,
-          child: SizedBox(
-            width: items.length * width + (items.length - 1) * gap,
-            child: Table(
-              defaultVerticalAlignment:
-                  TableCellVerticalAlignment.intrinsicHeight,
-              columnWidths: {
-                for (int j = 0; j < items.length - 1; j++)
-                  2 * j + 1: FixedColumnWidth(gap),
-              },
-              children: [
-                TableRow(
-                  children: [
-                    for (int i = 0; i < items.length; i++) ...[
-                      if (i != 0) const SizedBox.shrink(),
-                      V2ProductCard(
-                        medicine: items[i],
-                        live: live,
-                        presentation: presentation,
-                        actionAccent: actionAccent,
-                        stitchHome: stitchHome,
-                      ),
+      return Padding(
+        padding: stitchHome == null ? EdgeInsets.zero : V2.gutter,
+        child: Align(
+          alignment: AlignmentDirectional.topStart,
+          heightFactor: 1,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: stitchHome == null
+                ? V2.gutter
+                : const EdgeInsets.only(bottom: 4),
+            child: SizedBox(
+              width: items.length * width + (items.length - 1) * gap,
+              child: Table(
+                defaultVerticalAlignment:
+                    TableCellVerticalAlignment.intrinsicHeight,
+                columnWidths: {
+                  for (int j = 0; j < items.length - 1; j++)
+                    2 * j + 1: FixedColumnWidth(gap),
+                },
+                children: [
+                  TableRow(
+                    children: [
+                      for (int i = 0; i < items.length; i++) ...[
+                        if (i != 0) const SizedBox.shrink(),
+                        V2ProductCard(
+                          medicine: items[i],
+                          live: live,
+                          presentation: presentation,
+                          actionAccent: actionAccent,
+                          stitchHome: stitchHome,
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

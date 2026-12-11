@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
@@ -121,7 +122,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                       child: Row(
                         children: [
                           const Icon(
-                            Icons.local_shipping_outlined,
+                            StitchSymbols.localShipping,
                             color: V2.action,
                           ),
                           const SizedBox(width: 9),
@@ -171,7 +172,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                             Icon(
                               offline
                                   ? Icons.wifi_off_outlined
-                                  : Icons.error_outline,
+                                  : StitchSymbols.error,
                               color: offline
                                   ? V2.muted
                                   : CartColors.destructive,
@@ -211,7 +212,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                                     radius: 30,
                                     backgroundColor: DarmaltonColors.mint,
                                     child: Icon(
-                                      Icons.location_on_outlined,
+                                      StitchSymbols.locationOn,
                                       color: V2.action,
                                       size: 30,
                                     ),

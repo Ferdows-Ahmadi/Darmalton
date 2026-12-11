@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/strings.dart';
 import '../../presentation/v2/tokens.dart';
@@ -58,78 +59,83 @@ class DepartmentPhotos extends StatelessWidget {
           : home
           ? 60 + 32 * scale
           : 56 + 30 * scale,
-      child: ListView.separated(
-        padding: V2.gutter,
-        scrollDirection: Axis.horizontal,
-        itemCount: rows.length,
-        separatorBuilder: (_, _) => SizedBox(width: home ? 12 : 6),
-        itemBuilder: (_, i) {
-          final d = rows[i];
-          final label = DariStrings.tForLanguage(locale, d.$3, d.$4);
-          final style = V2.text(
-            home ? 10 : 11,
-            color: V2.ink,
-            weight: FontWeight.w600,
-            height: compact ? 1.5 : 1.25,
-          );
-          var width = 64 * scale.clamp(1.0, 1.6);
-          if (compact) {
-            final painter = TextPainter(
-              text: TextSpan(text: label, style: style),
-              textScaler: MediaQuery.textScalerOf(context),
-              textDirection: Directionality.of(context),
-              maxLines: 1,
-            )..layout();
-            width = painter.width.ceilToDouble().clamp(56, 150).toDouble();
-            painter.dispose();
-          }
-          return Semantics(
-            selected: selected == d.$1,
-            button: true,
-            child: InkWell(
-              key: ValueKey('department-${d.$1}'),
-              onTap: () => open(d),
-              borderRadius: V2.cardRadius,
-              child: SizedBox(
-                width: width,
-                child: Column(
-                  children: [
-                    Container(
-                      width: home ? 56 : 52,
-                      height: home ? 56 : 52,
-                      padding: home ? const EdgeInsets.all(6) : EdgeInsets.zero,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: V2.ice,
-                        border: Border.all(
-                          color: selected == d.$1 ? V2.action : V2.line,
-                          width: selected == d.$1 ? 2 : 1,
+      child: Padding(
+        padding: home ? V2.gutter : EdgeInsets.zero,
+        child: ListView.separated(
+          padding: home ? EdgeInsets.zero : V2.gutter,
+          scrollDirection: Axis.horizontal,
+          itemCount: rows.length,
+          separatorBuilder: (_, _) => SizedBox(width: home ? 12 : 6),
+          itemBuilder: (_, i) {
+            final d = rows[i];
+            final label = DariStrings.tForLanguage(locale, d.$3, d.$4);
+            final style = V2.text(
+              home ? 10 : 11,
+              color: V2.ink,
+              weight: FontWeight.w600,
+              height: compact ? 1.5 : 1.25,
+            );
+            var width = 64 * scale.clamp(1.0, 1.6);
+            if (compact) {
+              final painter = TextPainter(
+                text: TextSpan(text: label, style: style),
+                textScaler: MediaQuery.textScalerOf(context),
+                textDirection: Directionality.of(context),
+                maxLines: 1,
+              )..layout();
+              width = painter.width.ceilToDouble().clamp(56, 150).toDouble();
+              painter.dispose();
+            }
+            return Semantics(
+              selected: selected == d.$1,
+              button: true,
+              child: InkWell(
+                key: ValueKey('department-${d.$1}'),
+                onTap: () => open(d),
+                borderRadius: V2.cardRadius,
+                child: SizedBox(
+                  width: width,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: home ? 56 : 52,
+                        height: home ? 56 : 52,
+                        padding: home
+                            ? const EdgeInsets.all(6)
+                            : EdgeInsets.zero,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: V2.ice,
+                          border: Border.all(
+                            color: selected == d.$1 ? V2.action : V2.line,
+                            width: selected == d.$1 ? 2 : 1,
+                          ),
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'assets/stitch/${d.$2}.webp',
+                            fit: home ? BoxFit.contain : BoxFit.cover,
+                            cacheWidth: 160,
+                            excludeFromSemantics: true,
+                          ),
                         ),
                       ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/stitch/${d.$2}.webp',
-                          fit: home ? BoxFit.contain : BoxFit.cover,
-                          cacheWidth: 160,
-                          excludeFromSemantics: true,
-                        ),
+                      const SizedBox(height: 4),
+                      Text(
+                        label,
+                        maxLines: compact ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: style,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      label,
-                      maxLines: compact ? 1 : 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: style,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -145,12 +151,6 @@ class _EditorialHeroState extends State<EditorialHero> {
   // Neutralize the color cast in each pale backdrop while retaining the
   // shading and color differences within the photograph.
   static const _photoWhiteBalance = {
-    'home-care': ColorFilter.matrix([
-      0.95, 0, 0, 0, 0, // Red
-      0, 1, 0, 0, 0, // Green
-      0, 0, 1.085, 0, 0, // Blue
-      0, 0, 0, 1, 0, // Alpha
-    ]),
     'home-family': ColorFilter.matrix([
       0.94, 0, 0, 0, 0, // Red
       0, 1, 0, 0, 0, // Green
@@ -174,7 +174,7 @@ class _EditorialHeroState extends State<EditorialHero> {
         DariStrings.tForLanguage(locale, dari, english);
     final slides = [
       (
-        'home-care',
+        'home-care-board',
         t('منتخب مراقبت روزانه', 'Daily essentials'),
         t(
           'مراقبت روزانه با آرامش و اصالت',
@@ -266,27 +266,34 @@ class _EditorialHeroState extends State<EditorialHero> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                DecoratedBox(
+                                Container(
+                                  width: double.infinity,
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: .94),
+                                    color: i == 1
+                                        ? V2.tint
+                                        : Colors.white.withValues(alpha: .95),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 1,
+                                      horizontal: 8,
+                                      vertical: 2,
                                     ),
                                     child: Text(
                                       s.$2,
                                       style: V2.text(
                                         10,
-                                        color: V2.action,
+                                        color: switch (i) {
+                                          1 => V2.deepTintInk,
+                                          2 => V2.ink,
+                                          _ => V2.action,
+                                        },
                                         weight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 4),
                                 Text(
                                   s.$3,
                                   maxLines: scale <= 1.1 ? 2 : 3,
@@ -298,7 +305,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                                     height: 1.375,
                                   ),
                                 ),
-                                const SizedBox(height: 3),
+                                const SizedBox(height: 4),
                                 Expanded(
                                   child: Align(
                                     alignment: AlignmentDirectional.topStart,
@@ -315,22 +322,23 @@ class _EditorialHeroState extends State<EditorialHero> {
                                   ),
                                 ),
                                 FilledButton.icon(
+                                  iconAlignment: IconAlignment.end,
                                   onPressed: () => context.push(s.$6),
                                   style: FilledButton.styleFrom(
                                     minimumSize: const Size(64, 32),
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
+                                      horizontal: 14,
                                     ),
-                                    visualDensity: VisualDensity.compact,
+                                    visualDensity: VisualDensity.standard,
                                     backgroundColor: i == 1
                                         ? V2.action
                                         : V2.ink,
                                     shape: const StadiumBorder(),
                                   ),
                                   icon: const Icon(
-                                    Icons.arrow_forward,
+                                    StitchSymbols.arrowForward,
                                     size: 14,
                                   ),
                                   label: Text(

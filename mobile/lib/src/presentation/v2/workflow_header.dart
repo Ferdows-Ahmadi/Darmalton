@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'stitch_symbols.dart';
 import 'package:go_router/go_router.dart';
 import 'tokens.dart';
 
@@ -31,7 +32,7 @@ class WorkflowHeader extends StatelessWidget implements PreferredSizeWidget {
     leading: IconButton(
       key: backKey,
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
+      icon: const Icon(StitchSymbols.chevronLeft, size: 19),
       onPressed: !backEnabled
           ? null
           : onBack ??

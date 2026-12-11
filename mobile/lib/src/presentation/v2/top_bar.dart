@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'stitch_symbols.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/strings.dart';
 import 'tokens.dart';
@@ -123,7 +124,7 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
                 return action(
                   'header-cart',
                   DariStrings.t('سبد خرید', 'Cart'),
-                  Icons.shopping_bag_outlined,
+                  StitchSymbols.shoppingBag,
                   () {
                     if (GoRouterState.of(context).uri.path != '/cart') {
                       context.push('/cart');
@@ -162,7 +163,7 @@ class V2SearchEntry extends StatelessWidget {
         RoundedRectangleBorder(borderRadius: V2.cardRadius),
       ),
       constraints: const BoxConstraints(minHeight: 44, maxHeight: 44),
-      leading: const Icon(Icons.search, color: V2.action),
+      leading: const Icon(StitchSymbols.search, color: V2.action),
       hintText: DariStrings.t(
         'جستجوی دوا، محصولات صحی، برند…',
         'Search medicines, health products, brands…',

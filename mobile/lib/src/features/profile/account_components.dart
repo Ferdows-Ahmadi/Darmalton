@@ -1,4 +1,5 @@
 import '../../presentation/v2/care_layout.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -112,7 +113,7 @@ class AccountSummary extends StatelessWidget {
           OutlinedButton.icon(
             key: const Key('account-edit'),
             onPressed: open,
-            icon: const Icon(Icons.edit_outlined, size: 16),
+            icon: const Icon(StitchSymbols.edit, size: 16),
             label: Text(copy.edit),
           ),
         ],
@@ -156,7 +157,7 @@ class AccountRow extends StatelessWidget {
                   style: V2.text(14, color: V2.ink, weight: FontWeight.w500),
                 ),
                 if (icon == Icons.language_rounded ||
-                    icon == Icons.payments_outlined)
+                    icon == StitchSymbols.payments)
                   Text(subtitle, style: V2.text(11, color: V2.muted)),
               ],
             ),

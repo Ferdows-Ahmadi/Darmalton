@@ -3,6 +3,7 @@ import '../../presentation/v2/care_layout.dart';
 import 'order_tracking_copy.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models.dart';
 import '../../core/providers.dart';
@@ -164,7 +165,7 @@ class ConfirmationPayment extends StatelessWidget {
     return ConfirmationPanel(
       child: Row(
         children: [
-          const _IconTile(icon: Icons.payments_outlined),
+          const _IconTile(icon: StitchSymbols.payments),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
