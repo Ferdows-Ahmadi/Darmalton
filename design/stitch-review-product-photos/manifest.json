@@ -1,0 +1,2747 @@
+{
+  "DEMO-001": {
+    "cell": 11,
+    "form": "Tablet",
+    "identity": [
+      "Paracetamol",
+      "Acetaminophen",
+      "500 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "248b29a34a06e0dbc76f8e95ecc8ac9a8be607339add74c41b91e93a7a93afeb",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-002": {
+    "cell": 12,
+    "form": "Tablet",
+    "identity": [
+      "Ibuprofen",
+      "Ibuprofen",
+      "400 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "fd73debfe35732ea3de5c56542295f76f1954e28e0eeff96d569a259d8acd874",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-003": {
+    "cell": 3,
+    "form": "Capsule",
+    "identity": [
+      "Amoxicillin",
+      "Amoxicillin",
+      "500 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "ede10a78fc0c8cef93948a8c933697ec6f74fafc1d62cb9bbfb8649fe00dd23b",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-004": {
+    "cell": 13,
+    "form": "Tablet",
+    "identity": [
+      "Azithromycin",
+      "Azithromycin",
+      "250 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "205762f85fd104a3bc804304a939c530f00786df9f0609be270b3c7430881bc5",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-005": {
+    "cell": 14,
+    "form": "Tablet",
+    "identity": [
+      "Cetirizine",
+      "Cetirizine HCl",
+      "10 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "2add189fd0dbffba720f167d95fddb8ee371bf157395e1d7cd921cacfc9c3a98",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-006": {
+    "cell": 15,
+    "form": "Tablet",
+    "identity": [
+      "Loratadine",
+      "Loratadine",
+      "10 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "d6cd7d69ddf378e8dd77807a2a0f8e59adf3b86d5c2d61782b366badfdf650f0",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-007": {
+    "cell": 4,
+    "form": "Capsule",
+    "identity": [
+      "Omeprazole",
+      "Omeprazole",
+      "20 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "17929c94cc65bbe849add5e53d913486936c50f35137d43a0172372a8e2bdd35",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-008": {
+    "cell": 16,
+    "form": "Tablet",
+    "identity": [
+      "Metformin",
+      "Metformin HCl",
+      "500 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "f07713ccfe4769e0466c7d782326e9e86ac5462e499969205dea3cb24b57ada8",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-009": {
+    "cell": 1,
+    "form": "Tablet",
+    "identity": [
+      "Amlodipine",
+      "Amlodipine",
+      "5 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "e8552f7894b459d4aa56494143ef7de88c5a3e4491d45376936f037e9605b89c",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-010": {
+    "cell": 2,
+    "form": "Tablet",
+    "identity": [
+      "Losartan",
+      "Losartan Potassium",
+      "50 mg",
+      "1 retail pack"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "b034e3b6b991088e6cb45fafb911c29f285f8a543606248e3e87b2b04b46f04e",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-011": {
+    "cell": 16,
+    "form": "Inhaler",
+    "identity": [
+      "Salbutamol",
+      "Salbutamol",
+      "100 mcg",
+      "1 retail pack"
+    ],
+    "packaging": "compact capped inhaler with narrow carton",
+    "sha256": "ef267562457968f3d93cf5b481b0dc50af25c7a43e35851ad823225eb94d84d0",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-012": {
+    "cell": 3,
+    "form": "Tablet",
+    "identity": [
+      "Vitamin C",
+      "Ascorbic Acid",
+      "500 mg",
+      "1 retail pack"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "a13a184dd6b2bc9947768c313ca9250048aebf4d1d0c831c822c04154dbf54bf",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-013": {
+    "cell": 5,
+    "form": "Capsule",
+    "identity": [
+      "Vitamin D3",
+      "Cholecalciferol",
+      "1000 IU",
+      "1 retail pack"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "2f9fb217a24ecf91c69e1a50f198b9d83264481f30c69881bc1d6b1b1638f4aa",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-014": {
+    "cell": 8,
+    "form": "Sachet",
+    "identity": [
+      "ORS",
+      "Oral Rehydration Salts",
+      "20.5 g",
+      "1 retail pack"
+    ],
+    "packaging": "small rectangular carton with two sealed foil sachets arranged against it",
+    "sha256": "a1c3dce4b234683e118c8d692bc80120340a6660d95eed1e5525a7ebaa77fcb5",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-015": {
+    "cell": 11,
+    "form": "Cream",
+    "identity": [
+      "Hydrocortisone",
+      "Hydrocortisone",
+      "1%",
+      "1 retail pack"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "46f80284332365cf6b6052249e955d62ce9e812320af8797cb9a7f6320103932",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-016": {
+    "cell": 12,
+    "form": "Cream",
+    "identity": [
+      "Clotrimazole",
+      "Clotrimazole",
+      "1%",
+      "1 retail pack"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "7b32422ca55efab8f70dc900b9e1131281039f591809f551e3f263e719b701e9",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-017": {
+    "cell": 1,
+    "form": "Syrup",
+    "identity": [
+      "Dextromethorphan",
+      "Dextromethorphan",
+      "15 mg/5 ml",
+      "1 retail pack"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "3bdaf253cea759b150d161bfad515957507cb3c3303bd8e781061fb0403e0cb5",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-018": {
+    "cell": 4,
+    "form": "Tablet",
+    "identity": [
+      "Iron Plus",
+      "Ferrous Sulfate",
+      "200 mg",
+      "1 retail pack"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "22f74bda0de540fb93fa739c92662edfcd4d9c48900b2e82c35074d77ac137cb",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-019": {
+    "cell": 14,
+    "form": "Gel",
+    "identity": [
+      "Diclofenac Gel",
+      "Diclofenac Sodium",
+      "1%",
+      "1 retail pack"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "f4e97f273cfda47f21a69eb34b165078a7fd3f6395e0e1cef8bbc595c5cc14dd",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "DEMO-020": {
+    "cell": 1,
+    "form": "Injection",
+    "identity": [
+      "Insulin Regular",
+      "Human Insulin",
+      "100 IU/ml",
+      "1 retail pack"
+    ],
+    "packaging": "one sealed clinical glass vial with cap and a slim carton, no syringe",
+    "sha256": "b0c1ae17c27ba847c001fb6b471f3f005b0fdc6de93381dc384bd2fb82c89ecb",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0001": {
+    "cell": 5,
+    "form": "Tablet",
+    "identity": [
+      "Panadol",
+      "Paracetamol",
+      "500 mg",
+      "20 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "4cc449a81a7ccb5dea292d4dff98cdeb26176fe39e7832ed2524e4b4e0e05dca",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0002": {
+    "cell": 6,
+    "form": "Tablet",
+    "identity": [
+      "Multivitamin Multiminral & Calciam",
+      "TotleVit",
+      "",
+      "30 tablets"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "dea4bcf1b680f86a352df38733aefacc562a624e477189a69b95e53a53d39c21",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0003": {
+    "cell": 7,
+    "form": "Tablet",
+    "identity": [
+      "Calciam,magnesium & vitamin D3,Zinc",
+      "Osteo One",
+      "",
+      "30 tablets"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "8215c2a1f56e9356e67be2ccca70e5eccf13053a336291779a1aa2172e6d7b85",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0004": {
+    "cell": 8,
+    "form": "Tablet",
+    "identity": [
+      "Lycopene,L-Arginie Glutahione, L-Carnitiny, Co-Q 10 , Methycobalamin & Selenium with Micronumtrints",
+      "Oligo care",
+      "",
+      "30 tablets"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "c3b0ae2a069642ebf3562c62dc90db68de556cf6acb64b57d8b8d49b4970bcbc",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0005": {
+    "cell": 9,
+    "form": "Tablet",
+    "identity": [
+      "L-Arginie Glutahione, Folic acid Vit.B12, B6 Selenium with Micronumtrints",
+      "Ova care",
+      "",
+      "30 tablets"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "03e043c1d733b8a409858c0778b719cfab613d9552c4585ffb82e70357d1fe5f",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0006": {
+    "cell": 1,
+    "form": "Tablet",
+    "identity": [
+      "Clarithromicin",
+      "Klaricid",
+      "500 mg",
+      "10 tablets"
+    ],
+    "packaging": "carton with blister",
+    "sha256": "cc3404c98007e098d32735b583eaccc659354d18ce50fe6a50a65d7376f78f1b",
+    "sheet": "sheet-12",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "INACTIVE"
+  },
+  "MED-0007": {
+    "cell": 2,
+    "form": "Tablet",
+    "identity": [
+      "Clarithromicin",
+      "Klaricid",
+      "250 mg",
+      "10 tablets"
+    ],
+    "packaging": "carton with blister",
+    "sha256": "c6b55658f050daafbe513930f774f8b54e0c99670c9b3abe13eefd360303abaa",
+    "sheet": "sheet-12",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "INACTIVE"
+  },
+  "MED-0008": {
+    "cell": 10,
+    "form": "Tablet",
+    "identity": [
+      "Amoxicilin + Clavulanic asid USP",
+      "Agexi-Clav",
+      "375mg",
+      "6 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "8e41a61987fb81aa62f7166d4947995b79e749c515084453313a07b9bc2ae89b",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0009": {
+    "cell": 11,
+    "form": "Tablet",
+    "identity": [
+      "Amoxicilin + Clavulanic asid USP",
+      "Agexi-Clav",
+      "625 mg",
+      "6 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "1a6807d26c5050c38113fd68c0452168e8a195c3e71fd6581079991b6b1c2304",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0010": {
+    "cell": 12,
+    "form": "Tablet",
+    "identity": [
+      "Ciprofloxacin",
+      "Mercip",
+      "250 mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "55acc4c0e6d76b27f9cff7ac8d02517341954a17e8f5c367d4bded52c3b0fefa",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0011": {
+    "cell": 13,
+    "form": "Tablet",
+    "identity": [
+      "Ciprofloxacin",
+      "Mercip",
+      "500 mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "a4593874448f2abba1e719d028d9e987b1f4e63e348fc3c7daacc952d1e3d4fb",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0012": {
+    "cell": 14,
+    "form": "Tablet",
+    "identity": [
+      "Ciprofloxacin",
+      "Mercip",
+      "750 mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "f08dfe0306069852b31046da0a65ae42a748606773eb43c39ebd3f499a4df99a",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0013": {
+    "cell": 2,
+    "form": "Syrup",
+    "identity": [
+      "Iron (|||) Hydroxide Polymaltose Complex",
+      "Rubifer",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "d029fbd757ce844151e41ea38ae206377339cb2fddc43eb94eda52fd89339b84",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0014": {
+    "cell": 15,
+    "form": "Tablet",
+    "identity": [
+      "Moxifloxacin",
+      "Moxiget",
+      "400mg",
+      "4 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "9d535264834fd7b77e22b802e6f30ef4cb5c9ad226b85d33ae7ae8ef1ce7f12d",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0015": {
+    "cell": 16,
+    "form": "Tablet",
+    "identity": [
+      "Azithromycin",
+      "Agipcin",
+      "500mg",
+      "6 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "96625a41848c0fd292aa64fd50eeaa108b6296c56b41ac315b82af85cc072f0c",
+    "sheet": "sheet-4",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0016": {
+    "cell": 6,
+    "form": "Capsule",
+    "identity": [
+      "Azithromycin",
+      "Agipcin",
+      "250mg",
+      "6 capsules"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "a1588d076aea0189b06b08bb85710c788917c826d2c8ab7a0d29d13a26062a50",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0017": {
+    "cell": 9,
+    "form": "Suspension",
+    "identity": [
+      "Azithromycin",
+      "Agipcin",
+      "200mg",
+      "1 suspension"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "a641690b10d75eb914d2f190a0e30df2c688040799a5b5b5f22e6f445582d10d",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0018": {
+    "cell": 1,
+    "form": "Tablet",
+    "identity": [
+      "Levofloxacin",
+      "Leflox",
+      "750mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "628078287b2b9e0789eb60ab5a99f39272130b7ab6319acbffadcef8b320d4f4",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0019": {
+    "cell": 2,
+    "form": "Tablet",
+    "identity": [
+      "Levofloxacin",
+      "Leflox",
+      "500mg",
+      "11 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "c9c525bd367b6d204acecdfd57fd5c9ee1465fa4f22daa99cc762eed91c910ff",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0020": {
+    "cell": 3,
+    "form": "Tablet",
+    "identity": [
+      "Levofloxacin",
+      "Leflox",
+      "250mg",
+      "12 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "4730dd4a04c1ae8e17650f740e04bae7792fed063acff36913e86fbb5a93f3ea",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0021": {
+    "cell": 3,
+    "form": "Syrup",
+    "identity": [
+      "potassim Magnesium Citrate with Vitamin B6 Oral Solution",
+      "Mageston B6",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "c7c2f07890e5c5559edea2ba294d975354adc4199f85a145eddf38ec1c52dfa1",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0022": {
+    "cell": 10,
+    "form": "Suspension",
+    "identity": [
+      "Co-amoxiclave",
+      "Amclav-Plus",
+      "457mg/5ml",
+      "1 suspension"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "0fcc90e3cc2d2de579a7afb72c462237493f18b39a02e1f3e3593c5ac79c5273",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0023": {
+    "cell": 11,
+    "form": "Suspension",
+    "identity": [
+      "Co-amoxiclave",
+      "Amclav-DS",
+      "312.5mg/5ml",
+      "1suspension"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "a31cf5a1117a80c50a9cf2940b808534a89d7dcfa8bdc12e93549a56204be15e",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0024": {
+    "cell": 12,
+    "form": "Suspension",
+    "identity": [
+      "Co-amoxiclave",
+      "Amclav",
+      "156.25mg/5ml",
+      "1 suspension"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "41f548a463de2838bbc74c745e16c76b8f9bf88c63d337d575e7c92984ded52d",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0025": {
+    "cell": 4,
+    "form": "Tablet",
+    "identity": [
+      "Co-amoxiclave",
+      "Amclav",
+      "1  g",
+      "6 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "98a036c531c4a0df61da5391988ba988a8434bb35d5a111013a83e490061cb93",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0026": {
+    "cell": 5,
+    "form": "Tablet",
+    "identity": [
+      "Co-amoxiclave",
+      "Amclav",
+      "625mg",
+      "6 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "4be0265f4894fd80871c9eb0d4925dc5061eacd50879805da48a2a0efc92579b",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0027": {
+    "cell": 6,
+    "form": "Tablet",
+    "identity": [
+      "Co-amoxiclave",
+      "Amclav",
+      "375mg",
+      "6 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "1cd3ff032a3f4f8db4b31e1ba3986eda4d52508085686b3bd3ec11bd968d2c3b",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0028": {
+    "cell": 13,
+    "form": "Drops",
+    "identity": [
+      "Co-amoxiclave",
+      "Amclav",
+      "62.5mg/ml drop",
+      "1 drops"
+    ],
+    "packaging": "compact dropper bottle with matching small carton",
+    "sha256": "c34b428ec096a870ef13821c568098a820970ed4cd72be5e535cea42ab269bbd",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0029": {
+    "cell": 7,
+    "form": "Tablet",
+    "identity": [
+      "Metronidazole",
+      "Flagyl",
+      "400mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "583ea25de0b4e4be4b44326804c1a198cefab47df261c39d4f6a7ee85d2b8edd",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0030": {
+    "cell": 8,
+    "form": "Tablet",
+    "identity": [
+      "Metronidazole",
+      "Flagyl",
+      "200mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "31efd2e59c629257674c7903b99cb2192722cfcec010129fda9c8f50f41bf712",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0031": {
+    "cell": 15,
+    "form": "infusion",
+    "identity": [
+      "Metronidazole",
+      "Flagyl",
+      "",
+      "100ml bottle / 500mg (0.5% w/v)"
+    ],
+    "packaging": "one sealed hanging IV bottle with clear liquid and a small carton",
+    "sha256": "d99dd5b220c924adc4d3366afeb851842d2873bdd3ba4bf0166be30039a0ac54",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0032": {
+    "cell": 13,
+    "form": "suspension",
+    "identity": [
+      "Metronidazole",
+      "Flagyl",
+      "",
+      ""
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "86f033843aa332318f9b0930f524b0689c7969228b7ac6570cd650361a91ddad",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0033": {
+    "cell": 4,
+    "form": "Syrup",
+    "identity": [
+      "cranberry extract with Benefits of Ginger extract",
+      "Cran max",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "0db5d65b6e6f72771207fc83bb15efc460f60f357babad680e245e14a2f4c8df",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0034": {
+    "cell": 5,
+    "form": "Powder",
+    "identity": [
+      "cranberry extract with Benefits of Ginger extract",
+      "Cran max",
+      "",
+      "1 pack 10 sachet"
+    ],
+    "packaging": "small rectangular carton with two sealed foil sachets arranged against it",
+    "sha256": "a0f88b0f5e6a8e8b0ab6d9e284f1db77e6f580d27f16a6842747c49f0534697b",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0035": {
+    "cell": 7,
+    "form": "Capsule",
+    "identity": [
+      "Esomeprazole",
+      "Nexum",
+      "40mg",
+      "14 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "bdb818cb855334609cea4316bcca4ef644fb94da50f3d21e3f6362831d78037b",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0036": {
+    "cell": 8,
+    "form": "Capsule",
+    "identity": [
+      "Esomeprazole",
+      "Nexum",
+      "20mg",
+      "14 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "3830acc5a53449e900ddc201da12e33f6412e16cdd7244efd412056bfa6186e4",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0037": {
+    "cell": 2,
+    "form": "Injection",
+    "identity": [
+      "Esomeprazole",
+      "Nexum",
+      "40mg",
+      "1 vial"
+    ],
+    "packaging": "one sealed clinical glass vial with cap and a slim carton, no syringe",
+    "sha256": "9a6f593fdf363e2de3dedfb8105487bbd4747fcee35e663ec83b7960005bea10",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0038": {
+    "cell": 3,
+    "form": "Injection",
+    "identity": [
+      "Esomeprazole",
+      "Nexum",
+      "",
+      "1 vial"
+    ],
+    "packaging": "one sealed clinical glass vial with cap and a slim carton, no syringe",
+    "sha256": "b2634a0011118d242b53bee0dc6cc3ee72136aaa74db1bb442acd2a8e3c93552",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0039": {
+    "cell": 9,
+    "form": "Tablet",
+    "identity": [
+      "Clarithromicin",
+      "Claritek",
+      "500mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "d40d07da74b030c45a4e9b0f0cb577e2f34182cdc37ffc2d80023a93ddc552ce",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0040": {
+    "cell": 10,
+    "form": "Tablet",
+    "identity": [
+      "Clarithromicin",
+      "Claritek",
+      "250mg",
+      "10 tablets"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "35ba3ca560a4c8fb7c387d3c1fca62ee3aeda66f020256825d49d3141c80840c",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0041": {
+    "cell": 14,
+    "form": "suspension",
+    "identity": [
+      "Clarithromicin",
+      "Claritek",
+      "125mg / 5ml",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "47bcab77431f301183885a090e93e6b48340630bb42998260571b763646b328f",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0042": {
+    "cell": 15,
+    "form": "suspension",
+    "identity": [
+      "Clarithromicin",
+      "Claritek",
+      "125mg / 5ml",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "12b64dc2437e5f71d3723ff00b258cefb3bc0c49090ca2cebce5447e8ef78f28",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0043": {
+    "cell": 16,
+    "form": "suspension",
+    "identity": [
+      "Clarithromicin",
+      "Claritek",
+      "250mg/5ml",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "96a70c7571be6a3545d18773f226b965b586ba6ab5386a7d53cfebdb3bea29f6",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0044": {
+    "cell": 5,
+    "form": "Syrup",
+    "identity": [
+      "lysine monohydrochloride ,calciumgluconoglucoheptonate, Dimethyl-amino-ethanol(Pyro) glutamate,Phasphoric acid ,Sorbitol",
+      "Toni-5",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "393b8de170c4881f846b77e30ec2f3082ade6d3745d5cc9da9786c3aa74ec3e0",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0045": {
+    "cell": 6,
+    "form": "Syrup",
+    "identity": [
+      "Ginkgo biloba Ext,Ginseng Ext,Guarana Ext,Vitamin A, Vitamin B1,Vitamin B6,VitaminB12, Vitamin D ,Zinc Sulphate",
+      "Nero one plus",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "bd6ea84055db254f4dc639693d1dbd06b1586870c6662a712ea9da77e5b261fa",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0046": {
+    "cell": 10,
+    "form": "Chewable tablet",
+    "identity": [
+      "Iron (|||) Hydroxide Polymaltose Complex + folic acid",
+      "Bislari",
+      "",
+      "1 pack 30 tablet"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "310dd4d0130dbf33fe3f823a9d24a12725d0e424801c8b0277855859f457b5da",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0047": {
+    "cell": 9,
+    "form": "Capsule",
+    "identity": [
+      "Iron (|||) Hydroxide Polymaltose Complex + folic acid",
+      "Bislari",
+      "",
+      "1 pack 30 tablet"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "ee79f0a0b87d42f7f891b0319c0191b5856737335324ae61f1dd2261d60dfca2",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0048": {
+    "cell": 7,
+    "form": "Syrup",
+    "identity": [
+      "Iron (|||) Hydroxide Polymaltose Complex",
+      "Bislari",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "25ef45c65e39c6973c3286b8223f8a03b8549bcc3121c3bc859b7d054edbb4c0",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0049": {
+    "cell": 8,
+    "form": "Syrup",
+    "identity": [
+      "Cyproheptadine oretate ,Crineteni Hydrochloride, Lysin Hydrochloride,Vitamin B6,Vitamin B12,Vitamin B1",
+      "Tres-Orex forte",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "3cd951c162aa954b67663d4ebaa1c32dbf01f0e5f97c46a0c481e1b0e1a894fa",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0050": {
+    "cell": 3,
+    "form": "Injection",
+    "identity": [
+      "Ceftriaxone",
+      "Oxidil",
+      "250mg",
+      "1 vial"
+    ],
+    "packaging": "sealed vial with carton",
+    "sha256": "e61be6fbe3f8a2feeeb8ee5cedcb9a83e7a5f1c133bf644f3f60bb27d5c91fbc",
+    "sheet": "sheet-12",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "INACTIVE"
+  },
+  "MED-0051": {
+    "cell": 4,
+    "form": "Injection",
+    "identity": [
+      "Ceftriaxone",
+      "Oxidil",
+      "500mg",
+      "1 vial"
+    ],
+    "packaging": "sealed vial with carton",
+    "sha256": "d2a23b48f70e75a31cfc00a153b3328557ce118829220913a1716a6304466ecb",
+    "sheet": "sheet-12",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "INACTIVE"
+  },
+  "MED-0052": {
+    "cell": 4,
+    "form": "Injection",
+    "identity": [
+      "Ceftriaxone",
+      "Oxidil",
+      "1 g",
+      "1 vial"
+    ],
+    "packaging": "one sealed clinical glass vial with cap and a slim carton, no syringe",
+    "sha256": "27ef8dc1411bfdf7a4a6ff71691564c0476a91c8a21af2cc1fdd8268bd5314ca",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0053": {
+    "cell": 5,
+    "form": "Injection",
+    "identity": [
+      "Ceftriaxone",
+      "Oxidil",
+      "2 g",
+      "1 vial"
+    ],
+    "packaging": "sealed vial with carton",
+    "sha256": "d070abf408941bffee325867b001f905fcbf3e30a37f6da557cf5d4899bc3cdb",
+    "sheet": "sheet-12",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "INACTIVE"
+  },
+  "MED-0054": {
+    "cell": 6,
+    "form": "Capsule",
+    "identity": [
+      "Omparazole",
+      "Risek",
+      "20mg",
+      "14 tablets"
+    ],
+    "packaging": "carton with blister",
+    "sha256": "654589f0d0c42391f0d9e9193a226184f73d9e88689b819940ab9354e3ddae5b",
+    "sheet": "sheet-12",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "INACTIVE"
+  },
+  "MED-0055": {
+    "cell": 7,
+    "form": "Capsule",
+    "identity": [
+      "Omparazole",
+      "Risek",
+      "40mg",
+      "14 tablets"
+    ],
+    "packaging": "carton with blister",
+    "sha256": "db0607958d6eeb16cd560b490cf1558e8f3987584b24efcc00bd0af4fe515d48",
+    "sheet": "sheet-12",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "INACTIVE"
+  },
+  "MED-0056": {
+    "cell": 6,
+    "form": "Powder",
+    "identity": [
+      "Omparazole",
+      "Risek",
+      "40 mg",
+      "10 powders"
+    ],
+    "packaging": "small rectangular carton with two sealed foil sachets arranged against it",
+    "sha256": "02d2e379c73242422e2dd15bd4f6a363289e5a2f5074581161c232dbccd0e3fa",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0057": {
+    "cell": 7,
+    "form": "Powder",
+    "identity": [
+      "Omparazole",
+      "Risek",
+      "20mg",
+      "10 powders"
+    ],
+    "packaging": "small rectangular carton with two sealed foil sachets arranged against it",
+    "sha256": "c6344adbb2e338858b955e1e6a8cc87d89dac545f7893eb5b17a7c80370eb898",
+    "sheet": "sheet-2",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0058": {
+    "cell": 11,
+    "form": "Tablet",
+    "identity": [
+      "Amlodipin",
+      "Amlo",
+      "5mg",
+      "20 tablets"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "da152887b639d61229539cbc9968ae135226fcc943ef7ed1a166e8eac3ad02d6",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0059": {
+    "cell": 12,
+    "form": "Tablet",
+    "identity": [
+      "Amlodipin",
+      "Amlo",
+      "10mg",
+      "20 tablets"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "f7da2149239f0f4d3caa10008301bb83e6f78dccf1705f587d1957b1719da483",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0060": {
+    "cell": 9,
+    "form": "Syrup",
+    "identity": [
+      "Multiglycerophasphate with Vitamin B Complex Elixir",
+      "Neurozin",
+      "",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "79e394a141010938315678c97ea450d814a4cd3a19a1495934eebd876a2cce91",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "MED-0061": {
+    "cell": 10,
+    "form": "Syrup",
+    "identity": [
+      "Ibuprofen",
+      "Pedifen",
+      "100mg",
+      "1 bottle"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "b93aadd17fffbca0362b203588f92f6b3811dd7c05fb792c1dfa705a63c21140",
+    "sheet": "sheet-3",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "REVIEW-ONLY-OTC": {
+    "cell": 1,
+    "form": "AEROSOL, SPRAY",
+    "identity": [
+      "Z Cotton pads",
+      "",
+      "",
+      "1 pack"
+    ],
+    "packaging": "small translucent cotton pad pouch with visible white round cotton pads",
+    "sha256": "9c469d163b01e290ec7aa0d0578a5e1c3ef5ca78f5df35815857da2137b752ed",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "REVIEW-ONLY-RX": {
+    "cell": 2,
+    "form": "AEROSOL, SPRAY",
+    "identity": [
+      "Z Document review pack",
+      "",
+      "",
+      "1 pack"
+    ],
+    "packaging": "small plain pale clinical carton with a fold of blank paper, no readable text",
+    "sha256": "ee7df19e9fca2039bfdd60217f155d7b71fd6aaddc7777c437fb0f89f70a5d1b",
+    "sheet": "sheet-1",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "ACTIVE"
+  },
+  "SRC-NDC-0054-0046-41": {
+    "cell": 7,
+    "form": "SPRAY",
+    "identity": [
+      "Ipratropium Bromide",
+      "Ipratropium Bromide",
+      "42 ug",
+      "1 BOTTLE, SPRAY in 1 CARTON (0054-0046-41)  / 165 SPRAY in 1 BOTTLE, SPRAY"
+    ],
+    "packaging": "compact aerosol or pump spray with cap and a small carton",
+    "sha256": "c95eea02cf302b1f82c1109611341689d8a9e65ae3e6a1c9ae90195bce1d49dc",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0054-0603-13": {
+    "cell": 14,
+    "form": "TABLET, FILM COATED, EXTENDED RELEASE",
+    "identity": [
+      "Desvenlafaxine",
+      "Desvenlafaxine",
+      "25 mg",
+      "30 TABLET, FILM COATED, EXTENDED RELEASE in 1 BOTTLE (0054-0603-13)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "2a2398888101cbee6ea7449bfe397d9009bd8bd20f83d874a1514a8c7208b74c",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0054-8179-25": {
+    "cell": 15,
+    "form": "Tablet",
+    "identity": [
+      "Dexamethasone",
+      "Dexamethasone",
+      "0.5 mg",
+      "100 BLISTER PACK in 1 CARTON (0054-8179-25)  / 1 TABLET in 1 BLISTER PACK"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "3c31b41f5790334cd62efc91ecacff12a28a9d6d47b3224dc63866b7a1722daa",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0065-0359-02": {
+    "cell": 4,
+    "form": "SOLUTION/ DROPS",
+    "identity": [
+      "Cyclomydril",
+      "cyclopentolate hydrochloride and phenylephrine hydrochloride",
+      "",
+      "2 mL in 1 BOTTLE, PLASTIC (0065-0359-02)"
+    ],
+    "packaging": "compact dropper bottle with matching small carton",
+    "sha256": "4f2a9552a9a25d685a1bf21f8eaf80db444864966872d6c522d2dc4aef3f32c4",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0093-5006-56": {
+    "cell": 11,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Olmesartan Medoxomil, Amlodipine and Hydrochlorothiazide",
+      "Olmesartan Medoxomil, Amlodipine and Hydrochlorothiazide",
+      "",
+      "30 TABLET, FILM COATED in 1 BOTTLE (0093-5006-56)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "235679f9564fb386339f2fe560a0e565be4dd2d9ac89ea64843c7bac7daf8698",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0093-7704-56": {
+    "cell": 12,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Emtricitabine and Tenofovir Disoproxil Fumarate",
+      "Emtricitabine and Tenofovir Disoproxil Fumarate",
+      "",
+      "30 TABLET, FILM COATED in 1 BOTTLE (0093-7704-56)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "a08e2d768ccb0e0098fa5eb0d112ef4d524a9307989a323d2892bde4af59f5f9",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0093-8238-56": {
+    "cell": 13,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Irbesartan and Hydrochlorothiazide",
+      "Irbesartan and Hydrochlorothiazide",
+      "",
+      "30 TABLET, FILM COATED in 1 BOTTLE (0093-8238-56)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "f024409c58fbf5d4b531a13c5c0982ef38c1c246dcaf9bfa8a47b9bdf4fca285",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0115-1070-01": {
+    "cell": 16,
+    "form": "Tablet",
+    "identity": [
+      "Dipyridamole",
+      "DIPYRIDAMOLE",
+      "25 mg",
+      "100 TABLET in 1 BOTTLE (0115-1070-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "d58ca39a41c5edb6b8c81f79857ca4532c8fac8bcb6b013081809416a418e027",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0115-1681-26": {
+    "cell": 1,
+    "form": "Tablet",
+    "identity": [
+      "Alendronate Sodium",
+      "Alendronate Sodium",
+      "70 mg",
+      "12 BLISTER PACK in 1 CARTON (0115-1681-26)  / 1 TABLET in 1 BLISTER PACK (0115-1681-30)"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "b992649a5c9bdbddc0cd8a9fd289928f814f1074dc2a89abcada4b85dd821948",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0115-7033-01": {
+    "cell": 2,
+    "form": "Tablet",
+    "identity": [
+      "Fludrocortisone Acetate",
+      "FLUDROCORTISONE ACETATE",
+      "0.1 mg",
+      "100 TABLET in 1 BOTTLE (0115-7033-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "153b91a1c1e3a1374e8e4bc2e0000bd5aa7a5e2645dc9ccd407c2c47c421de91",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0280-1545-20": {
+    "cell": 5,
+    "form": "TABLET, EFFERVESCENT",
+    "identity": [
+      "Alka-Seltzer Plus Cold Night",
+      "Aspirin, Dextromethorphan hydrobromide, Doxylamine succinate, Phenylephrine bitartrate",
+      "",
+      "10 POUCH in 1 CARTON (0280-1545-20)  / 2 TABLET, EFFERVESCENT in 1 POUCH"
+    ],
+    "packaging": "tall upright cylinder with closed cap for effervescent tablets",
+    "sha256": "cd092c1ddc47802d88301045ff5a154d98610b941970549c5c1ad2f72bd8333d",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0280-8270-16": {
+    "cell": 6,
+    "form": "TABLET, EFFERVESCENT",
+    "identity": [
+      "ALKA SELTZER COLD Cold and Headache Maximum Strength Fast Dissolve",
+      "aspirin, chlorpheniramine maleate, phenylephrine bitartrate",
+      "",
+      "8 POUCH in 1 CARTON (0280-8270-16)  / 2 TABLET, EFFERVESCENT in 1 POUCH"
+    ],
+    "packaging": "tall upright cylinder with closed cap for effervescent tablets",
+    "sha256": "86757d8a16ecba20ce2395a26c92b4eea48f28090f0274c416cc677fc672ca88",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0363-1899-14": {
+    "cell": 14,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Famotidine",
+      "Famotidine",
+      "20 mg",
+      "1 BOTTLE in 1 CARTON (0363-1899-14)  / 50 TABLET, FILM COATED in 1 BOTTLE"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "62f024c5a8557c3e3ba3c8858350045f1c1d19c4a6f74878f3c27973946f39d8",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0363-2307-52": {
+    "cell": 3,
+    "form": "LIQUID",
+    "identity": [
+      "No Drip Nasal Mist",
+      "Oxymetazoline Spray",
+      "50 mg/100 mL",
+      "1 BOTTLE, SPRAY in 1 CARTON (0363-2307-52)  / 15 mL in 1 BOTTLE, SPRAY"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "4b6ed419068597e6a92ebbed0659a5fe45ad73b54d17894318d9998ee45a6171",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0363-2823-01": {
+    "cell": 10,
+    "form": "OINTMENT",
+    "identity": [
+      "Walgreens Baby Healing Balm",
+      "Petrolatum",
+      "30 g/100 g",
+      "50 g in 1 JAR (0363-2823-01)"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "86f0112e4a975514bf7f5b580ef1d7434e1e69edc8e66816fe437952a2f91e61",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0378-0634-01": {
+    "cell": 3,
+    "form": "Tablet",
+    "identity": [
+      "ILOPERIDONE",
+      "iloperidone",
+      "8 mg",
+      "100 TABLET in 1 BOTTLE (0378-0634-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "668a18ec408e22739c1c105cb6ad37bf4291dbba76de72b64d8105704c616b41",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0378-1821-77": {
+    "cell": 4,
+    "form": "Tablet",
+    "identity": [
+      "Levothyroxine Sodium",
+      "levothyroxine sodium",
+      "300 ug",
+      "90 TABLET in 1 BOTTLE, PLASTIC (0378-1821-77)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "1e3557da6fb5aff51ad9af8dbd0865183b6d1930956a3537a064d21cb5b6a24d",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0378-3951-05": {
+    "cell": 15,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Atorvastatin Calcium",
+      "atorvastatin calcium",
+      "20 mg",
+      "500 TABLET, FILM COATED in 1 BOTTLE, PLASTIC (0378-3951-05)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "71ec0e1052d50f5d9e41726048c86548903d7652b610706217718f796d5720c7",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0480-7270-10": {
+    "cell": 5,
+    "form": "Tablet",
+    "identity": [
+      "Pravastatin Sodium",
+      "Pravastatin Sodium",
+      "80 mg",
+      "1000 TABLET in 1 BOTTLE (0480-7270-10)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "76807a767a2c0003f75247f8ecd447c808763f2c7651b5570fbe93b7ef2e6f4f",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0536-1055-56": {
+    "cell": 14,
+    "form": "Gel",
+    "identity": [
+      "Rugby Benzoyl Peroxide Acne Medication",
+      "Benzoyl Peroxide",
+      "50 mg/1 mL",
+      "1 TUBE in 1 CARTON (0536-1055-56)  / 42.5 mL in 1 TUBE"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "8544460e61f6793cfa1d50ae924e8b92597e7f7441c8389305c411e695a3eafd",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0536-1312-08": {
+    "cell": 6,
+    "form": "Tablet",
+    "identity": [
+      "Rugby Chest Congestion Relief DM",
+      "Dextromethorphan Hydrobromide / Guaifenesin",
+      "",
+      "60 TABLET in 1 BOTTLE (0536-1312-08)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "cfd26756b62667587c1842f3ded2266c5cf4352ac377b073337e332729313e9c",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0555-0483-02": {
+    "cell": 7,
+    "form": "Tablet",
+    "identity": [
+      "Amiloride Hydrochloride and Hydrochlorothiazide",
+      "Amiloride Hydrochloride and Hydrochlorothiazide",
+      "",
+      "100 TABLET in 1 BOTTLE (0555-0483-02)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "dc4ffddb8a8a70149cb19db6cc2f35a21c81f5bb9954500744bb0cefc8acce8b",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-0904-7337-06": {
+    "cell": 15,
+    "form": "Capsule",
+    "identity": [
+      "Cephalexin",
+      "Cephalexin",
+      "500 mg",
+      "50 BLISTER PACK in 1 CARTON (0904-7337-06)  / 1 CAPSULE in 1 BLISTER PACK"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "406f3fc5362da49047c09d46188d13b3356d0e3109197f1edf3136bac2d0a4f4",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-10019-360-40": {
+    "cell": 1,
+    "form": "INHALANT",
+    "identity": [
+      "FORANE",
+      "isoflurane",
+      "1 mL/1 mL",
+      "6 BOTTLE, GLASS in 1 PACKAGE (10019-360-40)  / 100 mL in 1 BOTTLE, GLASS"
+    ],
+    "packaging": "compact capped inhaler with narrow carton",
+    "sha256": "df09ec322b65f5b39c4db58e9612d5f63bb9b36b0065a79dea912fd912f8f2cf",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-10370-175-11": {
+    "cell": 5,
+    "form": "CAPSULE, EXTENDED RELEASE",
+    "identity": [
+      "Fluvoxamine Maleate",
+      "Fluvoxamine Maleate",
+      "100 mg",
+      "30 CAPSULE, EXTENDED RELEASE in 1 BOTTLE (10370-175-11)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "d2b5fd44210c51d3e06516ea9d4bebd97d1a0d2c3016f4e797da4a49539b9d78",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-10742-7004-3": {
+    "cell": 10,
+    "form": "STICK",
+    "identity": [
+      "Softlips Salted Caramel, Candy Apple, Marshmallow Ghost",
+      "dimethicone, octinoxate, octisalate, oxybenzone",
+      "",
+      "3 TUBE in 1 BLISTER PACK (10742-7004-3)  / 2 g in 1 TUBE"
+    ],
+    "packaging": "small upright capped cylindrical stick and carton",
+    "sha256": "528f4ba2eba509ffa4db535a8e357d6353dfa5222d8b6e58ccac6df3306b467a",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-11527-152-68": {
+    "cell": 11,
+    "form": "OINTMENT",
+    "identity": [
+      "Dr. Sayman Salve",
+      "Salve",
+      "",
+      "1 JAR in 1 CARTON (11527-152-68)  / 113 g in 1 JAR"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "7af227ecd68193f93dfc1ea17bc560a4e527c8e09c1ddc53588dc492989cd981",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-11673-668-90": {
+    "cell": 15,
+    "form": "Powder",
+    "identity": [
+      "up and up fiber therapy Natural Fiber",
+      "Psyllium Husk",
+      "3.4 g/12 g",
+      "1368 g in 1 BOTTLE (11673-668-90)"
+    ],
+    "packaging": "small rectangular carton with two sealed foil sachets arranged against it",
+    "sha256": "4eb4eaa86eeb1164c87caf154a79193391284b1767077fc7ec6cc30de9245b63",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-13668-682-12": {
+    "cell": 16,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Sorafenib",
+      "sorafenib",
+      "200 mg",
+      "120 TABLET, FILM COATED in 1 BOTTLE, PLASTIC (13668-682-12)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "39285fba544bbc0e44207bbc260c17b1221e902be4ef2e97385bf77dc598e90b",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-14539-674-01": {
+    "cell": 16,
+    "form": "Capsule",
+    "identity": [
+      "hydroxyzine pamoate",
+      "hydroxyzine pamoate",
+      "25 mg",
+      "100 CAPSULE in 1 CONTAINER (14539-674-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "5ba07dfe7af92a5473d00f42c2bc37ee9306775267e6b6d0fb96c66328601e81",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-16571-688-09": {
+    "cell": 1,
+    "form": "Capsule",
+    "identity": [
+      "FENOPROFEN CALCIUM",
+      "FENOPROFEN CALCIUM",
+      "400 mg",
+      "90 CAPSULE in 1 BOTTLE (16571-688-09)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "90bfc43d1071e8a0140ff917259cd2124b02bd10c45727a26f152a3cad9aa23d",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-16714-400-01": {
+    "cell": 8,
+    "form": "Tablet",
+    "identity": [
+      "Cefuroxime Axetil",
+      "Cefuroxime Axetil",
+      "250 mg",
+      "20 TABLET in 1 BOTTLE (16714-400-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "066cb1105ded6e0c167bc67a38f4b5f9710f4a0d08262e43a1fdff47f30b739f",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-16729-089-10": {
+    "cell": 1,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Finasteride",
+      "Finasteride",
+      "1 mg",
+      "30 TABLET, FILM COATED in 1 BOTTLE (16729-089-10)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "d4749e47a9ef5539a841e3fbbfb635d603513a422fdccd2bfb4ba455af06f2eb",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-21922-022-06": {
+    "cell": 15,
+    "form": "Gel",
+    "identity": [
+      "CLINDAMYCIN PHOSPHATE AND BENZOYL PEROXIDE CLINDAMYCIN PHOSPHATE AND BENZOYL PEROXIDE",
+      "CLINDAMYCIN PHOSPHATE AND BENZOYL PEROXIDE",
+      "",
+      "1 TUBE in 1 CARTON (21922-022-06)  / 45 g in 1 TUBE"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "7cfe3d22101d75c89e90255ce8a59b0135c0b704a1bf5235a7461a641a07e0de",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-24338-130-13": {
+    "cell": 12,
+    "form": "Suspension",
+    "identity": [
+      "Ery-Ped",
+      "Erythromycin Ethylsuccinate",
+      "400 mg/5 mL",
+      "100 mL in 1 BOTTLE (24338-130-13)"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "362b9e456d6f0a6cc048218eae6e50bcba945bf09f342bcf579ec2bdde7e0d81",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-24658-790-01": {
+    "cell": 2,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Metformin Hydrochloride",
+      "Metformin Hydrochloride",
+      "500 mg",
+      "100 TABLET, FILM COATED in 1 BOTTLE (24658-790-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "0cce5c9df6834580df3854c1af4ed9886ceff814713c34f963cb203daadc9fb0",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-29300-301-13": {
+    "cell": 3,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Prasugrel",
+      "Prasugrel",
+      "5 mg",
+      "30 TABLET, FILM COATED in 1 BOTTLE (29300-301-13)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "c6aae9ae7505e45a3ad442021a8fcddf75a09575a0d58cc659a9c11d1ff292b3",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-30142-273-01": {
+    "cell": 4,
+    "form": "CAPSULE, DELAYED RELEASE",
+    "identity": [
+      "esomeprazole magnesium",
+      "esomeprazole",
+      "20 mg",
+      "1 BOTTLE in 1 CARTON (30142-273-01)  / 14 CAPSULE, DELAYED RELEASE in 1 BOTTLE"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "593c45f4b492f04fbbcf393cd5afb216895493b985aa3eca91909d379a1a7f1b",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-31722-265-30": {
+    "cell": 4,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "ERLOTINIB",
+      "ERLOTINIB",
+      "150 mg",
+      "1 BOTTLE in 1 CARTON (31722-265-30)  / 30 TABLET, FILM COATED in 1 BOTTLE"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "f2170b40976834a9c7082f3b10cb664b62ce1cc5a9f93f0587596bfa4a20912d",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-31722-597-12": {
+    "cell": 9,
+    "form": "Tablet",
+    "identity": [
+      "Ritonavir",
+      "Ritonavir",
+      "100 mg",
+      "120 TABLET in 1 BOTTLE (31722-597-12)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "ffdcfb8778f94dc5da3e2efc2d38722530a36f5b1da0b7c98505f7f25951c5a3",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-33342-238-07": {
+    "cell": 7,
+    "form": "TABLET, EXTENDED RELEASE",
+    "identity": [
+      "NEVIRAPINE",
+      "NEVIRAPINE",
+      "400 mg",
+      "30 TABLET, EXTENDED RELEASE in 1 BOTTLE (33342-238-07)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "7d5cdd4d51daa57310c1bb2b32d2d601346fe23d08114986061395f74fd9c4e0",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-36800-694-08": {
+    "cell": 10,
+    "form": "Tablet",
+    "identity": [
+      "Allergy Relief",
+      "Chlorpheniramine maleate",
+      "4 mg",
+      "2 BLISTER PACK in 1 CARTON (36800-694-08)  / 12 TABLET in 1 BLISTER PACK"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "aec11dbb23ae6c671a6402c627da260b0a824c89949c47d3f1adc806f1634d60",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-41163-712-02": {
+    "cell": 3,
+    "form": "TABLET, COATED",
+    "identity": [
+      "Head Congestion Plus Mucus PE",
+      "ACETAMINOPHEN, GUAIFENESIN, and PHENYLEPHRINE HYDROCHLORIDE",
+      "",
+      "2 BLISTER PACK in 1 CARTON (41163-712-02)  / 12 TABLET, COATED in 1 BLISTER PACK"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "90695e629bfe551d7b98d44435d8f24846a480cacad3edcd71274e97d558fd56",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-41520-084-40": {
+    "cell": 16,
+    "form": "SOLUTION",
+    "identity": [
+      "CareOne Night TIme Cold and Flu",
+      "Acetaminophen, Dextromethorphan HBr, Doxylamine succinate",
+      "",
+      "355 mL in 1 BOTTLE (41520-084-40)"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "51dc1471dacc8cdcd2804aad4c100485a99eed044abafcb6ee6eca660681dbe3",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-41520-086-04": {
+    "cell": 14,
+    "form": "AEROSOL, SPRAY",
+    "identity": [
+      "Tolnaftate",
+      "Foot Odor Control Spray",
+      "1.13 g/113 g",
+      "113 g in 1 CAN (41520-086-04)"
+    ],
+    "packaging": "compact aerosol or pump spray with cap and a small carton",
+    "sha256": "cdada1de611a631886b898bd58bb465cc6ced8444189554e65f09674ee0009ce",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-42126-6500-1": {
+    "cell": 5,
+    "form": "SOLUTION/ DROPS",
+    "identity": [
+      "Oasis TEARS PF PLUS Preservative-Free Lubricant Eye",
+      "Glycerin",
+      "0.25 g/100 mL",
+      "1 BOTTLE, DISPENSING in 1 CARTON (42126-6500-1)  / 10 mL in 1 BOTTLE, DISPENSING"
+    ],
+    "packaging": "compact dropper bottle with matching small carton",
+    "sha256": "5eb7c39ccd1468985208f0531e043e855829519675de1458b6dcfca0d48c95ba",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-42507-050-27": {
+    "cell": 5,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "ibuprofen pm",
+      "diphenhydramine citrate, ibuprofen",
+      "",
+      "1 BOTTLE in 1 CARTON (42507-050-27)  / 80 TABLET, FILM COATED in 1 BOTTLE (42507-050-80)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "a3ad0edcbca5f1571f9d6be81a74fc700f1f36e4577bc8aeb4a71a4787d028de",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-43386-360-21": {
+    "cell": 11,
+    "form": "Tablet",
+    "identity": [
+      "Phenelzine Sulfate",
+      "Phenelzine Sulfate",
+      "15 mg",
+      "60 TABLET in 1 BOTTLE (43386-360-21)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "fc54823731d1197dfc0cdf79ebbf5c3a8f6e5624af490538abccce6a558ca344",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-43598-166-01": {
+    "cell": 6,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Olanzapine",
+      "Olanzapine",
+      "10 mg",
+      "100 TABLET, FILM COATED in 1 BOTTLE (43598-166-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "b0c8625712af8ba3f17d096740e83f442108825fd2187d7bda9c2953d28c3850",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-43598-684-30": {
+    "cell": 12,
+    "form": "Tablet",
+    "identity": [
+      "Eslicarbazepine Acetate",
+      "Eslicarbazepine Acetate",
+      "200 mg",
+      "30 TABLET in 1 BOTTLE (43598-684-30)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "a1b7e719ceefa968847058991fbfcf335ac22f9a031062b4fff85f1d3a09095f",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-45802-419-26": {
+    "cell": 7,
+    "form": "LOTION",
+    "identity": [
+      "Ammonium Lactate",
+      "Ammonium Lactate",
+      "12 g/100 g",
+      "400 g in 1 BOTTLE, PLASTIC (45802-419-26)"
+    ],
+    "packaging": "skin lotion bottle with flip-top cap and matching carton",
+    "sha256": "19eea364f6f6d223bbcc2d5ff3a8ef49ff118b477b2857e817054d8886d135b6",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-45802-437-32": {
+    "cell": 13,
+    "form": "AEROSOL, FOAM",
+    "identity": [
+      "Clobetasol Propionate",
+      "Clobetasol propionate",
+      "0.5 mg/1 g",
+      "1 CAN in 1 CARTON (45802-437-32)  / 50 g in 1 CAN"
+    ],
+    "packaging": "compact aerosol or pump spray with cap and a small carton",
+    "sha256": "e4329173eb7af44310389791a9e8fdc62af2c2f5c32bc0084ffecd60a97dddfd",
+    "sheet": "sheet-5",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-46708-003-90": {
+    "cell": 13,
+    "form": "Tablet",
+    "identity": [
+      "Pramipexole Dihydrochloride",
+      "Pramipexole Dihydrochloride",
+      "0.125 mg",
+      "90 TABLET in 1 BOTTLE (46708-003-90)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "d0ad5b62ddc5238fec9b25a84da5b800eeecf54b49c953d06e4cf61889792b25",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-47682-865-29": {
+    "cell": 6,
+    "form": "Cream",
+    "identity": [
+      "Medi First Extra Strength Itch Relief",
+      "Diphenhydramine, Zinc Acetate",
+      "",
+      ""
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "7b0e3a20e4b702861726a78fc6c346eb2514fffcf7ab13b57ecf16ac19d2778c",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-50804-152-49": {
+    "cell": 2,
+    "form": "TABLET, CHEWABLE",
+    "identity": [
+      "Goodsense Regular strength Stomach Relief 122",
+      "Bismuth Subsalicylate",
+      "262 mg",
+      "30 TABLET, CHEWABLE in 1 BOTTLE (50804-152-49)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "c572f042cad3bc431ada4e9fcadc5a75e42bd2e72163bc8dea6f90195348812c",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-51267-890-99": {
+    "cell": 8,
+    "form": "TABLET, EXTENDED RELEASE",
+    "identity": [
+      "Contrave Extended-Release",
+      "naltrexone hydrochloride and bupropion hydrochloride",
+      "",
+      "120 TABLET, EXTENDED RELEASE in 1 BOTTLE (51267-890-99)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "43a73eaa67a34092244e6eaf4f2241cb436cc15a7773ff01475bae3b28b92952",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-51628-4242-1": {
+    "cell": 12,
+    "form": "OINTMENT",
+    "identity": [
+      "Chest Rub",
+      "Camphor (synthetic), Eucalyptus oil, and Menthol",
+      "",
+      "113 g in 1 JAR (51628-4242-1)"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "1e658a8895b773f4267d0b68b08d4f6a007c6a8ac529207d3a760cc96f0592db",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-51672-4045-1": {
+    "cell": 14,
+    "form": "Tablet",
+    "identity": [
+      "Enalapril Maleate and Hydrochlorothiazide",
+      "Enalapril Maleate and Hydrochlorothiazide",
+      "",
+      "100 TABLET in 1 BOTTLE (51672-4045-1)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "f3130116523d82d9728a7f11520d87ee9309886682bc029e4ff8d06402fda6e5",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-51672-4154-3": {
+    "cell": 13,
+    "form": "OINTMENT",
+    "identity": [
+      "Calcipotriene",
+      "Calcipotriene",
+      "0.05 mg/1 g",
+      "1 TUBE in 1 CARTON (51672-4154-3)  / 60 g in 1 TUBE"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "353c61cf3503c792cc6a3eda9228dccbf47096824b1386f705030dfc31612087",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-55111-360-06": {
+    "cell": 16,
+    "form": "TABLET, ORALLY DISINTEGRATING",
+    "identity": [
+      "Desloratadine",
+      "Desloratadine",
+      "5 mg",
+      "6 TABLET, ORALLY DISINTEGRATING in 1 BLISTER PACK (55111-360-06)"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "c6a2e1feb846440d18aaeeabf2396e8cd55b63e843bba8de2369d1ba5b5d572c",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-55910-773-01": {
+    "cell": 9,
+    "form": "SPRAY, METERED",
+    "identity": [
+      "DG Health Allergy Relief Nasal",
+      "Fluticasone propionate",
+      "50 ug",
+      "1 BOTTLE, SPRAY in 1 CARTON (55910-773-01)  / 120 SPRAY, METERED in 1 BOTTLE, SPRAY"
+    ],
+    "packaging": "compact aerosol or pump spray with cap and a small carton",
+    "sha256": "69cc38cd16d2b951489c2981a406f6e8875928fd23b0d349b5642578c27f31a4",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-58657-937-01": {
+    "cell": 15,
+    "form": "Tablet",
+    "identity": [
+      "captopril",
+      "captopril",
+      "50 mg",
+      "100 BLISTER PACK in 1 CARTON (58657-937-01)  / 1 TABLET in 1 BLISTER PACK (58657-937-10)"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "8516d05e7f34274c855faf99f4838907caa00110a0172d1f1100750f657205fb",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-58809-190-16": {
+    "cell": 1,
+    "form": "SOLUTION",
+    "identity": [
+      "VanaCof 2",
+      "Chlophedianol HCl, Dexchlorpheniramine Maleate",
+      "",
+      "473 mL in 1 BOTTLE (58809-190-16)"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "dcbb8fed270b46832f03318e875481487771d3b034d7d493fd0ffab3dab94737",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-59651-018-05": {
+    "cell": 9,
+    "form": "TABLET, EXTENDED RELEASE",
+    "identity": [
+      "Niacin",
+      "Niacin",
+      "500 mg",
+      "500 TABLET, EXTENDED RELEASE in 1 BOTTLE (59651-018-05)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "3df0861e0860fef0e27a808a6e3d8f12902b7e6d0b583a4be4d98d532eccde8c",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-59651-491-01": {
+    "cell": 16,
+    "form": "Tablet",
+    "identity": [
+      "PREDNISOLONE",
+      "PREDNISOLONE",
+      "5 mg",
+      "100 TABLET in 1 BOTTLE (59651-491-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "0efe92bba4ed855f42a37f85fe0305ccdca67984efe6fba0c309fd933bc9c2ed",
+    "sheet": "sheet-9",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-59651-988-25": {
+    "cell": 4,
+    "form": "LIQUID",
+    "identity": [
+      "Glycerol Phenylbutyrate",
+      "Glycerol Phenylbutyrate",
+      "1.1 g/1 mL",
+      "1 BOTTLE, GLASS in 1 CARTON (59651-988-25)  / 25 mL in 1 BOTTLE, GLASS"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "17c4a5f484085dbaa73b9f612138d149b57464c543b02c4a10345a57dc206bd7",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-59676-800-30": {
+    "cell": 7,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Symtuza",
+      "Darunavir, Cobicistat, Emtricitabine, and Tenofovir alafenamide",
+      "",
+      "30 TABLET, FILM COATED in 1 BOTTLE (59676-800-30)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "b64e047c171e80f9c44f0d6954d7067f7809eb9e89512660761497c15270b52f",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-60219-1585-3": {
+    "cell": 14,
+    "form": "SUSPENSION/ DROPS",
+    "identity": [
+      "fluorometholone ophthalmic suspension",
+      "fluorometholone",
+      "1 mg/1 mL",
+      "1 BOTTLE, DROPPER in 1 CARTON (60219-1585-3)  / 5 mL in 1 BOTTLE, DROPPER"
+    ],
+    "packaging": "compact dropper bottle with matching small carton",
+    "sha256": "bb958d91bb2907bab11f16052d18e8f928f0a446776faca5ec605502966cd491",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-60219-2033-1": {
+    "cell": 10,
+    "form": "TABLET, EXTENDED RELEASE",
+    "identity": [
+      "Carbidopa and Levodopa",
+      "CARBIDOPA and LEVODOPA",
+      "",
+      "100 TABLET, EXTENDED RELEASE in 1 BOTTLE (60219-2033-1)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "daac3e90abc43d139c0cb1fa56c23a37192890d949b91fdb4df1fa29d85ef8bc",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-60687-953-56": {
+    "cell": 2,
+    "form": "SOLUTION",
+    "identity": [
+      "VALPROIC ACID",
+      "VALPROIC ACID",
+      "500 mg/10 mL",
+      ""
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "42a1ef11a6fd51f6b4b63edd926eeefd7af3b6dd9de7ed81017a36f4a2d2ef2d",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-61477-237-06": {
+    "cell": 8,
+    "form": "SPRAY",
+    "identity": [
+      "Aloe Up SPF 30 coco-mango mist",
+      "Avobenzone 3.0%, Homosalate 7.5%, Octisalate 5.0%",
+      "",
+      "155 g in 1 CAN (61477-237-06)"
+    ],
+    "packaging": "compact aerosol or pump spray with cap and a small carton",
+    "sha256": "b4dbc800ad31b57f4b9d2a5e0f05baf16e5711e34138ba999a7ad4e3708b3c7a",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-62332-312-30": {
+    "cell": 8,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Bosutinib",
+      "Bosutinib",
+      "500 mg",
+      "30 TABLET, FILM COATED in 1 BOTTLE (62332-312-30)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "1aac7fd82246e4b72329ef4ed7978fa5a0d30d6965c810f57fbfdd0644352fa0",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-62756-260-01": {
+    "cell": 2,
+    "form": "Capsule",
+    "identity": [
+      "Zonisamide",
+      "Zonisamide",
+      "100 mg",
+      "30 CAPSULE in 1 BOTTLE (62756-260-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "34f70e14766f833a088a345f9d7aa0fafc5c776a1653970a71751363c4733282",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-63044-030-60": {
+    "cell": 7,
+    "form": "Cream",
+    "identity": [
+      "ZIKS ARTHRITIS PAIN RELIEF",
+      "ZIKS ARTHRITIS PAIN RELIEF",
+      "",
+      "56.6 g in 1 TUBE (63044-030-60)"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "c2ea8649273aae3e61172389c0e2c28d4fb307e97e9676e0f92e19cd3dbb44d1",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-63868-241-04": {
+    "cell": 5,
+    "form": "LIQUID",
+    "identity": [
+      "Dibromm Cold and Allergy Childrens",
+      "Brompheniramine maleate, Phenylephrine HCl",
+      "",
+      "1 BOTTLE, PLASTIC in 1 BOX (63868-241-04)  / 118 mL in 1 BOTTLE, PLASTIC"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "4bd96756615359ae74fed65eef9b82b40ee63ec7f1fca8da2c87d69e622a3ee5",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-65692-0518-1": {
+    "cell": 11,
+    "form": "STICK",
+    "identity": [
+      "Broad Spectrum SPF 30 Sun Stick",
+      "Broad Spectrum SPF 30 Sun Stick",
+      "",
+      ""
+    ],
+    "packaging": "small upright capped cylindrical stick and carton",
+    "sha256": "77e82dff4cf2dfc8f20c1226349f459557235a89b23e578f4c0aaf0c65daedd7",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-65862-802-05": {
+    "cell": 6,
+    "form": "SOLUTION/ DROPS",
+    "identity": [
+      "Bimatoprost",
+      "Bimatoprost",
+      "0.3 mg/1 mL",
+      "1 BOTTLE in 1 CARTON (65862-802-05)  / 5 mL in 1 BOTTLE"
+    ],
+    "packaging": "compact dropper bottle with matching small carton",
+    "sha256": "eb9ff62f904acbaf5b3afbabb7fffad211ed80c4021dc26f051a4dcc1be7e588",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-65862-819-03": {
+    "cell": 9,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Tenofovir Disoproxil Fumarate",
+      "Tenofovir Disoproxil Fumarate",
+      "200 mg",
+      "3 BLISTER PACK in 1 CARTON (65862-819-03)  / 10 TABLET, FILM COATED in 1 BLISTER PACK"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "5d47891d1448cc1bb8d8cf910d8619d2500ed7d56469bc8a89b893ed6e5edff0",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-67225-5319-3": {
+    "cell": 8,
+    "form": "Cream",
+    "identity": [
+      "AGE20S SIGNATURE ESSENCE PACT INTENSE COVER MINI 23W",
+      "Octinoxate, Octocrylene, Titanium Dioxide",
+      "",
+      "1 POUCH in 1 BOX (67225-5319-3)  / 1 CASE in 1 POUCH (67225-5319-2)  / 4 g in 1 CASE (67225-5319-1)"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "4a2019a66f5b88770b76a61f8e1141c692aec889ffe02f3cf8da01ecb49d749e",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-67877-532-58": {
+    "cell": 13,
+    "form": "Suspension",
+    "identity": [
+      "Oxcarbazepine",
+      "Oxcarbazepine",
+      "60 mg/1 mL",
+      "250 mL in 1 BOTTLE (67877-532-58)"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "187ebff1795b0989c6e87af491b4dc6cd5a270f5a02efd0af5919535390fae27",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-68001-603-00": {
+    "cell": 3,
+    "form": "Capsule",
+    "identity": [
+      "nitrofurantoin macrocrystals",
+      "nitrofurantoin macrocrystals",
+      "25 mg",
+      "100 CAPSULE in 1 BOTTLE (68001-603-00)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "a3ae0e8b97c2dc92bb971bde739d08c71a299c0e913116ce057f876426ad1028",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-68382-722-01": {
+    "cell": 10,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Nateglinide",
+      "Nateglinide",
+      "120 mg",
+      "100 TABLET, FILM COATED in 1 BOTTLE (68382-722-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "a6897e7f1ddb14bfc314e43a6fc6f04c63e421705a7e565f771a1e4c71a2bc6b",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-69489-711-60": {
+    "cell": 9,
+    "form": "Cream",
+    "identity": [
+      "Exelderm",
+      "Sulconazole Nitrate",
+      "10 mg/1 g",
+      "1 TUBE in 1 CARTON (69489-711-60)  / 60 g in 1 TUBE"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "bbfd9300aaa05e030ccbf1dd68ec1f30ee9dd065b05c4588c8d59ac070321d92",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-70515-500-10": {
+    "cell": 15,
+    "form": "TABLET, FILM COATED, EXTENDED RELEASE",
+    "identity": [
+      "Sular",
+      "nisoldipine",
+      "8.5 mg",
+      "1 BOTTLE in 1 CARTON (70515-500-10)  / 100 TABLET, FILM COATED, EXTENDED RELEASE in 1 BOTTLE"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "8174700be3c95861adb7bb5cc6aad49514487da8970942440e7986799030c86b",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-70594-049-01": {
+    "cell": 2,
+    "form": "INJECTION, POWDER, FOR SOLUTION",
+    "identity": [
+      "Polymyxin B",
+      "Polymyxin B Sulfate",
+      "500000 [USP'U]",
+      "1 VIAL, GLASS in 1 CARTON (70594-049-01)  / 1 INJECTION, POWDER, FOR SOLUTION in 1 VIAL, GLASS"
+    ],
+    "packaging": "one sealed clinical glass vial with cap and a slim carton, no syringe",
+    "sha256": "7de4d053cf15a93a8c9e805a71c488427b1be40f5f7e47749dccb4c17e0077d4",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-70605-017-34": {
+    "cell": 10,
+    "form": "Cream",
+    "identity": [
+      "Principal Secret Advanced with Hydrospheres Continuous Moisture SPF8",
+      "Octinoxate and Octisalate",
+      "",
+      "57 g in 1 JAR (70605-017-34)"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "800dd8f0635d93d2c2b962b9c738ee96097aba2fe127c29fd018c369bbd7a5ca",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-70756-612-60": {
+    "cell": 3,
+    "form": "SOLUTION",
+    "identity": [
+      "arformoterol tartrate",
+      "arformoterol tartrate",
+      "15 ug/2 mL",
+      "60 POUCH in 1 CARTON (70756-612-60)  / 4 VIAL in 1 POUCH (70756-612-44)  / 2 mL in 1 VIAL"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "9f699ffc2cdc901901b300c12738237a1daa72904f2e08971de3eb7309ea1b49",
+    "sheet": "sheet-8",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-70771-1761-1": {
+    "cell": 11,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Bisoprolol Fumarate and Hydrochlorothiazide",
+      "bisoprolol fumarate and hydrochlorothiazide",
+      "",
+      "100 TABLET, FILM COATED in 1 BOTTLE (70771-1761-1)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "effe98f933ff6e810d51162e8252dca8873bd53e914fdbe0555cb5d5620a8717",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-72854-240-20": {
+    "cell": 4,
+    "form": "TABLET, COATED",
+    "identity": [
+      "Mucinex Nightshift Sinus Maximum Strength",
+      "Acetaminophen, Dextromethorphan Hydrobromide, Phenylephrine Hydrochloride, and Triprolidine Hydrochloride",
+      "",
+      "2 BLISTER PACK in 1 CARTON (72854-240-20)  / 10 TABLET, COATED in 1 BLISTER PACK"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "7c39243252d62c1520dc1fceef58df96c4fc5417a1a4d2697524e0ad5e5f2384",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-72888-071-01": {
+    "cell": 12,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Amitriptyline Hydrochloride",
+      "Amitriptyline Hydrochloride",
+      "100 mg",
+      "100 TABLET, FILM COATED in 1 BOTTLE (72888-071-01)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "a1978b099e0ed3a6f14b89deb53a762bc099a3e7d29f46dae5436e8035f99234",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-75712-031-01": {
+    "cell": 9,
+    "form": "LOZENGE",
+    "identity": [
+      "Cough Drops Dollar General Honey Lemon 30ct",
+      "MENTHOL",
+      "7.5 mg",
+      "9 BAG in 1 CARTON (75712-031-01)  / 30 LOZENGE in 1 BAG"
+    ],
+    "packaging": "rectangular medicine carton with one silver foil blister strip arranged beside it",
+    "sha256": "3f862989b57d8d1aae1a9656c70698360aa13977778f0fb0520c02134c86f474",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-76282-774-18": {
+    "cell": 13,
+    "form": "TABLET, FILM COATED",
+    "identity": [
+      "Rivaroxaban",
+      "Rivaroxaban",
+      "2.5 mg",
+      "180 TABLET, FILM COATED in 1 BOTTLE (76282-774-18)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "0e781cdb46b0c11cf966a0dd0a81183cb3ab404bcafb863ee63da2f2f7cb7c2f",
+    "sheet": "sheet-11",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-79739-7097-1": {
+    "cell": 1,
+    "form": "Tablet",
+    "identity": [
+      "Glycopyrrolate",
+      "Glycopyrrolate",
+      "1.5 mg",
+      "100 TABLET in 1 BOTTLE, PLASTIC (79739-7097-1)"
+    ],
+    "packaging": "small opaque or amber capped pharmacy supplement bottle",
+    "sha256": "4b9a01d43801a45dee066f486388bac4b54862b7a9d5a8faed4462f095caaca3",
+    "sheet": "sheet-10",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-81033-024-11": {
+    "cell": 16,
+    "form": "GRANULE, FOR SOLUTION",
+    "identity": [
+      "Fosfomycin Tromethamine",
+      "Fosfomycin Tromethamine",
+      "3 g",
+      "1 PACKET in 1 CARTON (81033-024-11)  / 1 GRANULE, FOR SOLUTION in 1 PACKET (81033-024-03)"
+    ],
+    "packaging": "small rectangular carton with two sealed foil sachets arranged against it",
+    "sha256": "e607a402acb34cebfdfde3c5d4dffb6d607f333858d133d9ede5ceffe46451b7",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-81672-5051-1": {
+    "cell": 11,
+    "form": "Cream",
+    "identity": [
+      "VTAMA",
+      "tapinarof",
+      "10 mg/1 g",
+      "1 TUBE in 1 PACKAGE (81672-5051-1)  / 60 g in 1 TUBE"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "b4c6befd94753a6e1162c10e7fda7d5bf1b6082c41ba31e54d8c4f7aea1f004f",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-82198-0018-1": {
+    "cell": 14,
+    "form": "PATCH",
+    "identity": [
+      "SC HERBAL",
+      "Menthol and Methyl Salicylate",
+      "",
+      "3 PATCH in 1 BAG (82198-0018-1)  / 5.9 g in 1 PATCH"
+    ],
+    "packaging": "flat pharmacy envelope and small carton for a patch",
+    "sha256": "351bb2a82eeac498be449239ac49307469dbead1ecb2b1218321a89504491c84",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-84203-002-01": {
+    "cell": 6,
+    "form": "LIQUID",
+    "identity": [
+      "Leg and Body Makeup Broad Spectrum SPF 25",
+      "Octisalate 3.2% Octocrylene 6%",
+      "",
+      "1 TUBE in 1 CARTON (84203-002-01)  / 100 mL in 1 TUBE"
+    ],
+    "packaging": "small sealed liquid medicine bottle with screw cap and matching carton",
+    "sha256": "d0e56f968020f54ab67ee1ec4e2061eab122ea0ddd85c0fe47313bfccb057d03",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-84203-003-01": {
+    "cell": 12,
+    "form": "Cream",
+    "identity": [
+      "Continuous Correction Cream",
+      "Homosalate 10% Octisalate 4.9% Octocrylene 4%",
+      "",
+      "1 TUBE in 1 CARTON (84203-003-01)  / 30 mL in 1 TUBE"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "f6ec9f2f957fc9a45dd233577d941f584b9dd553ea342cd774546df74f864571",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-85064-027-01": {
+    "cell": 13,
+    "form": "Cream",
+    "identity": [
+      "EELHOE Bio Sun Stick",
+      "TITANIUM DIOXIDE",
+      "0.015 mg/15 mg",
+      "15 mg in 1 BOTTLE, PLASTIC (85064-027-01)"
+    ],
+    "packaging": "one capped squeeze tube leaning on its matching small skin care carton",
+    "sha256": "a96fb36dea746e24b174d8d9cecfe2ca1ed1239ae08657f719053cac60ba1297",
+    "sheet": "sheet-6",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  },
+  "SRC-NDC-85750-613-00": {
+    "cell": 8,
+    "form": "LOTION",
+    "identity": [
+      "LikePro Skincare Sport Day UV Face Sunscreen SPF 50",
+      "OCTOCRYLENE, ZINC OXIDE",
+      "",
+      "1 TUBE in 1 BOX (85750-613-00)  / 50 mL in 1 TUBE"
+    ],
+    "packaging": "skin lotion bottle with flip-top cap and matching carton",
+    "sha256": "0fcc1a3f7e82f26d66d7197cec202a9c3c4d204706d92c75f26874c6103a9bf8",
+    "sheet": "sheet-7",
+    "source": "built-in ImageGen temporary review photograph",
+    "status_at_audit": "DRAFT"
+  }
+}

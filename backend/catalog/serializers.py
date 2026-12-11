@@ -19,6 +19,7 @@ from .models import (
 )
 from .pricing import eligible_batches, quote_price, request_pricing_context
 from .retail import customer_retail
+from .review_photos import photo_fields
 
 
 class CustomerLabelSerializer(serializers.ModelSerializer):
@@ -228,9 +229,14 @@ class MedicineImageSerializer(serializers.ModelSerializer):
 class MedicineSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         # Already imported workbook rows remain byte-for-byte untouched in storage.
-        if not isinstance(self, StaffMedicineSerializer):
-            instance = customer_copy(instance)
-        return super().to_representation(instance)
+        if isinstance(self, StaffMedicineSerializer):
+            return super().to_representation(instance)
+        result = super().to_representation(customer_copy(instance))
+        # Tie temporary images to the stored pack, before customer label aliases.
+        result["retail"].update(
+            photo_fields(instance, result["retail"], self._photo_url, self.context.get("request"))
+        )
+        return result
 
     manufacturer = ManufacturerSerializer(read_only=True)
     category = CategorySerializer(read_only=True)
@@ -281,15 +287,13 @@ class MedicineSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.JSONField())
     def get_retail(self, obj):
-        result = customer_retail(
-            obj,
-            lambda picture: MedicineImageSerializer(picture, context=self.context).data[
-                "image_url"
-            ],
-        )
+        result = customer_retail(obj, self._photo_url)
         if getattr(self.context.get("view"), "action", "") == "retrieve":
             result["source_detail"] = detail_evidence(obj)
         return result
+
+    def _photo_url(self, picture):
+        return MedicineImageSerializer(picture, context=self.context).data["image_url"]
 
     def get_dispensing_status(self, obj) -> str:
         return dispensing_status(obj)

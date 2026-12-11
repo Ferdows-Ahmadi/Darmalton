@@ -31,6 +31,10 @@ DATABASES = {
 CONFIGURED_CATALOGUE_DATABASE = DATABASES["default"]["NAME"]
 MEDIA_ROOT = REVIEW_ROOT / "public"
 PRIVATE_MEDIA_ROOT = REVIEW_ROOT / "private"
+ROOT_URLCONF = "pharmacy.emulator_urls"
+REVIEW_PRODUCT_PHOTO_ROOT = (
+    Path(__file__).resolve().parents[2] / "design" / "stitch-review-product-photos"
+)
 EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
 EMAIL_FILE_PATH = REVIEW_ROOT / "mail"
 DEBUG = True
