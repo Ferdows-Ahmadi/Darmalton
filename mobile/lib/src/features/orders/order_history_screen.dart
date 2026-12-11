@@ -96,14 +96,14 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                                     style: V2.text(
                                       11,
                                       color: value == filter
-                                          ? Colors.white
+                                          ? V2.selectedInk
                                           : V2.ink,
                                       weight: FontWeight.w600,
                                     ),
                                   ),
                                   selected: value == filter,
-                                  selectedColor: V2.action,
-                                  backgroundColor: Colors.white,
+                                  selectedColor: V2.tint,
+                                  backgroundColor: V2.ice,
                                   side: const BorderSide(color: V2.line),
                                   onSelected: (_) =>
                                       setState(() => filter = value),

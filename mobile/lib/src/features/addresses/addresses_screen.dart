@@ -71,7 +71,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
             : () => context.push('/addresses/new?intent=$intent'),
         style: FilledButton.styleFrom(
           backgroundColor: V2.action,
-          foregroundColor: Colors.white,
+          foregroundColor: V2.onAction,
           minimumSize: const Size(0, 54),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -80,7 +80,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
         icon: const Icon(Icons.add_rounded, size: 24),
         label: Text(
           copy.add,
-          style: V2.text(16, color: Colors.white, weight: FontWeight.w600),
+          style: V2.text(16, color: V2.onAction, weight: FontWeight.w600),
         ),
       ),
     );

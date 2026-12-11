@@ -20,7 +20,7 @@ class _AddressMapScreenState extends State<AddressMapScreen> {
   Widget build(BuildContext context) {
     final copy = AddressCopy.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: V2.surface,
       appBar: AddressHeader(title: copy.mapTitle),
       body: SafeArea(
         child: Column(

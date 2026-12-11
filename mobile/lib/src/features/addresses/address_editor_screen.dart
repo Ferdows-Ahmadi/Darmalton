@@ -297,7 +297,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                 onPressed: saving || offline ? null : _save,
                 style: FilledButton.styleFrom(
                   backgroundColor: V2.action,
-                  foregroundColor: Colors.white,
+                  foregroundColor: V2.onAction,
                   minimumSize: const Size(0, 52),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -321,7 +321,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: V2.action,
                           ),
                         ),
                       if (saved) const Icon(Icons.check_rounded, size: 20),
@@ -334,7 +334,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                             : copy.save,
                         style: V2.text(
                           16,
-                          color: Colors.white,
+                          color: saving || offline ? V2.muted : V2.onAction,
                           weight: FontWeight.w600,
                         ),
                       ),
@@ -354,7 +354,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
               key: form,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: V2.ice,
                   borderRadius: V2.cardRadius,
                   border: Border.all(color: V2.line),
                 ),

@@ -79,7 +79,7 @@ class V2HomeScreen extends ConsumerWidget {
         label: Text(formatV2Count(count, language)),
         backgroundColor: V2.tint,
         textColor: V2.selectedInk,
-        child: Icon(icon, size: 22, color: V2.onAction),
+        child: Icon(icon, size: 22, color: V2.ink),
       ),
     );
     Widget heading(String title, String route) => Padding(

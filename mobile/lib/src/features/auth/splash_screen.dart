@@ -63,7 +63,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           Center(
             child: Image.asset(
               'assets/stitch/wordmark.webp',
-              color: V2.onAction,
+              color: V2.wordmark,
               height: 54,
               semanticLabel: 'Darmalton',
             ),
@@ -78,11 +78,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   Localizations.localeOf(context).languageCode == 'en'
                       ? 'A product by'
                       : 'محصولی از',
-                  style: const TextStyle(color: V2.onAction, fontSize: 11),
+                  style: const TextStyle(color: V2.muted, fontSize: 11),
                 ),
                 const SizedBox(height: 8),
                 ColoredBox(
-                  color: V2.surface,
+                  color: V2.imageSurface,
                   child: Image.asset(
                     'assets/stitch/naqsh.webp',
                     height: 23,

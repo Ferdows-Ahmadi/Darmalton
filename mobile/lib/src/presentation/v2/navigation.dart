@@ -22,7 +22,7 @@ class V2Navigation extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = destination;
     return Material(
-      color: Colors.white,
+      color: V2.surface,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: V2.line)),

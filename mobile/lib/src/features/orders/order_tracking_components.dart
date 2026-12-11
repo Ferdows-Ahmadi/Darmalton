@@ -95,7 +95,7 @@ class _TrackingCopyButtonState extends State<TrackingCopyButton> {
     switch (state) {
       'DELIVERED' => (
         ink: V2.success,
-        surface: const Color(0xFFE5F5EB),
+        surface: V2.tint,
         icon: Icons.check_rounded,
       ),
       'CANCELLED' || 'REJECTED' => (
@@ -140,7 +140,7 @@ class TrackingStatusBanner extends StatelessWidget {
         key: ValueKey('tracking-status-$status'),
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: V2.ice,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -254,7 +254,7 @@ class _StageMarker extends StatelessWidget {
                 backgroundColor: active ? V2.action : V2.ice,
                 child: Icon(
                   step.completed ? Icons.check : trackingRole(step.state).icon,
-                  color: active ? Colors.white : V2.muted,
+                  color: active ? V2.onAction : V2.muted,
                   size: 15,
                 ),
               ),
@@ -437,7 +437,7 @@ class TrackingFooter extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             backgroundColor: V2.surface,
             minimumSize: const Size(0, 46),
-            side: BorderSide(color: V2.brand.withValues(alpha: .6)),
+            side: BorderSide(color: V2.line),
           ),
           icon: const Icon(Icons.headset_mic_outlined, size: 21),
           label: Text(

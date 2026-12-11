@@ -38,7 +38,7 @@ class V2Campaign extends StatelessWidget {
         return _HomePrescriptionCampaign(data: data, onTap: onTap);
       }
       return Material(
-        color: V2.surface,
+        color: V2.imageSurface,
         borderRadius: V2.campaignRadius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -56,7 +56,7 @@ class V2Campaign extends StatelessWidget {
                             alignment: Alignment.center,
                             fadeInDuration: Duration.zero,
                             errorWidget: (_, _, _) =>
-                                const ColoredBox(color: V2.surface),
+                                const ColoredBox(color: V2.imageSurface),
                           )
                         : Image.asset(
                             data.artwork,
@@ -73,8 +73,8 @@ class V2Campaign extends StatelessWidget {
                         begin: AlignmentDirectional.centerStart,
                         end: AlignmentDirectional.centerEnd,
                         colors: [
-                          V2.ice.withValues(alpha: .78),
-                          V2.ice.withValues(alpha: .10),
+                          V2.imageSurface.withValues(alpha: .78),
+                          V2.imageSurface.withValues(alpha: .10),
                           Colors.white.withValues(alpha: 0),
                         ],
                         stops: const [0, .38, .68],
@@ -111,7 +111,7 @@ class V2Campaign extends StatelessWidget {
                                   ? 20
                                   : 22,
                               weight: FontWeight.w700,
-                              color: V2.ink,
+                              color: V2.imageInk,
                               height: 1.3,
                             ),
                           ),
@@ -123,7 +123,7 @@ class V2Campaign extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: V2.text(
                                 12,
-                                color: V2.action,
+                                color: V2.imageAccent,
                                 height: 1.45,
                               ),
                             ),
@@ -139,14 +139,14 @@ class V2Campaign extends StatelessWidget {
                                     style: V2.text(
                                       12,
                                       weight: FontWeight.w700,
-                                      color: V2.action,
+                                      color: V2.imageAccent,
                                     ),
                                   ),
                                   const SizedBox(width: 4),
                                   const Icon(
                                     Icons.arrow_forward,
                                     size: 16,
-                                    color: V2.action,
+                                    color: V2.imageAccent,
                                   ),
                                 ],
                               )
@@ -179,8 +179,8 @@ class V2Campaign extends StatelessWidget {
                                                 12,
                                                 weight: FontWeight.w700,
                                                 color: small
-                                                    ? V2.action
-                                                    : Colors.white,
+                                                    ? V2.imageAccent
+                                                    : V2.onAction,
                                               ),
                                             ),
                                           ),
@@ -189,8 +189,8 @@ class V2Campaign extends StatelessWidget {
                                             Icons.arrow_forward,
                                             size: 16,
                                             color: small
-                                                ? V2.action
-                                                : Colors.white,
+                                                ? V2.imageAccent
+                                                : V2.onAction,
                                           ),
                                         ],
                                       ),
@@ -228,7 +228,7 @@ class _HomePrescriptionCampaign extends StatelessWidget {
       final height =
           (box.maxWidth < 330 ? 148.0 : 130.0) + (scale - 1).clamp(0, 1) * 170;
       return Material(
-        color: V2.surface,
+        color: V2.imageSurface,
         borderRadius: V2.campaignRadius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -322,7 +322,7 @@ class _HomePrescriptionCampaign extends StatelessWidget {
                             style: V2.text(
                               16,
                               weight: FontWeight.w700,
-                              color: V2.ink,
+                              color: V2.imageInk,
                               height: 1.2,
                             ),
                           ),
@@ -334,7 +334,11 @@ class _HomePrescriptionCampaign extends StatelessWidget {
                             textAlign: english
                                 ? TextAlign.left
                                 : TextAlign.right,
-                            style: V2.text(10, color: V2.action, height: 1.25),
+                            style: V2.text(
+                              10,
+                              color: V2.imageAccent,
+                              height: 1.25,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           if (onTap != null)
@@ -361,7 +365,7 @@ class _HomePrescriptionCampaign extends StatelessWidget {
                                     style: V2.text(
                                       10,
                                       weight: FontWeight.w700,
-                                      color: Colors.white,
+                                      color: V2.onAction,
                                     ),
                                   ),
                                 ),

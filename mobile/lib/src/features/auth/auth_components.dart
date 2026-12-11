@@ -34,7 +34,7 @@ class AuthFrame extends StatelessWidget {
                   Center(
                     child: Image.asset(
                       'assets/stitch/wordmark.webp',
-                      color: V2.onAction,
+                      color: V2.wordmark,
                       height: 28,
                       semanticLabel: 'Darmalton',
                     ),
@@ -45,7 +45,7 @@ class AuthFrame extends StatelessWidget {
                       key: const Key('auth-back'),
                       tooltip: AuthCopy.of(context).back,
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: V2.ice,
                         side: const BorderSide(color: V2.line),
                       ),
                       onPressed: () => cancelAuthentication(context),
@@ -243,17 +243,14 @@ class AuthSubmitButton extends StatelessWidget {
     onPressed: onPressed,
     style: FilledButton.styleFrom(
       backgroundColor: V2.action,
-      foregroundColor: Colors.white,
+      foregroundColor: V2.onAction,
       minimumSize: const Size.fromHeight(48),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     child: loading
         ? const SizedBox.square(
             dimension: 20,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Colors.white,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 2, color: V2.action),
           )
         : Text(label),
   );
@@ -273,7 +270,7 @@ class AuthFeedback extends StatelessWidget {
       decoration: BoxDecoration(
         color: isError
             ? V2.danger.withValues(alpha: .07)
-            : const Color(0xFFE7EFFF),
+            : V2.informationSurface,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -316,7 +313,7 @@ class AuthLanguageChoices extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: V2.ice,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: V2.line),
         ),
@@ -329,9 +326,9 @@ class AuthLanguageChoices extends ConsumerWidget {
                 key: Key('auth-language-$code'),
                 onPressed: enabled ? () => select(code) : null,
                 style: TextButton.styleFrom(
-                  foregroundColor: current == code ? Colors.white : V2.muted,
+                  foregroundColor: current == code ? V2.selectedInk : V2.muted,
                   backgroundColor: current == code
-                      ? V2.action
+                      ? V2.tint
                       : Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),

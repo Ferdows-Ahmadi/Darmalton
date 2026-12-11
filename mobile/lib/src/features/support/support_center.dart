@@ -150,7 +150,7 @@ class _CenterState extends ConsumerState<SupportCenter> {
                         ),
                         style: V2.text(
                           19,
-                          color: Colors.white,
+                          color: V2.selectedInk,
                           weight: FontWeight.bold,
                         ),
                       ),
@@ -567,7 +567,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                               maxWidth: MediaQuery.sizeOf(context).width * .83,
                             ),
                             decoration: BoxDecoration(
-                              color: staff ? Colors.white : V2.action,
+                              color: staff ? V2.ice : V2.tint,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             padding: const EdgeInsets.all(12),
@@ -580,7 +580,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                                     m['body'],
                                     style: V2.text(
                                       14,
-                                      color: staff ? V2.ink : Colors.white,
+                                      color: staff ? V2.ink : V2.selectedInk,
                                     ),
                                   ),
                                 if (m['mime'] != '')
@@ -588,7 +588,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                                     style: TextButton.styleFrom(
                                       foregroundColor: staff
                                           ? V2.action
-                                          : Colors.white,
+                                          : V2.selectedInk,
                                     ),
                                     onPressed: () => Navigator.push(
                                       context,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'tokens.dart';
 
 /// Low-elevation surfaces and section headings for the customer journey.
-BoxDecoration careSurface({Color color = Colors.white, double radius = 16}) =>
+BoxDecoration careSurface({Color color = V2.ice, double radius = 16}) =>
     BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),

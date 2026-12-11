@@ -19,7 +19,7 @@ abstract final class CartColors {
   static const destructive = V2.danger;
   static const destructiveSurface = V2.dangerSurface;
   static const totalSurface = V2.surface;
-  static const imageSurface = V2.ice;
+  static const imageSurface = V2.imageSurface;
 }
 
 String cartCount(int value) => DariStrings.isEnglish
@@ -189,7 +189,7 @@ class CartLineCard extends StatelessWidget {
     return DecoratedBox(
       key: ValueKey('cart-row-${item.id}'),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: V2.ice,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: V2.line),
       ),
@@ -337,7 +337,7 @@ class CartLineCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: item.authorization?.approved == true
-                                ? const Color(0xffe6f6ec)
+                                ? V2.tint
                                 : CartColors.prescriptionSurface,
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -675,14 +675,14 @@ class CartFooter extends ConsumerWidget {
                       style: V2.text(
                         14,
                         weight: FontWeight.w700,
-                        color: Colors.white,
+                        color: V2.onAction,
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   const Icon(
                     Icons.arrow_forward_rounded,
-                    color: Colors.white,
+                    color: V2.onAction,
                     size: 22,
                   ),
                 ],

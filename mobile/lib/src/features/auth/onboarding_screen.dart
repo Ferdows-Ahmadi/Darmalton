@@ -66,7 +66,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       ),
     ];
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: V2.surface,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -110,7 +110,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       TextButton(
                         onPressed: finish,
                         style: TextButton.styleFrom(
-                          backgroundColor: Colors.white,
+                          backgroundColor: V2.ice,
                           foregroundColor: V2.ink,
                         ),
                         child: Text(c.t('رد کردن', 'Skip')),

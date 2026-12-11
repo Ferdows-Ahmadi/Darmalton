@@ -470,7 +470,7 @@ class NotificationRow extends ConsumerWidget {
         margin: const EdgeInsets.only(bottom: 7),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
         decoration: careSurface(
-          color: item.isRead ? Colors.white : const Color(0xffedf3ff),
+          color: item.isRead ? V2.ice : V2.informationSurface,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

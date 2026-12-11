@@ -15,7 +15,7 @@ class V2ProductImage extends StatelessWidget {
     borderRadius: V2.cardRadius,
     child: MedicineImage(
       medicine: medicine,
-      backgroundColor: V2.ice,
+      backgroundColor: V2.imageSurface,
       compactFallback: true,
       padding: const EdgeInsets.all(3),
     ),
@@ -92,7 +92,7 @@ class V2FavoriteButton extends ConsumerWidget {
           height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .84),
+            color: V2.surface.withValues(alpha: .94),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(

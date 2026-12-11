@@ -719,7 +719,7 @@ class _UploadCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: V2.ice,
       borderRadius: BorderRadius.circular(15),
       border: Border.all(color: V2.line),
     ),
@@ -897,9 +897,7 @@ class _UploadCard extends StatelessWidget {
               Expanded(
                 child: TextButton.icon(
                   onPressed: submitting ? null : onRemove,
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFA95050),
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: V2.danger),
                   icon: const Icon(Icons.delete_outline),
                   label: const Text('حذف'),
                 ),
@@ -1003,13 +1001,11 @@ class _PrescriptionCard extends ConsumerWidget {
       'CANCELLED',
     }.contains(prescription.effectiveStatus);
     final (statusColor, statusSurface) = switch (prescription.effectiveStatus) {
-      'APPROVED' => (const Color(0xFF247446), const Color(0xFFE5F5EB)),
-      'USED' => (const Color(0xff455d69), const Color(0xffedf2f5)),
-      'CLARIFICATION_REQUESTED' ||
-      'EXPIRED' => (const Color(0xFF87551F), const Color(0xFFF9EAD9)),
-      'CANCELLED' ||
-      'REJECTED' => (const Color(0xFFA95050), const Color(0xFFF8EEEE)),
-      _ => (const Color(0xFF465A60), const Color(0xFFEEF6F7)),
+      'APPROVED' => (V2.success, V2.tint),
+      'USED' => (V2.muted, V2.input),
+      'CLARIFICATION_REQUESTED' || 'EXPIRED' => (V2.warning, V2.warningSurface),
+      'CANCELLED' || 'REJECTED' => (V2.danger, V2.dangerSurface),
+      _ => (V2.informationInk, V2.informationSurface),
     };
     return DarmaltonCard(
       child: Column(
@@ -1078,7 +1074,7 @@ class _PrescriptionCard extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF4D8),
+                color: V2.warningSurface,
                 borderRadius: BorderRadius.circular(DarmaltonRadius.small),
               ),
               child: Text(

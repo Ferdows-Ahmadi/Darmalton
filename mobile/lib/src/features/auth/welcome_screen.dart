@@ -63,7 +63,7 @@ class WelcomeScreen extends ConsumerWidget {
                               color: V2.brand,
                               child: Image.asset(
                                 'assets/stitch/wordmark.webp',
-                                color: V2.onAction,
+                                color: V2.wordmark,
                                 height: 32,
                                 semanticLabel: 'Darmalton',
                               ),
@@ -128,7 +128,7 @@ class WelcomeScreen extends ConsumerWidget {
                                   ),
                             style: OutlinedButton.styleFrom(
                               minimumSize: const Size.fromHeight(48),
-                              backgroundColor: Colors.white,
+                              backgroundColor: V2.ice,
                             ),
                             child: Text(c.createAccount),
                           ),

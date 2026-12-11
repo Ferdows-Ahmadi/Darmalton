@@ -92,7 +92,7 @@ class ReceiptBody extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: V2.ice,
             borderRadius: V2.cardRadius,
             border: Border.all(color: V2.line),
           ),
@@ -108,7 +108,7 @@ class ReceiptBody extends StatelessWidget {
                     color: V2.brand,
                     child: Image.asset(
                       'assets/stitch/wordmark.webp',
-                      color: V2.onAction,
+                      color: V2.wordmark,
                       width: 66,
                       height: 32,
                       fit: BoxFit.contain,

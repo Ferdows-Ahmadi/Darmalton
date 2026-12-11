@@ -469,7 +469,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             key: const Key('detail-action-dock'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: V2.surface,
               border: Border(top: BorderSide(color: V2.line)),
             ),
             child: Row(
@@ -500,7 +500,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                         ? const SizedBox.square(
                             dimension: 18,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
+                              color: V2.action,
                               strokeWidth: 2,
                             ),
                           )
@@ -538,7 +538,7 @@ class _DetailError extends StatelessWidget {
               ? Icons.wifi_off_outlined
               : Icons.error_outline,
           size: 36,
-          color: missing ? V2.action : const Color(0xFFA95050),
+          color: missing ? V2.action : V2.danger,
         ),
         const SizedBox(height: 16),
         Text(

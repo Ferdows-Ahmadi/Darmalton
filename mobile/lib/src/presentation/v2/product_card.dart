@@ -205,7 +205,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                     MedicineImage(
                       key: ValueKey('card-image-stage-${m.id}'),
                       medicine: m,
-                      backgroundColor: V2.ice,
+                      backgroundColor: V2.imageSurface,
                       compactFallback: true,
                       padding: const EdgeInsets.all(2),
                     ),
@@ -282,9 +282,9 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                           radius: 14,
                           backgroundColor: m.prescriptionRequired
                               ? V2.action
-                              : Colors.white,
+                              : V2.surface,
                           foregroundColor: m.prescriptionRequired
-                              ? Colors.white
+                              ? V2.onAction
                               : V2.ink,
                           child: busy
                               ? const SizedBox.square(

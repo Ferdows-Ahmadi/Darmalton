@@ -268,7 +268,7 @@ class _CartBodyState extends ConsumerState<_CartBody> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: V2.ice,
                     border: Border.all(color: V2.line),
                     borderRadius: V2.cardRadius,
                   ),
@@ -391,7 +391,7 @@ class _CartAddress extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: V2.ice,
         border: Border.all(color: V2.line),
         borderRadius: V2.cardRadius,
       ),

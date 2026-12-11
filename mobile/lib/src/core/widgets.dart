@@ -14,6 +14,7 @@ import 'providers.dart';
 import 'pricing_session.dart';
 import 'strings.dart';
 import '../presentation/v2/navigation.dart';
+import '../presentation/v2/tokens.dart';
 import '../presentation/v2/dosage_form_art.dart';
 export '../presentation/v2/dosage_form_art.dart' show PackFormIllustration;
 
@@ -255,10 +256,10 @@ class GoogleAuthButton extends StatelessWidget {
       key: const Key('google-auth-button'),
       onPressed: enabled && !loading ? onPressed : null,
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF1F1F1F),
-        backgroundColor: Colors.white,
+        foregroundColor: V2.ink,
+        backgroundColor: V2.ice,
         disabledForegroundColor: DarmaltonColors.muted,
-        side: const BorderSide(color: Color(0xFF747775)),
+        side: const BorderSide(color: V2.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: const TextStyle(
           fontFamily: 'Vazirmatn',
@@ -294,7 +295,7 @@ class MedicineImage extends StatelessWidget {
   const MedicineImage({
     required this.medicine,
     this.fit = BoxFit.contain,
-    this.backgroundColor = DarmaltonColors.mint,
+    this.backgroundColor = V2.imageSurface,
     this.compactFallback = false,
     this.padding = const EdgeInsets.all(12),
     super.key,
@@ -321,7 +322,9 @@ class MedicineImage extends StatelessWidget {
       : _MedicineFallback(medicine.dosageForm);
 
   Widget _buildImage(bool cacheThumbnails, int pixels) => Container(
-    color: backgroundColor,
+    color: _usesFallback && backgroundColor == V2.imageSurface
+        ? V2.ice
+        : backgroundColor,
     padding: padding,
     alignment: Alignment.center,
     child: _usesFallback
@@ -442,7 +445,7 @@ class CompactMedicineCard extends StatelessWidget {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.94),
+                        color: V2.warningSurface,
                         borderRadius: BorderRadius.circular(99),
                         border: Border.all(color: DarmaltonColors.mintStrong),
                       ),
@@ -452,13 +455,13 @@ class CompactMedicineCard extends StatelessWidget {
                           const Icon(
                             Icons.receipt_long_outlined,
                             size: 15,
-                            color: DarmaltonColors.tealDark,
+                            color: V2.warning,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             DariStrings.t('نسخه‌ای', 'Rx'),
                             style: const TextStyle(
-                              color: DarmaltonColors.tealDark,
+                              color: V2.warning,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -664,7 +667,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
     return AnimatedBuilder(
       animation: _controller,
       builder: (_, _) => _surface(
-        Color.lerp(_restColor, DarmaltonColors.mint, _controller.value)!,
+        Color.lerp(_restColor, V2.input, _controller.value)!,
       ),
     );
   }

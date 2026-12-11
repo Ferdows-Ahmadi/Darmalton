@@ -60,6 +60,8 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
     final valid =
         url.isNotEmpty && !url.endsWith('/static/medicine-fallback.svg');
     Widget photo(String path, {bool full = false}) {
+      final hasPhoto =
+          path.isNotEmpty && !path.endsWith('/static/medicine-fallback.svg');
       final fallback = Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -73,20 +75,23 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
                 'عکس این بسته در دسترس نیست',
                 'Exact pack photo unavailable',
               ),
-              style: V2.text(12),
+              style: V2.text(12, color: hasPhoto ? V2.imageInk : V2.muted),
             ),
           ],
         ),
       );
-      if (path.isEmpty || path.endsWith('/static/medicine-fallback.svg')) {
-        return fallback;
-      }
-      return CachedNetworkImage(
-        imageUrl: path,
-        fit: BoxFit.contain,
-        memCacheWidth: full ? 1600 : 960,
-        placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
-        errorWidget: (_, _, _) => fallback,
+      if (!hasPhoto) return fallback;
+      return ColoredBox(
+        color: V2.imageSurface,
+        child: CachedNetworkImage(
+          imageUrl: path,
+          fit: BoxFit.contain,
+          memCacheWidth: full ? 1600 : 960,
+          placeholder: (_, _) => const Center(
+            child: CircularProgressIndicator(color: V2.imageAccent),
+          ),
+          errorWidget: (_, _, _) => fallback,
+        ),
       );
     }
 
@@ -140,7 +145,7 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
                     end: 6,
                     child: IconButton.filledTonal(
                       style: IconButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: V2.ice,
                         foregroundColor: V2.ink,
                       ),
                       tooltip: DariStrings.t('بزرگ‌نمایی عکس', 'Enlarge image'),
@@ -324,7 +329,7 @@ class V2DetailBackButton extends StatelessWidget {
         height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .84),
+          color: V2.surface.withValues(alpha: .94),
           shape: BoxShape.circle,
         ),
         child: const Icon(Icons.arrow_back_rounded, color: V2.ink, size: 21),
@@ -375,7 +380,7 @@ class V2DetailFavoriteButton extends ConsumerWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .88),
+          color: V2.surface.withValues(alpha: .94),
           shape: BoxShape.circle,
         ),
         child: AnimatedSwitcher(
@@ -482,7 +487,7 @@ class V2VariantSelector extends StatelessWidget {
                 key: ValueKey('variant-${item.id}'),
                 label: Text(optionLabel(item)),
                 selectedColor: V2.tint,
-                backgroundColor: Colors.white,
+                backgroundColor: V2.ice,
                 side: BorderSide(
                   color: item.id == selected.id ? V2.action : V2.line,
                 ),
@@ -637,7 +642,7 @@ class _V2ProductInformationState extends State<V2ProductInformation> {
       children: [
         for (final i in sections) ...[
           Material(
-            color: Colors.white,
+            color: V2.ice,
             child: InkWell(
               key: ValueKey('detail-info-$i'),
               onTap: () => setState(() {

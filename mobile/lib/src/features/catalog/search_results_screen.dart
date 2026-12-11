@@ -410,15 +410,15 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                         padding: const EdgeInsetsDirectional.only(end: 6),
                         child: ChoiceChip(
                           label: Text(entry.$1),
-                          selectedColor: V2.action,
-                          backgroundColor: Colors.white,
+                          selectedColor: V2.tint,
+                          backgroundColor: V2.ice,
                           shape: const StadiumBorder(),
                           side: BorderSide(
                             color: entry.$2 ? V2.action : V2.line,
                           ),
                           labelStyle: V2.text(
                             12,
-                            color: entry.$2 ? Colors.white : V2.ink,
+                            color: entry.$2 ? V2.selectedInk : V2.ink,
                             weight: FontWeight.w600,
                           ),
                           visualDensity: VisualDensity.compact,

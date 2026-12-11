@@ -53,7 +53,7 @@ class DepartmentPhotos extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: V2.ice,
+                        color: V2.imageSurface,
                         border: Border.all(
                           color: selected == d.$1 ? V2.action : V2.line,
                           width: selected == d.$1 ? 2 : 1,
@@ -186,12 +186,14 @@ class _EditorialHeroState extends State<EditorialHero> {
                             widthFactor: .64,
                             heightFactor: 1,
                             child: ColoredBox(
-                              color: V2.surface.withValues(alpha: .84),
+                              color: V2.imageSurface.withValues(alpha: .84),
                             ),
                           ),
                         ),
                       if (i != 0)
-                        ColoredBox(color: V2.surface.withValues(alpha: .72)),
+                        ColoredBox(
+                          color: V2.imageSurface.withValues(alpha: .72),
+                        ),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: FractionallySizedBox(
@@ -219,7 +221,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                                       s.$2,
                                       style: V2.text(
                                         10,
-                                        color: V2.action,
+                                        color: V2.imageAccent,
                                         weight: FontWeight.w700,
                                       ),
                                     ),
@@ -232,7 +234,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                                   overflow: TextOverflow.ellipsis,
                                   style: V2.text(
                                     17,
-                                    color: V2.ink,
+                                    color: V2.imageInk,
                                     weight: FontWeight.bold,
                                     height: 1.26,
                                   ),
@@ -245,7 +247,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                                     overflow: TextOverflow.ellipsis,
                                     style: V2.text(
                                       11,
-                                      color: V2.body,
+                                      color: V2.imageInk,
                                       height: 1.3,
                                     ),
                                   ),
@@ -270,7 +272,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                                     s.$5,
                                     style: V2.text(
                                       11,
-                                      color: Colors.white,
+                                      color: V2.onAction,
                                       weight: FontWeight.w700,
                                     ),
                                   ),

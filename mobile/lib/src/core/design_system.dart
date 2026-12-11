@@ -14,11 +14,11 @@ abstract final class DarmaltonColors {
   static const line = V2.line;
   static const canvas = V2.surface;
   static const success = V2.success;
-  static const warning = Color(0xff926000);
+  static const warning = V2.warning;
   static const danger = V2.danger;
 
   static const primaryGradient = LinearGradient(
-    colors: [V2.action, tealDark],
+    colors: [V2.action, Color(0xFF19A554)],
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
   );
@@ -42,9 +42,11 @@ abstract final class DarmaltonRadius {
 ThemeData buildDarmaltonTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: DarmaltonColors.teal,
-    brightness: Brightness.light,
+    brightness: Brightness.dark,
     primary: DarmaltonColors.teal,
-    surface: Colors.white,
+    onPrimary: V2.onAction,
+    surface: V2.surface,
+    onSurface: V2.ink,
     error: DarmaltonColors.danger,
   );
   final base = ThemeData(
@@ -122,7 +124,7 @@ ThemeData buildDarmaltonTheme() {
       ),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: V2.ice,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -152,7 +154,7 @@ ThemeData buildDarmaltonTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
         backgroundColor: DarmaltonColors.teal,
-        foregroundColor: Colors.white,
+        foregroundColor: V2.onAction,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
         ),
@@ -180,7 +182,7 @@ ThemeData buildDarmaltonTheme() {
     navigationBarTheme: NavigationBarThemeData(
       height: 58,
       elevation: 0,
-      backgroundColor: Colors.white,
+      backgroundColor: V2.surface,
       indicatorColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
@@ -212,7 +214,7 @@ class DarmaltonCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(DarmaltonSpace.md),
     this.onTap,
-    this.color = Colors.white,
+    this.color = V2.ice,
     super.key,
   });
 
@@ -264,7 +266,7 @@ class GradientButton extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: onPressed == null ? null : DarmaltonColors.primaryGradient,
-      color: onPressed == null ? const Color(0xFFCDD5DF) : null,
+      color: onPressed == null ? V2.input : null,
       borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
       boxShadow: onPressed == null
           ? null
@@ -288,7 +290,7 @@ class GradientButton extends StatelessWidget {
               dimension: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Colors.white,
+                color: V2.onAction,
               ),
             )
           : Icon(icon),

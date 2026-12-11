@@ -15,7 +15,7 @@ class V2Wordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       'assets/stitch/wordmark.webp',
-      color: onBrandSurface ? V2.onAction : null,
+      color: onBrandSurface ? V2.wordmark : null,
       height: 24,
       fit: BoxFit.contain,
       semanticLabel: DariStrings.appName,
@@ -69,7 +69,7 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
           backgroundColor: V2.tint,
           textColor: V2.selectedInk,
           label: Text(formatV2Count(count, lang)),
-          child: Icon(icon, size: 22, color: V2.onAction),
+          child: Icon(icon, size: 22, color: V2.ink),
         ),
       );
     }

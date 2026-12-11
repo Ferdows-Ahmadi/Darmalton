@@ -1,5 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'tokens.dart';
+
+const darmaltonSystemBars = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: V2.surface,
+  systemNavigationBarDividerColor: V2.surface,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemStatusBarContrastEnforced: false,
+  systemNavigationBarContrastEnforced: false,
+);
 
 ThemeData buildV2Theme() {
   final base = ThemeData(
@@ -8,7 +20,7 @@ ThemeData buildV2Theme() {
     scaffoldBackgroundColor: V2.surface,
     colorScheme: ColorScheme.fromSeed(
       seedColor: V2.action,
-      brightness: Brightness.light,
+      brightness: Brightness.dark,
       primary: V2.action,
       onPrimary: V2.onAction,
       surface: V2.surface,
@@ -26,12 +38,18 @@ ThemeData buildV2Theme() {
       primaryContainer: V2.tint,
       onPrimaryContainer: V2.selectedInk,
       tertiary: V2.selectedInk,
-      onTertiary: V2.onAction,
+      onTertiary: V2.surface,
       tertiaryContainer: V2.ice,
       onTertiaryContainer: V2.ink,
       outline: V2.muted,
       outlineVariant: V2.line,
       error: V2.danger,
+      onError: V2.dangerSurface,
+      errorContainer: V2.dangerSurface,
+      onErrorContainer: V2.danger,
+      inverseSurface: V2.input,
+      onInverseSurface: V2.ink,
+      inversePrimary: V2.action,
     ),
   );
   return base.copyWith(
@@ -59,6 +77,7 @@ ThemeData buildV2Theme() {
     appBarTheme: AppBarTheme(
       backgroundColor: V2.surface,
       foregroundColor: V2.ink,
+      systemOverlayStyle: darmaltonSystemBars,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -70,6 +89,8 @@ ThemeData buildV2Theme() {
         minimumSize: const Size(48, 48),
         backgroundColor: V2.action,
         foregroundColor: V2.onAction,
+        disabledBackgroundColor: V2.input,
+        disabledForegroundColor: V2.muted,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: V2.text(14, weight: FontWeight.w700),
       ),
@@ -103,7 +124,7 @@ ThemeData buildV2Theme() {
     navigationBarTheme: NavigationBarThemeData(
       height: 64,
       elevation: 0,
-      backgroundColor: Colors.white,
+      backgroundColor: V2.surface,
       surfaceTintColor: Colors.transparent,
       indicatorColor: V2.tint,
       labelTextStyle: WidgetStateProperty.resolveWith(
@@ -127,7 +148,7 @@ ThemeData buildV2Theme() {
       ),
     ),
     cardTheme: const CardThemeData(
-      color: Colors.white,
+      color: V2.ice,
       elevation: 0,
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
@@ -137,14 +158,30 @@ ThemeData buildV2Theme() {
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: V2.ice,
+      modalBackgroundColor: V2.ice,
+      dragHandleColor: V2.muted,
       showDragHandle: true,
       surfaceTintColor: Colors.transparent,
     ),
     dividerTheme: const DividerThemeData(color: V2.line, thickness: 1),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: V2.ice,
+      surfaceTintColor: Colors.transparent,
+    ),
+    popupMenuTheme: const PopupMenuThemeData(
+      color: V2.input,
+      surfaceTintColor: Colors.transparent,
+    ),
+    badgeTheme: const BadgeThemeData(
+      backgroundColor: V2.action,
+      textColor: V2.onAction,
+    ),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: V2.ink,
+      backgroundColor: V2.input,
+      contentTextStyle: TextStyle(color: V2.ink),
+      actionTextColor: V2.action,
     ),
   );
 }
