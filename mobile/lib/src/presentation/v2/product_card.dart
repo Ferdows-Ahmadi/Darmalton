@@ -206,7 +206,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
     final stitch = widget.stitchHome;
     final compact =
         stitch != null && MediaQuery.textScalerOf(context).scale(11) <= 12.1;
-    final stageRadius = stitch?.radius ?? 14;
+    final stageRadius = stitch?.radius ?? 16;
     final stage = ClipRRect(
       borderRadius: BorderRadius.circular(stageRadius),
       child: Stack(
@@ -217,7 +217,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
             medicine: m,
             backgroundColor: V2.ice,
             compactFallback: true,
-            padding: EdgeInsets.all(stitch?.padding ?? 2),
+            padding: EdgeInsets.all(stitch?.padding ?? 8),
           ),
           if (label.isNotEmpty)
             PositionedDirectional(
@@ -267,9 +267,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
               style: IconButton.styleFrom(
                 minimumSize: const Size(48, 48),
                 maximumSize: const Size(48, 48),
-                alignment: stitch == null
-                    ? null
-                    : AlignmentDirectional.bottomEnd,
+                alignment: AlignmentDirectional.bottomEnd,
               ),
               onPressed: busy
                   ? null
@@ -287,18 +285,12 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                         open(m);
                       }
                     },
-              padding: stitch == null
-                  ? EdgeInsets.zero
-                  : EdgeInsetsDirectional.only(
-                      end: stitch == StitchHomeCard.economy ? 4 : 6,
-                      bottom: stitch == StitchHomeCard.economy ? 4 : 6,
-                    ),
+              padding: EdgeInsetsDirectional.only(
+                end: stitch == StitchHomeCard.economy ? 4 : 6,
+                bottom: stitch == StitchHomeCard.economy ? 4 : 6,
+              ),
               icon: CircleAvatar(
-                radius: stitch == StitchHomeCard.economy
-                    ? 10
-                    : stitch != null
-                    ? 12
-                    : 14,
+                radius: stitch == StitchHomeCard.economy ? 10 : 12,
                 backgroundColor: m.requiresPrescriptionForPurchase
                     ? V2.action
                     : Colors.white,
@@ -318,11 +310,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                             : canAdd
                             ? StitchSymbols.add
                             : Icons.info_outline,
-                        size: stitch == StitchHomeCard.economy
-                            ? 12
-                            : stitch != null
-                            ? 14
-                            : 16,
+                        size: stitch == StitchHomeCard.economy ? 12 : 14,
                       ),
               ),
             ),
@@ -357,7 +345,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                 style: V2.text(
                   stitch?.textSize ?? 12,
                   color: V2.ink,
-                  weight: stitch == null ? FontWeight.w700 : FontWeight.w600,
+                  weight: FontWeight.w600,
                   height: stitch == null ? 1.35 : 1.5,
                 ),
               ),
@@ -378,8 +366,8 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                   ? formatV2Afn(price, lang)
                   : DariStrings.t('قیمت در دسترس نیست', 'Price unavailable'),
               style: V2.text(
-                stitch?.textSize ?? 12,
-                color: stitch == null ? V2.action : V2.ink,
+                stitch?.textSize ?? 11,
+                color: V2.ink,
                 weight: FontWeight.w700,
                 height: 1.5,
               ),

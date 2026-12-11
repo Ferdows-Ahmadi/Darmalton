@@ -15,6 +15,7 @@ class V2Wordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       'assets/stitch/wordmark.webp',
+      width: 67,
       height: 24,
       fit: BoxFit.contain,
       semanticLabel: DariStrings.appName,

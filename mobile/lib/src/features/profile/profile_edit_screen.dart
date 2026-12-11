@@ -242,8 +242,9 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     InputDecoration decoration(String label, IconData icon, {String? helper}) =>
         InputDecoration(
           labelText: label,
+          floatingLabelBehavior: FloatingLabelBehavior.always,
           helperText: helper,
-          prefixIcon: Icon(icon, color: V2.ink, size: 21),
+          prefixIcon: Icon(icon, color: V2.muted, size: 16),
           filled: true,
           fillColor: V2.surface,
           labelStyle: V2.text(12, color: V2.muted),
@@ -251,7 +252,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
           errorStyle: V2.text(11, color: CartColors.destructive),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
-            vertical: 16,
+            vertical: 9,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
@@ -314,6 +315,10 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                     height: 44,
                     child: FilledButton(
                       key: const Key('account-save'),
+                      style: FilledButton.styleFrom(
+                        disabledBackgroundColor: V2.tint,
+                        disabledForegroundColor: V2.deepTintInk,
+                      ),
                       onPressed: !saving && valid() && dirty(user)
                           ? save
                           : null,
@@ -361,13 +366,22 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                               padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: V2.tint),
+                                border: Border.all(color: V2.line),
                               ),
-                              child: AccountAvatar(user: user, size: 80),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: V2.tint),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: AccountAvatar(user: user, size: 80),
+                                ),
+                              ),
                             ),
-                            PositionedDirectional(
-                              end: -6,
-                              bottom: -8,
+                            Positioned(
+                              right: -2,
+                              bottom: -6,
                               child: IconButton(
                                 tooltip: copy.t(
                                   'تغییر عکس پروفایل',
@@ -449,18 +463,27 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 14),
-                                nameField(
-                                  first,
-                                  'first_name',
-                                  copy.firstName,
-                                  Icons.person_outline_rounded,
-                                ),
-                                const SizedBox(height: 14),
-                                nameField(
-                                  last,
-                                  'last_name',
-                                  copy.lastName,
-                                  Icons.badge_outlined,
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: nameField(
+                                        first,
+                                        'first_name',
+                                        copy.firstName,
+                                        Icons.person_outline_rounded,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: nameField(
+                                        last,
+                                        'last_name',
+                                        copy.lastName,
+                                        Icons.badge_outlined,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 14),
                                 TextFormField(

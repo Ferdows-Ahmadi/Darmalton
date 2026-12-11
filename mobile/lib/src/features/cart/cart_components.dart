@@ -632,12 +632,12 @@ class CartFooter extends ConsumerWidget {
                 ),
                 value: amount,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               _SummaryLine(
                 label: DariStrings.t('هزینه ارسال', 'Delivery fee'),
                 value: DariStrings.t('در مرحلهٔ پرداخت', 'At checkout'),
               ),
-              const Divider(height: 23, color: V2.line),
+              const Divider(height: 18, color: V2.line),
               _SummaryLine(
                 label: DariStrings.t(
                   'مجموع پیش از تحویل',
@@ -649,7 +649,7 @@ class CartFooter extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         ValueListenableBuilder<bool>(
           valueListenable: busy,
           builder: (_, working, _) => CartPress(
@@ -657,21 +657,24 @@ class CartFooter extends ConsumerWidget {
             onPressed: working || summary.$2 == 0 || summary.$3 || summary.$4
                 ? null
                 : () => context.push('/checkout'),
-            label: DariStrings.t('ادامه به پرداخت', 'Proceed to checkout'),
-            radius: 14,
+            label: DariStrings.t('ادامه و تکمیل سفارش', 'Proceed to checkout'),
+            radius: 24,
             child: Container(
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: V2.action,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Flexible(
                     child: Text(
-                      DariStrings.t('ادامه به پرداخت', 'Proceed to checkout'),
+                      DariStrings.t(
+                        'ادامه و تکمیل سفارش',
+                        'Proceed to checkout',
+                      ),
                       textAlign: TextAlign.center,
                       style: V2.text(
                         14,
@@ -679,12 +682,6 @@ class CartFooter extends ConsumerWidget {
                         color: Colors.white,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: Colors.white,
-                    size: 22,
                   ),
                 ],
               ),

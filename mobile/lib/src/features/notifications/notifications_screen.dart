@@ -495,31 +495,19 @@ class NotificationRow extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: V2.text(11.5, color: V2.muted),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 9),
-            SizedBox(
-              width: 59,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
+                  const SizedBox(height: 5),
                   Text(
                     NotificationCopy.of(context).time(item.createdAt),
                     style: V2.text(9.5, color: V2.muted),
-                    textDirection: TextDirection.ltr,
                   ),
-                  if (!item.isRead)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 14),
-                      child: CircleAvatar(
-                        radius: 3.5,
-                        backgroundColor: V2.action,
-                      ),
-                    ),
                 ],
               ),
             ),
+            if (!item.isRead)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 9, top: 8),
+                child: CircleAvatar(radius: 3.5, backgroundColor: V2.action),
+              ),
           ],
         ),
       ),

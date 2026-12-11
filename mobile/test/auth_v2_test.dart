@@ -266,13 +266,14 @@ void main() {
         await tester.pumpAndSettle();
       }
       await capture('welcome');
+      const reviewEmail = 'ahmad.farhad@example.af';
       final snapshots = {
         'register': '/register',
         'login': '/login',
         'forgot': '/account/email/forgot',
         'new-password': '/account/email/new',
-        'recovery-sent': '/account/email/sent?email=review%40example.test',
-        'email-check': '/account/email/pending?email=review%40example.test',
+        'recovery-sent': '/account/email/sent?email=$reviewEmail',
+        'email-check': '/account/email/pending?email=$reviewEmail',
         'email-verified': '/account/email/verified',
         'verification-expired': '/account/email/expired?mode=verify',
         'recovery-expired': '/account/email/expired?mode=reset',
@@ -280,12 +281,73 @@ void main() {
       };
       for (final entry in snapshots.entries) {
         h.router.go(entry.value);
+        await tester.pumpAndSettle();
+        switch (entry.key) {
+          case 'register':
+            await tester.enterText(
+              find.byKey(const Key('auth-first-name')),
+              'احمد فرهاد',
+            );
+            await tester.enterText(
+              find.byKey(const Key('auth-email')),
+              reviewEmail,
+            );
+          case 'login':
+            await tester.enterText(
+              find.byKey(const Key('auth-email')),
+              reviewEmail,
+            );
+            await tester.enterText(
+              find.byKey(const Key('auth-password')),
+              'Canvas2026',
+            );
+          case 'forgot':
+            await tester.enterText(
+              find.byType(TextFormField).first,
+              reviewEmail,
+            );
+          case 'new-password':
+            await tester.enterText(
+              find.byType(TextFormField).at(0),
+              'Canvas2026',
+            );
+            await tester.enterText(
+              find.byType(TextFormField).at(1),
+              'Canvas2026',
+            );
+        }
+        FocusManager.instance.primaryFocus?.unfocus();
         await capture(entry.key);
       }
       h.router.go('/login');
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('auth-submit')));
+      final emailField = find.byKey(const Key('auth-email'));
+      final passwordField = find.byKey(const Key('auth-password'));
+      final submit = find.byKey(const Key('auth-submit'));
+      await tester.enterText(emailField, reviewEmail);
+      await tester.enterText(passwordField, 'Canvas2026');
+      await tester.tap(submit);
       await capture('auth-validation');
+      await tester.enterText(emailField, 'example.af');
+      await tester.tap(submit);
+      await capture('auth-invalid-email');
+      await tester.enterText(emailField, reviewEmail);
+      h.auth.failure = const ApiException(
+        'Verification required',
+        statusCode: 403,
+        code: 'email_not_verified',
+      );
+      await tester.tap(submit);
+      await capture('auth-unverified-login');
+      h.auth.failure = null;
+      await tester.tap(find.byKey(const Key('google-auth-button')));
+      await capture('auth-google-cancelled');
+      h.router.go('/account/email/new');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Canvas2026');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Different2026');
+      await tester.tap(submit);
+      await capture('auth-password-mismatch');
     });
   }
   test('Dari account copy uses the original Darmalton wordmark spelling', () {

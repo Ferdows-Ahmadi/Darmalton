@@ -3,6 +3,7 @@ import '../home/stitch_discovery.dart';
 import 'package:flutter/material.dart';
 import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/app_settings.dart';
 import '../../core/providers.dart';
 import '../../core/customer_navigation.dart' show openCustomerLocation;
 import '../../core/pricing_session.dart';
@@ -124,7 +125,9 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   }
 
   void _nearEnd() {
-    if (_scroll.position.extentAfter < 400 && !_listing.moreFailed) {
+    if (!widget.directory &&
+        _scroll.position.extentAfter < 400 &&
+        !_listing.moreFailed) {
       _listing.loadMore();
     }
   }
@@ -231,7 +234,10 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         ((widget.initialCategory.isNotEmpty && q.category.isNotEmpty) ||
             (widget.initialShopperCategory.isNotEmpty &&
                 q.shopperCategory.isNotEmpty));
-    final recent = curated
+    final recent =
+        curated ||
+            widget.directory ||
+            ref.watch(appSettingsProvider).value?.rememberSearches == false
         ? <String>[]
         : ref.watch(recentSearchesProvider).value ?? <String>[];
     final categoryState = q.category.isEmpty
@@ -300,13 +306,18 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         : brand?.name ?? t('فروشگاه دوا', 'Shop medicines');
     return MainScaffold(
       destination: CustomerDestination.categories,
+      showBottomNavigation:
+          widget.directory || individualCategory || q.offers || curated,
       onOfflineRetry: () => _apply(_listing.query),
       hasUsableContent: _listing.items.isNotEmpty,
       child: Scaffold(
         resizeToAvoidBottomInset: false,
         appBar: widget.directory
             ? AppBar(
-                title: Text(t('دسته‌بندی محصولات', 'Product catalog')),
+                title: Text(
+                  t('دسته‌بندی محصولات', 'Product catalog'),
+                  style: V2.text(15, weight: FontWeight.w700, color: V2.ink),
+                ),
                 actions: [
                   IconButton(
                     tooltip: t('فیلتر', 'Filter'),
@@ -553,52 +564,22 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                         ),
                       ),
                       if (!curated &&
-                          q.search.isEmpty &&
                           (!individualCategory || _focus.hasFocus) &&
                           recent.isNotEmpty &&
                           (!q.offers || _focus.hasFocus))
                         SliverToBoxAdapter(
-                          child: SizedBox(
-                            height: 48,
-                            child: ListView(
-                              padding: V2.gutter,
-                              scrollDirection: Axis.horizontal,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsetsDirectional.only(
-                                    end: 8,
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      t('جستجوهای اخیر', 'Recent searches'),
-                                      style: V2.text(12),
-                                    ),
-                                  ),
-                                ),
-                                for (final term in recent)
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      end: 6,
-                                    ),
-                                    child: ActionChip(
-                                      label: Text(term),
-                                      onPressed: () {
-                                        _search.text = term;
-                                        _apply(_withSearch(term));
-                                      },
-                                    ),
-                                  ),
-                                IconButton(
-                                  tooltip: t(
-                                    'پاک کردن جستجوهای اخیر',
-                                    'Clear recent searches',
-                                  ),
-                                  icon: const Icon(StitchSymbols.delete),
-                                  onPressed: () => ref
-                                      .read(recentSearchesProvider.notifier)
-                                      .clear(),
-                                ),
-                              ],
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+                            child: _RecentSearchPanel(
+                              recent: recent,
+                              query: q.search,
+                              onSelect: (term) {
+                                _search.text = term;
+                                _apply(_withSearch(term));
+                              },
+                              onClear: () => ref
+                                  .read(recentSearchesProvider.notifier)
+                                  .clear(),
                             ),
                           ),
                         ),
@@ -706,18 +687,29 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                                   ),
                                 )
                               : _listing.nextPage != null
-                              ? OutlinedButton(
-                                  onPressed: _listing.loadMore,
-                                  child: Text(
-                                    _listing.moreFailed
-                                        ? t(
-                                            'بارگیری بیشتر ممکن نشد؛ تلاش دوباره',
-                                            'Could not load more. Retry',
-                                          )
-                                        : t(
-                                            'محصولات بیشتر',
-                                            'Load more products',
-                                          ),
+                              ? Center(
+                                  child: OutlinedButton.icon(
+                                    onPressed: _listing.loadMore,
+                                    icon: const Icon(
+                                      StitchSymbols.expandMore,
+                                      size: 16,
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      minimumSize: const Size(0, 40),
+                                      shape: const StadiumBorder(),
+                                    ),
+                                    label: Text(
+                                      _listing.moreFailed
+                                          ? t(
+                                              'بارگیری بیشتر ممکن نشد؛ تلاش دوباره',
+                                              'Could not load more. Retry',
+                                            )
+                                          : t(
+                                              'مشاهده بیشتر',
+                                              'Load more products',
+                                            ),
+                                    ),
                                   ),
                                 )
                               : const SizedBox(height: 12),
@@ -758,6 +750,97 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
       ],
     ),
   );
+}
+
+class _RecentSearchPanel extends StatelessWidget {
+  const _RecentSearchPanel({
+    required this.recent,
+    required this.query,
+    required this.onSelect,
+    required this.onClear,
+  });
+
+  final List<String> recent;
+  final String query;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DariStrings.t;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                t('جستجوهای اخیر', 'Recent searches'),
+                style: V2.text(11, weight: FontWeight.w700),
+              ),
+            ),
+            TextButton(
+              onPressed: onClear,
+              style: TextButton.styleFrom(textStyle: V2.text(10)),
+              child: Text(t('پاک کردن تاریخچه', 'Clear history')),
+            ),
+          ],
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final term in recent)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ActionChip(
+                    label: Text(term),
+                    labelStyle: V2.text(11, weight: FontWeight.w600),
+                    side: const BorderSide(color: V2.line),
+                    shape: const StadiumBorder(),
+                    backgroundColor: query.isNotEmpty && term.startsWith(query)
+                        ? V2.tint
+                        : Colors.white,
+                    onPressed: () => onSelect(term),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (query.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Material(
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: V2.line),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (index, term) in recent.take(2).indexed) ...[
+                  if (index > 0) const Divider(height: 1, color: V2.line),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 42),
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.history, size: 17),
+                      trailing: const Icon(Icons.north_west, size: 15),
+                      title: Text(
+                        term,
+                        style: V2.text(11, weight: FontWeight.w600),
+                      ),
+                      onTap: () => onSelect(term),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 class _ProductSkeleton extends StatelessWidget {

@@ -36,7 +36,7 @@ class AuthFrame extends StatelessWidget {
                 Center(
                   child: Image.asset(
                     'assets/stitch/wordmark.webp',
-                    width: 66,
+                    width: 72,
                     height: 32,
                     fit: BoxFit.contain,
                     semanticLabel: 'Darmalton',
@@ -51,8 +51,8 @@ class AuthFrame extends StatelessWidget {
                           onPressed: () => cancelAuthentication(context),
                           padding: EdgeInsets.zero,
                           icon: Container(
-                            width: 38,
-                            height: 38,
+                            width: 40,
+                            height: 40,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: Colors.white,

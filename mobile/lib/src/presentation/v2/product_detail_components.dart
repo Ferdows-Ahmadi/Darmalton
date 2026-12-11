@@ -93,6 +93,8 @@ class _V2ProductGalleryState extends State<V2ProductGallery> {
             ? BoxFit.cover
             : BoxFit.contain,
         memCacheWidth: full ? 1600 : 960,
+        fadeInDuration: Duration.zero,
+        fadeOutDuration: Duration.zero,
         placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
         errorWidget: (_, _, _) => fallback,
       );

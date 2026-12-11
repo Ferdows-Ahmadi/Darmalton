@@ -24,7 +24,7 @@ class AccountCopy {
     'Sign in to manage orders, addresses and prescriptions.',
   );
   String get signIn => t('ورود به حساب', 'Sign in');
-  String get edit => t('ویرایش حساب', 'Edit profile');
+  String get edit => t('ویرایش پروفایل', 'Edit profile');
   String get editSubtitle => t(
     'اطلاعات شخصی خود را به‌روزرسانی کنید.',
     'Update your personal information.',

@@ -815,89 +815,144 @@ class _ChatState extends ConsumerState<SupportChat> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      _t(
-                        'پیام‌ها و پیوست‌های شما فقط به کارکنان مجاز نشان داده می‌شود.',
-                        'Only authorized pharmacy staff can see your messages and attachments.',
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: V2.line),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      style: V2.text(11, color: V2.muted),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: Text(
+                          _t(
+                            'پیام‌ها و پیوست‌های شما فقط به کارکنان مجاز نشان داده می‌شود.',
+                            'Only authorized pharmacy staff can see your messages and attachments.',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: V2.text(11, color: V2.muted),
+                        ),
+                      ),
                     ),
                   ),
                   if (loading) const LinearProgressIndicator(),
                   Expanded(
-                    child: ListView.builder(
-                      reverse: true,
-                      padding: const EdgeInsets.all(12),
-                      itemCount: messages.length + (more ? 1 : 0),
-                      itemBuilder: (context, i) {
-                        if (i == messages.length) {
-                          return TextButton(
-                            onPressed: loading
-                                ? null
-                                : () => refresh(older: true),
-                            child: Text(
-                              _t('پیام‌های قبلی', 'Earlier messages'),
-                            ),
-                          );
-                        }
-                        final m = messages[i], staff = m['from_staff'] == true;
-                        return Align(
-                          alignment: staff
-                              ? AlignmentDirectional.centerStart
-                              : AlignmentDirectional.centerEnd,
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            constraints: BoxConstraints(
-                              maxWidth: MediaQuery.sizeOf(context).width * .83,
-                            ),
-                            decoration: BoxDecoration(
-                              color: staff ? Colors.white : V2.action,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.all(12),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ListView.builder(
+                        reverse: true,
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.all(12),
+                        itemCount: messages.length + (more ? 1 : 0),
+                        itemBuilder: (context, i) {
+                          if (i == messages.length) {
+                            return TextButton(
+                              onPressed: loading
+                                  ? null
+                                  : () => refresh(older: true),
+                              child: Text(
+                                _t('پیام‌های قبلی', 'Earlier messages'),
+                              ),
+                            );
+                          }
+                          final m = messages[i],
+                              staff = m['from_staff'] == true;
+                          final sent = DateTime.tryParse(
+                            m['created_at'] as String? ?? '',
+                          )?.toLocal();
+                          return Align(
+                            alignment: staff
+                                ? AlignmentDirectional.centerStart
+                                : AlignmentDirectional.centerEnd,
                             child: Column(
+                              crossAxisAlignment: staff
+                                  ? CrossAxisAlignment.start
+                                  : CrossAxisAlignment.end,
                               mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if ((m['body'] as String).isNotEmpty)
-                                  SelectableText(
-                                    m['body'],
-                                    style: V2.text(
-                                      14,
-                                      color: staff ? V2.ink : Colors.white,
-                                    ),
+                                Container(
+                                  margin: const EdgeInsets.symmetric(
+                                    vertical: 4,
                                   ),
-                                if (m['mime'] != '')
-                                  TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: staff
-                                          ? V2.action
-                                          : Colors.white,
-                                    ),
-                                    onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => PrivateDocumentView(
-                                          owner: widget.owner,
-                                          load: () => ref
-                                              .read(apiClientProvider)
-                                              .privateDocument(
-                                                '/support/conversations/$thread/attachments/${m['id']}/',
-                                              ),
+                                  constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.sizeOf(context).width * .76,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: staff ? Colors.white : V2.action,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: staff
+                                        ? Border.all(color: V2.line)
+                                        : null,
+                                  ),
+                                  padding: const EdgeInsets.all(12),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if ((m['body'] as String).isNotEmpty)
+                                        SelectableText(
+                                          m['body'],
+                                          style: V2.text(
+                                            13,
+                                            color: staff
+                                                ? V2.ink
+                                                : Colors.white,
+                                          ),
                                         ),
-                                      ),
+                                      if (m['mime'] != '')
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: staff
+                                                ? V2.action
+                                                : Colors.white,
+                                          ),
+                                          onPressed: () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => PrivateDocumentView(
+                                                owner: widget.owner,
+                                                load: () => ref
+                                                    .read(apiClientProvider)
+                                                    .privateDocument(
+                                                      '/support/conversations/$thread/attachments/${m['id']}/',
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            StitchSymbols.attachFile,
+                                          ),
+                                          label: Text(
+                                            _t('دیدن پیوست', 'View attachment'),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                if (sent != null)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
                                     ),
-                                    icon: const Icon(StitchSymbols.attachFile),
-                                    label: Text(
-                                      _t('دیدن پیوست', 'View attachment'),
+                                    child: Text(
+                                      MaterialLocalizations.of(
+                                        context,
+                                      ).formatTimeOfDay(
+                                        TimeOfDay.fromDateTime(sent),
+                                      ),
+                                      style: V2.text(10, color: V2.muted),
                                     ),
                                   ),
                               ],
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                   if (notice != null)

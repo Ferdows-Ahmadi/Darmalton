@@ -324,7 +324,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                   child: Text(
                     t('جزئیات محصول', 'Product details'),
                     textAlign: TextAlign.center,
-                    style: V2.text(16, weight: FontWeight.w700, color: V2.ink),
+                    style: V2.text(15, weight: FontWeight.w700, color: V2.ink),
                   ),
                 ),
                 V2DetailFavoriteButton(medicine: m),
@@ -350,7 +350,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                     onBack: back,
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 16, 14, 9),
+                    padding: const EdgeInsets.fromLTRB(14, 18, 14, 9),
                     child: Column(
                       key: const Key('detail-purchase-panel'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,18 +377,13 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                                           const Color(0xffe6f6ec),
                                           V2.success,
                                         ),
-                                      Text(
+                                      _DetailBadge(
                                         stocked
                                             ? t('موجود در انبار', 'In stock')
                                             : t('ناموجود', 'Out of stock'),
+                                        V2.ice,
+                                        V2.ink,
                                         key: const Key('detail-stock'),
-                                        style: V2.text(
-                                          11,
-                                          color: stocked
-                                              ? V2.success
-                                              : V2.muted,
-                                          weight: FontWeight.bold,
-                                        ),
                                       ),
                                     ],
                                   ),
@@ -513,9 +508,19 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
                           shape: const RoundedRectangleBorder(
                             borderRadius: V2.cardRadius,
                           ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                          ),
                           title: Text(
                             t('نسخه داکتر دارید؟', 'Have a prescription?'),
-                            style: V2.text(13, weight: FontWeight.bold),
+                            style: V2.text(12, weight: FontWeight.bold),
+                          ),
+                          subtitle: Text(
+                            t(
+                              'ثبت تصویر نسخه از طریق فرم ارسال نسخه',
+                              'Upload a prescription photo using the form',
+                            ),
+                            style: V2.text(10),
                           ),
                           trailing: FilledButton.icon(
                             onPressed: () => context.push(
@@ -643,7 +648,7 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
 }
 
 class _DetailBadge extends StatelessWidget {
-  const _DetailBadge(this.label, this.fill, this.ink);
+  const _DetailBadge(this.label, this.fill, this.ink, {super.key});
   final String label;
   final Color fill, ink;
 

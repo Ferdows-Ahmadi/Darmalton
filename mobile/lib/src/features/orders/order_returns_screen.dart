@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../presentation/v2/tokens.dart';
 import '../../presentation/v2/workflow_header.dart';
+import '../prescription/private_document.dart';
 import 'order_tracking_refresh.dart';
 import 'order_confirmation_components.dart';
 
@@ -129,6 +131,10 @@ class _OrderReturnsState extends ConsumerState<OrderReturnsScreen> {
         return const Center(child: CircularProgressIndicator());
       }
       final o = order.requireValue, rows = requests.requireValue;
+      final firstPhoto = o.items
+          .where((item) => item.pack?.thumbnail.isNotEmpty == true)
+          .firstOrNull;
+      final owner = ref.watch(authProvider).asData?.value?.id;
       final used = <String, int>{};
       for (final r in rows.where(
         (r) => r['status'] != 'CANCELLED' && r['status'] != 'REJECTED',
@@ -174,9 +180,20 @@ class _OrderReturnsState extends ConsumerState<OrderReturnsScreen> {
                           Localizations.localeOf(context).languageCode,
                         ),
                       ),
+                    if (r['reason'] case final String reason
+                        when reason.isNotEmpty)
+                      Text(reason, style: V2.text(12, color: V2.muted)),
                   ],
                 ),
               ),
+            ),
+          if ((o.status == 'CANCELLED' || rows.isNotEmpty) &&
+              (firstPhoto != null ||
+                  (owner != null && o.prescriptionId != null)))
+            _OrderMedia(
+              item: firstPhoto,
+              owner: owner,
+              prescriptionId: o.prescriptionId,
             ),
           if (o.status == 'DELIVERED' &&
               remaining.values.any((n) => n > 0)) ...[
@@ -261,6 +278,97 @@ class _OrderReturnsState extends ConsumerState<OrderReturnsScreen> {
         fallback: '/orders/${widget.id}',
       ),
       body: SafeArea(child: content()),
+    );
+  }
+}
+
+class _OrderMedia extends ConsumerWidget {
+  const _OrderMedia({this.item, this.owner, this.prescriptionId});
+
+  final OrderItem? item;
+  final String? owner, prescriptionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = DariStrings.t;
+    final product = item;
+    final account = owner;
+    final prescription = prescriptionId;
+
+    Widget image(OrderItem orderItem) => CachedNetworkImage(
+      imageUrl: orderItem.pack!.thumbnail,
+      fit: BoxFit.contain,
+      fadeInDuration: Duration.zero,
+      errorWidget: (_, _, _) => const Icon(Icons.image_not_supported_outlined),
+    );
+
+    void openImage(OrderItem orderItem) => showDialog<void>(
+      context: context,
+      builder: (context) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: WorkflowHeader(orderItem.displayName),
+          body: Center(child: InteractiveViewer(child: image(orderItem))),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      child: ConfirmationPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t(
+                      'تصویر محصول و پیوست نسخه',
+                      'Product image and prescription',
+                    ),
+                    style: V2.text(14, color: V2.ink, weight: FontWeight.w700),
+                  ),
+                ),
+                if (product != null)
+                  TextButton(
+                    onPressed: () => openImage(product),
+                    child: Text(t('بزرگ‌نمایی', 'Enlarge')),
+                  ),
+              ],
+            ),
+            if (product != null)
+              Material(
+                color: V2.ice,
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => openImage(product),
+                  child: AspectRatio(aspectRatio: 4 / 3, child: image(product)),
+                ),
+              ),
+            if (account != null && prescription != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(StitchSymbols.attachFile, size: 16),
+                  label: Text(t('پیوست نسخه', 'Prescription attachment')),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PrivateDocumentView(
+                        owner: account,
+                        load: () => ref
+                            .read(apiClientProvider)
+                            .privateDocument(
+                              '/prescriptions/$prescription/file/',
+                            ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -218,7 +218,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
                               Text(
                                 t('اقلام منتخب شما', 'Your saved items'),
                                 style: V2.text(
-                                  15,
+                                  13,
                                   weight: FontWeight.bold,
                                   color: V2.ink,
                                 ),
@@ -239,14 +239,23 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
                           ),
                         ),
                         if (list.isNotEmpty && live)
-                          TextButton(
+                          FilledButton.icon(
+                            icon: const Icon(Icons.checklist_rounded, size: 15),
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              shape: const StadiumBorder(),
+                              textStyle: V2.text(11, weight: FontWeight.w700),
+                            ),
                             onPressed: adding
                                 ? null
                                 : () => setState(() {
                                     selecting = !selecting;
                                     chosen.clear();
                                   }),
-                            child: Text(
+                            label: Text(
                               selecting
                                   ? t('لغو', 'Cancel')
                                   : t('انتخاب اقلام', 'Select items'),

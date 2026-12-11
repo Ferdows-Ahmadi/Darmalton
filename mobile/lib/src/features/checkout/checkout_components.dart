@@ -427,10 +427,10 @@ class CheckoutMethods extends StatelessWidget {
             children: [
               CircleAvatar(
                 backgroundColor: available ? V2.tint : V2.ice,
-                radius: 18,
+                radius: 16,
                 child: Icon(
                   icon,
-                  size: 18,
+                  size: 16,
                   color: available ? V2.action : V2.muted,
                 ),
               ),
@@ -464,34 +464,82 @@ class CheckoutMethods extends StatelessWidget {
       ),
     );
     final unavailable = t('فعلاً در دسترس نیست', 'Currently unavailable');
+    final deliveries = {
+      if (delivery == 'EXPRESS' ||
+          quote?.deliveries.contains('EXPRESS') == true)
+        'EXPRESS',
+      'STANDARD',
+      ...?quote?.deliveries,
+      delivery,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          t('روش تحویل', 'Delivery method'),
-          style: V2.text(15, weight: FontWeight.w700),
+          t('روش و زمان تحویل', 'Delivery method and timing'),
+          style: V2.text(13, weight: FontWeight.w700, color: V2.ink),
         ),
         const SizedBox(height: 5),
-        CheckoutPanel(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final v in {'STANDARD', ...?(quote?.deliveries), delivery})
-                ChoiceChip(
-                  label: Text(
-                    v == 'EXPRESS'
-                        ? t('ارسال فوری', 'Express delivery')
-                        : t('تحویل عادی', 'Standard delivery'),
+        Row(
+          children: [
+            for (final (index, option) in deliveries.indexed) ...[
+              if (index > 0) const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  selected: delivery == option,
+                  button: true,
+                  child: OutlinedButton(
+                    key: ValueKey('checkout-method-${option.toLowerCase()}'),
+                    onPressed: busy ? null : () => onDelivery(option),
+                    style: OutlinedButton.styleFrom(
+                      alignment: AlignmentDirectional.centerStart,
+                      minimumSize: const Size(0, 55),
+                      backgroundColor: delivery == option
+                          ? V2.tint
+                          : Colors.white,
+                      foregroundColor: delivery == option
+                          ? V2.deepTintInk
+                          : V2.ink,
+                      side: BorderSide(
+                        color: delivery == option
+                            ? V2.action.withValues(alpha: .55)
+                            : V2.line,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      textStyle: V2.text(12, weight: FontWeight.w700),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          option == 'EXPRESS'
+                              ? t('ارسال فوری', 'Express delivery')
+                              : t('تحویل عادی', 'Standard delivery'),
+                        ),
+                        if (quote?.delivery == option)
+                          Text(
+                            formatV2Afn(quote!.fee, copy.language),
+                            style: V2.text(10, color: V2.muted),
+                          ),
+                      ],
+                    ),
                   ),
-                  selected: delivery == v,
-                  onSelected: busy ? null : (_) => onDelivery(v),
                 ),
+              ),
             ],
-          ),
+          ],
         ),
         const SizedBox(height: 9),
-        Text(copy.payment, style: V2.text(15, weight: FontWeight.w700)),
+        Text(
+          copy.payment,
+          style: V2.text(13, weight: FontWeight.w700, color: V2.ink),
+        ),
         const SizedBox(height: 5),
         CheckoutPanel(
           child: Column(

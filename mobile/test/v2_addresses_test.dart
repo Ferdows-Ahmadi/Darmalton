@@ -10,7 +10,6 @@ import 'package:darmalton_pharmacy/src/features/addresses/address_selector.dart'
 import 'package:darmalton_pharmacy/src/features/addresses/address_edit_route.dart';
 import 'package:darmalton_pharmacy/src/features/addresses/address_copy.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/theme.dart';
-import 'package:darmalton_pharmacy/src/presentation/v2/tokens.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/navigation.dart';
 import 'package:dio/dio.dart';
 import 'package:darmalton_pharmacy/src/presentation/v2/stitch_symbols.dart';
@@ -247,7 +246,7 @@ void main() {
           expect(find.byKey(const Key('address-delete')), findsNothing);
           expect(find.byType(V2Navigation), findsNothing);
           final defaultText = tester.widget<Text>(find.text(copy.defaultLabel));
-          expect(defaultText.style!.color, V2.success);
+          expect(defaultText.style!.color, Colors.white);
           final back = find.byKey(const Key('address-back'));
           final icon = tester.widget<Icon>(
             find.descendant(of: back, matching: find.byType(Icon)),

@@ -60,7 +60,7 @@ class CatalogSearchHeader extends StatelessWidget
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: V2.text(20, weight: FontWeight.w700, color: V2.ink),
+              style: V2.text(15, weight: FontWeight.w700, color: V2.ink),
             )
           : ListenableBuilder(
               listenable: Listenable.merge([query, focusNode!]),
@@ -78,14 +78,29 @@ class CatalogSearchHeader extends StatelessWidget
                   textInputAction: TextInputAction.search,
                   onEditingComplete: () {},
                   onSubmitted: onSubmitted,
-                  style: V2.text(15, weight: FontWeight.w500, color: V2.ink),
+                  style: V2.text(13, weight: FontWeight.w600, color: V2.ink),
                   decoration: InputDecoration(
-                    isCollapsed: true,
+                    isDense: true,
                     filled: true,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    fillColor: Colors.white,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: V2.line),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: V2.action),
+                    ),
+                    prefixIcon: const Icon(
+                      StitchSymbols.search,
+                      color: V2.action,
+                      size: 16,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 36),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 11,
+                    ),
                     hintText: editing ? (searchHint ?? title) : title,
                     hintStyle: V2.text(
                       13,

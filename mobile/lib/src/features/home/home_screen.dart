@@ -364,7 +364,7 @@ class V2HomeScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 6),
                           service(
-                            t('تحویل', 'Delivery'),
+                            t('تحویل فوری', 'Express delivery'),
                             StitchSymbols.bolt,
                             '/addresses',
                             fill: Colors.white,

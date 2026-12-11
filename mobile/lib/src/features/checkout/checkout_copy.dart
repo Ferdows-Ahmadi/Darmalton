@@ -7,7 +7,7 @@ class CheckoutCopy {
       CheckoutCopy(Localizations.localeOf(context).languageCode);
   final String language;
   String t(String fa, String en) => DariStrings.tForLanguage(language, fa, en);
-  String get title => t('پرداخت', 'Checkout');
+  String get title => t('تکمیل سفارش و پرداخت', 'Checkout');
   String get subtitle => t(
     'پیش از ثبت سفارش، سفارش خود را بررسی کنید.',
     'Review your order before placing it.',
