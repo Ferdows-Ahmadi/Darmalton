@@ -220,7 +220,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
           labelText: copy.field(key),
           labelStyle: V2.text(13, color: V2.muted),
           filled: true,
-          fillColor: V2.surface,
+          fillColor: V2.input,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 15,

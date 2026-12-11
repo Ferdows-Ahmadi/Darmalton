@@ -225,7 +225,9 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: V2.tint,
+                              color: m.prescriptionRequired
+                                  ? V2.warningSurface
+                                  : V2.tint,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -234,7 +236,9 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                               overflow: TextOverflow.ellipsis,
                               style: V2.text(
                                 9.5,
-                                color: V2.action,
+                                color: m.prescriptionRequired
+                                    ? V2.warning
+                                    : V2.selectedInk,
                                 weight: FontWeight.w700,
                                 height: 1.25,
                               ),

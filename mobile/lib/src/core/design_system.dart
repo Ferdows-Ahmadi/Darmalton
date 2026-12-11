@@ -6,7 +6,7 @@ import '../presentation/v2/tokens.dart';
 abstract final class DarmaltonColors {
   // Compatibility names for screens that still import the original theme.
   static const teal = V2.action;
-  static const tealDark = Color(0xff923b21);
+  static const tealDark = V2.selectedInk;
   static const mint = V2.ice;
   static const mintStrong = V2.tint;
   static const ink = V2.ink;
@@ -132,8 +132,8 @@ ThemeData buildDarmaltonTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
-      hintStyle: const TextStyle(color: Color(0xFF98A2B3)),
+      fillColor: V2.input,
+      hintStyle: const TextStyle(color: V2.muted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DarmaltonRadius.medium),

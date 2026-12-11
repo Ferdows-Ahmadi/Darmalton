@@ -73,8 +73,8 @@ class V2Campaign extends StatelessWidget {
                         begin: AlignmentDirectional.centerStart,
                         end: AlignmentDirectional.centerEnd,
                         colors: [
-                          const Color(0xFFF3F3EB).withValues(alpha: .78),
-                          const Color(0xFFF3F3EB).withValues(alpha: .10),
+                          V2.ice.withValues(alpha: .78),
+                          V2.ice.withValues(alpha: .10),
                           Colors.white.withValues(alpha: 0),
                         ],
                         stops: const [0, .38, .68],

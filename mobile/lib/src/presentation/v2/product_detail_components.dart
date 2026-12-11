@@ -269,8 +269,8 @@ class PackSpecifications extends StatelessWidget {
                 width: (box.maxWidth - 6 * (columns - 1)) / columns,
                 padding: const EdgeInsetsDirectional.fromSTEB(8, 7, 7, 7),
                 decoration: BoxDecoration(
-                  color: const Color(0xfffaf7f2),
-                  border: Border.all(color: const Color(0xffe7e2d9)),
+                  color: V2.ice,
+                  border: Border.all(color: V2.line),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Row(
@@ -481,7 +481,7 @@ class V2VariantSelector extends StatelessWidget {
               ChoiceChip(
                 key: ValueKey('variant-${item.id}'),
                 label: Text(optionLabel(item)),
-                selectedColor: const Color(0xfff7dfce),
+                selectedColor: V2.tint,
                 backgroundColor: Colors.white,
                 side: BorderSide(
                   color: item.id == selected.id ? V2.action : V2.line,

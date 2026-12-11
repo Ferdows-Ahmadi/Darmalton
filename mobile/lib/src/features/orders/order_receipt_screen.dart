@@ -104,11 +104,15 @@ class ReceiptBody extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 10,
                 children: [
-                  Image.asset(
-                    'assets/stitch/wordmark.webp',
-                    width: 66,
-                    height: 32,
-                    fit: BoxFit.contain,
+                  ColoredBox(
+                    color: V2.brand,
+                    child: Image.asset(
+                      'assets/stitch/wordmark.webp',
+                      color: V2.onAction,
+                      width: 66,
+                      height: 32,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,

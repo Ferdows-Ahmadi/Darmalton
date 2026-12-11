@@ -640,7 +640,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
     vsync: this,
     duration: const Duration(milliseconds: 950),
   );
-  static const _restColor = Color(0xFFF2EFE9);
+  static const _restColor = DarmaltonColors.mint;
 
   @override
   void didChangeDependencies() {

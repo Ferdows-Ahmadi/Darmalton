@@ -8,13 +8,27 @@ ThemeData buildV2Theme() {
     scaffoldBackgroundColor: V2.surface,
     colorScheme: ColorScheme.fromSeed(
       seedColor: V2.action,
+      brightness: Brightness.light,
       primary: V2.action,
-      onPrimary: Colors.white,
-      surface: Colors.white,
+      onPrimary: V2.onAction,
+      surface: V2.surface,
+      onSurface: V2.ink,
+      onSurfaceVariant: V2.muted,
+      surfaceContainerLowest: V2.surface,
+      surfaceContainerLow: V2.ice,
+      surfaceContainer: V2.ice,
+      surfaceContainerHigh: V2.input,
+      surfaceContainerHighest: V2.input,
       secondary: V2.action,
+      onSecondary: V2.onAction,
       secondaryContainer: V2.tint,
+      onSecondaryContainer: V2.selectedInk,
       primaryContainer: V2.tint,
-      onPrimaryContainer: V2.ink,
+      onPrimaryContainer: V2.selectedInk,
+      tertiary: V2.selectedInk,
+      onTertiary: V2.onAction,
+      tertiaryContainer: V2.ice,
+      onTertiaryContainer: V2.ink,
       outline: V2.muted,
       outlineVariant: V2.line,
       error: V2.danger,
@@ -55,7 +69,7 @@ ThemeData buildV2Theme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 48),
         backgroundColor: V2.action,
-        foregroundColor: Colors.white,
+        foregroundColor: V2.onAction,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: V2.text(14, weight: FontWeight.w700),
       ),
@@ -70,7 +84,8 @@ ThemeData buildV2Theme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: V2.input,
+      hintStyle: const TextStyle(color: V2.muted),
       contentPadding: const EdgeInsets.all(14),
       border: const OutlineInputBorder(
         borderRadius: V2.cardRadius,
@@ -97,13 +112,17 @@ ThemeData buildV2Theme() {
           weight: states.contains(WidgetState.selected)
               ? FontWeight.w700
               : FontWeight.w400,
-          color: states.contains(WidgetState.selected) ? V2.action : V2.muted,
+          color: states.contains(WidgetState.selected)
+              ? V2.selectedInk
+              : V2.muted,
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
           size: 24,
-          color: states.contains(WidgetState.selected) ? V2.action : V2.muted,
+          color: states.contains(WidgetState.selected)
+              ? V2.selectedInk
+              : V2.muted,
         ),
       ),
     ),

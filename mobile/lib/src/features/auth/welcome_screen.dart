@@ -18,7 +18,7 @@ class WelcomeScreen extends ConsumerWidget {
     final c = AuthCopy.of(context);
     final busy = ref.watch(authProvider).isLoading;
     return Scaffold(
-      backgroundColor: const Color(0xfffaf7f2),
+      backgroundColor: V2.surface,
       body: LayoutBuilder(
         builder: (context, b) {
           final h = b.maxHeight;
@@ -47,7 +47,7 @@ class WelcomeScreen extends ConsumerWidget {
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [Color(0x00faf7f2), Color(0xfffaf7f2)],
+                                colors: [V2.transparentSurface, V2.surface],
                               ),
                             ),
                             child: SizedBox.expand(),
@@ -59,10 +59,14 @@ class WelcomeScreen extends ConsumerWidget {
                           alignment: Alignment.topCenter,
                           child: Padding(
                             padding: const EdgeInsets.only(top: 28),
-                            child: Image.asset(
-                              'assets/stitch/wordmark.webp',
-                              height: 32,
-                              semanticLabel: 'Darmalton',
+                            child: ColoredBox(
+                              color: V2.brand,
+                              child: Image.asset(
+                                'assets/stitch/wordmark.webp',
+                                color: V2.onAction,
+                                height: 32,
+                                semanticLabel: 'Darmalton',
+                              ),
                             ),
                           ),
                         ),

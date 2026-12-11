@@ -64,14 +64,18 @@ class V2Navigation extends StatelessWidget {
                               height: 30,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: Colors.transparent,
+                                color: item == selected
+                                    ? V2.tint
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(18),
                               ),
                               child: Icon(
                                 item == selected
                                     ? item.selectedIcon
                                     : item.icon,
-                                color: item == selected ? V2.action : V2.body,
+                                color: item == selected
+                                    ? V2.selectedInk
+                                    : V2.body,
                                 size: 21,
                               ),
                             ),
@@ -83,7 +87,9 @@ class V2Navigation extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: V2.text(
                                 10,
-                                color: item == selected ? V2.action : V2.body,
+                                color: item == selected
+                                    ? V2.selectedInk
+                                    : V2.body,
                                 weight: item == selected
                                     ? FontWeight.w700
                                     : FontWeight.w500,

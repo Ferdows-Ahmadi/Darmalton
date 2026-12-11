@@ -259,9 +259,7 @@ class _EditorialHeroState extends State<EditorialHero> {
                                       horizontal: 12,
                                     ),
                                     visualDensity: VisualDensity.compact,
-                                    backgroundColor: i == 0
-                                        ? V2.ink
-                                        : V2.action,
+                                    backgroundColor: V2.action,
                                     shape: const StadiumBorder(),
                                   ),
                                   icon: const Icon(

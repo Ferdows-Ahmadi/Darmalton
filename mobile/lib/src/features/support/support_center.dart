@@ -135,7 +135,7 @@ class _CenterState extends ConsumerState<SupportCenter> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Color(0xBB181715)],
+                          colors: [Colors.transparent, Color(0xBB111B21)],
                         ),
                       ),
                     ),

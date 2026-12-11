@@ -164,7 +164,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
         side: const BorderSide(color: V2.line),
         labelStyle: V2.text(
           11,
-          color: active ? V2.action : V2.ink,
+          color: active ? V2.selectedInk : V2.ink,
           weight: FontWeight.w600,
         ),
       ),

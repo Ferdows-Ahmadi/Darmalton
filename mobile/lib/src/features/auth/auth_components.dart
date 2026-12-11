@@ -20,39 +20,43 @@ class AuthFrame extends StatelessWidget {
   final Widget? footer;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xfffaf7f2),
+    backgroundColor: V2.surface,
     body: SafeArea(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Center(
-                  child: Image.asset(
-                    'assets/stitch/wordmark.webp',
-                    height: 28,
-                    semanticLabel: 'Darmalton',
-                  ),
-                ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: IconButton(
-                    key: const Key('auth-back'),
-                    tooltip: AuthCopy.of(context).back,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: V2.line),
-                    ),
-                    onPressed: () => cancelAuthentication(context),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 16,
+          ColoredBox(
+            color: V2.brand,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Center(
+                    child: Image.asset(
+                      'assets/stitch/wordmark.webp',
+                      color: V2.onAction,
+                      height: 28,
+                      semanticLabel: 'Darmalton',
                     ),
                   ),
-                ),
-              ],
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: IconButton(
+                      key: const Key('auth-back'),
+                      tooltip: AuthCopy.of(context).back,
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(color: V2.line),
+                      ),
+                      onPressed: () => cancelAuthentication(context),
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Expanded(
@@ -192,7 +196,7 @@ InputDecoration authFieldDecoration(
   errorText: errorText,
   errorMaxLines: 4,
   filled: true,
-  fillColor: Colors.white,
+  fillColor: V2.input,
   labelStyle: V2.text(14, color: V2.muted, height: 1.4),
   floatingLabelStyle: V2.text(
     13,

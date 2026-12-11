@@ -14,10 +14,10 @@ import '../../presentation/v2/tokens.dart';
 abstract final class CartColors {
   static const aqua = V2.ice;
   static const information = V2.tint;
-  static const prescription = V2.action;
-  static const prescriptionSurface = V2.tint;
+  static const prescription = V2.warning;
+  static const prescriptionSurface = V2.warningSurface;
   static const destructive = V2.danger;
-  static const destructiveSurface = V2.ice;
+  static const destructiveSurface = V2.dangerSurface;
   static const totalSurface = V2.surface;
   static const imageSurface = V2.ice;
 }

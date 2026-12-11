@@ -56,13 +56,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xfffaf7f2),
+    backgroundColor: V2.brand,
     body: SafeArea(
       child: Stack(
         children: [
           Center(
             child: Image.asset(
               'assets/stitch/wordmark.webp',
+              color: V2.onAction,
               height: 54,
               semanticLabel: 'Darmalton',
             ),
@@ -77,13 +78,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   Localizations.localeOf(context).languageCode == 'en'
                       ? 'A product by'
                       : 'محصولی از',
-                  style: const TextStyle(color: V2.muted, fontSize: 11),
+                  style: const TextStyle(color: V2.onAction, fontSize: 11),
                 ),
                 const SizedBox(height: 8),
-                Image.asset(
-                  'assets/stitch/naqsh.webp',
-                  height: 23,
-                  semanticLabel: 'Naqsh',
+                ColoredBox(
+                  color: V2.surface,
+                  child: Image.asset(
+                    'assets/stitch/naqsh.webp',
+                    height: 23,
+                    semanticLabel: 'Naqsh',
+                  ),
                 ),
               ],
             ),

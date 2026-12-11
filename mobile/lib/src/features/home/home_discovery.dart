@@ -144,7 +144,7 @@ class V2BrandRail extends StatelessWidget {
                   alignment: Alignment.center,
                   padding: const EdgeInsets.all(10),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFF3F2EE),
+                    color: V2.ice,
                     shape: BoxShape.circle,
                   ),
                   child: b.logoUrl.isEmpty

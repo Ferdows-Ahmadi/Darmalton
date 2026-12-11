@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Modify this file to customize your launch splash screen -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/stitch_splash_cream" />
+    <item android:drawable="@color/darmalton_brand" />
 
     <item
         android:width="168dp"
@@ -9,6 +9,7 @@
         android:gravity="center">
         <bitmap
             android:gravity="fill"
-            android:src="@drawable/launch_wordmark" />
+            android:src="@drawable/launch_wordmark"
+            android:tint="@android:color/white" />
     </item>
 </layer-list>

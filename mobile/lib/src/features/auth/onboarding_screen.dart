@@ -91,8 +91,8 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                   colors: [
                     Color(0x28000000),
                     Colors.transparent,
-                    Color(0x880e0c0a),
-                    Color(0xfa191614),
+                    Color(0x88111B21),
+                    Color(0xFA111B21),
                   ],
                 ),
               ),
@@ -131,7 +131,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                             Text(
                               scenes[page].$1,
                               style: const TextStyle(
-                                color: Color(0xffffd4bc),
+                                color: V2.tint,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),

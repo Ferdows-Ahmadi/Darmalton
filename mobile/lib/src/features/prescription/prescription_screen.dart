@@ -618,7 +618,7 @@ class _Intro extends StatelessWidget {
                     widthFactor: .56,
                     heightFactor: 1,
                     child: ColoredBox(
-                      color: const Color(0xE6FAF7F2),
+                      color: V2.surface.withValues(alpha: .9),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Column(
