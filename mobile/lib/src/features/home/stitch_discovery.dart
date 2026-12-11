@@ -191,6 +191,7 @@ class _EditorialHeroState extends State<EditorialHero> {
       ),
     ];
     final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    final isLtr = Directionality.of(context) == TextDirection.ltr;
     return Padding(
       padding: V2.gutter,
       child: SizedBox(
@@ -213,28 +214,20 @@ class _EditorialHeroState extends State<EditorialHero> {
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: SizedBox.expand(
-                          child: Image.asset(
-                            'assets/stitch/${s.$1}.webp',
-                            alignment: Alignment.center,
-                            fit: BoxFit.cover,
-                            cacheWidth: 960,
-                            excludeFromSemantics: true,
-                          ),
-                        ),
-                      ),
-                      if (i == 0 &&
-                          Directionality.of(context) == TextDirection.ltr)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: .64,
-                            heightFactor: 1,
-                            child: ColoredBox(
-                              color: V2.surface.withValues(alpha: .84),
+                          // Keep the open side of the photograph behind the copy.
+                          child: Transform.flip(
+                            flipX: i < 2 && isLtr,
+                            child: Image.asset(
+                              'assets/stitch/${s.$1}.webp',
+                              alignment: Alignment.center,
+                              fit: BoxFit.cover,
+                              cacheWidth: 960,
+                              excludeFromSemantics: true,
                             ),
                           ),
                         ),
-                      if (i != 0)
+                      ),
+                      if (i == 2)
                         ColoredBox(color: V2.surface.withValues(alpha: .75)),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
