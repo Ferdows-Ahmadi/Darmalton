@@ -13,7 +13,8 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --upgrade pip && pip install -r /tmp/requirements.txt
 
 COPY . /app/
-RUN mkdir -p /app/media /app/private_media /app/staticfiles \
+RUN chmod -R a+rX /app \
+    && mkdir -p /app/media /app/private_media /app/staticfiles \
     && python manage.py collectstatic --noinput \
     && chown -R darmalton:darmalton /app/media /app/private_media /app/staticfiles
 
