@@ -1,22 +1,23 @@
 """Create reproducible Stitch homepage overlays, heatmaps and a geometry table."""
 
-from pathlib import Path
-from PIL import Image, ImageChops, ImageOps, ImageStat, ImageDraw
+import argparse
 import json
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageOps, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "tmp/stitch-home"
 
 
-def compare():
+def compare(source: Path, output: Path, baseline: str, candidate: str):
+    output.mkdir(parents=True, exist_ok=True)
     for size in ("390x884", "full"):
-
-        def read(stem):
-            return Image.open(OUT / f"{stem}-{size}.png").convert("RGB")
-
-        reference, previous, corrected = map(
-            read, ("stitch-normalized", "previous", "corrected")
-        )
+        images = []
+        for stem in ("stitch-normalized", baseline, candidate):
+            with Image.open(source / f"{stem}-{size}.png") as image:
+                images.append(image.convert("RGB"))
+        reference, previous, corrected = images
         if reference.size != previous.size or reference.size != corrected.size:
             raise ValueError(
                 "Browser and Flutter must agree on viewport and pixel ratio."
@@ -32,7 +33,7 @@ def compare():
         ):
             panel.paste(frame, (w * i, 72))
             draw.text((w * i + 20, 24), label, fill="#181715", font_size=30)
-        panel.save(OUT / f"comparison-{size}.png")
+        panel.save(output / f"comparison-{size}.png")
         old = ImageChops.difference(reference, previous)
         new = ImageChops.difference(reference, corrected)
 
@@ -44,9 +45,9 @@ def compare():
                 "#b9183c",
             )
 
-        heatmap(old).save(OUT / f"heatmap-before-{size}.png")
-        heatmap(new).save(OUT / f"heatmap-{size}.png")
-        Image.blend(reference, corrected, 0.5).save(OUT / f"overlay-{size}.png")
+        heatmap(old).save(output / f"heatmap-before-{size}.png")
+        heatmap(new).save(output / f"heatmap-{size}.png")
+        Image.blend(reference, corrected, 0.5).save(output / f"overlay-{size}.png")
 
         def error(diff):
             return round(sum(ImageStat.Stat(diff).mean) / 3, 2)
@@ -54,12 +55,12 @@ def compare():
         print(
             f"{size} normalized-reference RGB mean absolute error (0-255): {error(old)} -> {error(new)}"
         )
-    styles = json.loads((OUT / "reference-metrics.json").read_text(encoding="utf8"))
-    before = json.loads((OUT / "previous-full.json").read_text(encoding="utf8"))
-    after = json.loads((OUT / "corrected-full.json").read_text(encoding="utf8"))
-    for measures, stage in ((before, "previous"), (after, "corrected")):
+    styles = json.loads((source / "reference-metrics.json").read_text(encoding="utf8"))
+    before = json.loads((source / f"{baseline}-full.json").read_text(encoding="utf8"))
+    after = json.loads((source / f"{candidate}-full.json").read_text(encoding="utf8"))
+    for measures, stage in ((before, baseline), (after, candidate)):
         viewport = json.loads(
-            (OUT / f"{stage}-390x884.json").read_text(encoding="utf8")
+            (source / f"{stage}-390x884.json").read_text(encoding="utf8")
         )
         measures["navigation"] = viewport["navigation"]
 
@@ -75,8 +76,14 @@ def compare():
     ]
     for k in styles:
         lines.append(f"| {k} | {box(styles, k)} | {box(before, k)} | {box(after, k)} |")
-    (OUT / "geometry.md").write_text("\n".join(lines) + "\n", encoding="utf8")
+    (output / "geometry.md").write_text("\n".join(lines) + "\n", encoding="utf8")
 
 
 if __name__ == "__main__":
-    compare()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, default=OUT)
+    parser.add_argument("--output", type=Path, default=OUT)
+    parser.add_argument("--baseline", default="previous")
+    parser.add_argument("--candidate", default="corrected")
+    args = parser.parse_args()
+    compare(args.source, args.output, args.baseline, args.candidate)

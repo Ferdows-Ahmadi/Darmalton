@@ -1,11 +1,11 @@
 """Verify signatures, app identity and bundled artwork before local Android review."""
 
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
+from hashlib import sha256
+from pathlib import Path
 from zipfile import ZipFile
 
 
@@ -49,9 +49,10 @@ def main():
     required = [
         *sorted((assets / "stitch").glob("*.webp")),
         assets / "branding/google-g.png",
+        assets / "fonts/StitchSymbols.ttf",
         *[
             assets / "fonts" / ("Vazirmatn-" + weight + ".ttf")
-            for weight in ("Regular", "Medium", "Bold")
+            for weight in ("Regular", "Medium", "SemiBold", "Bold")
         ],
     ]
     manifest = {}
@@ -68,8 +69,15 @@ def main():
                 raise RuntimeError(
                     f"Unexpected or missing Flutter application assets in {f.name}"
                 )
+            # Flutter subsets icon families in optimized builds.
+            symbols = "fonts/StitchSymbols.ttf"
+            shipped_symbols = z.read(actual[symbols])
+            if not shipped_symbols.startswith(b"\0\1\0\0"):
+                raise RuntimeError("Missing TrueType data for Material Symbols.")
             if any(
-                z.read(actual[k]) != path.read_bytes() for k, path in wanted.items()
+                z.read(actual[k]) != path.read_bytes()
+                for k, path in wanted.items()
+                if k != symbols
             ):
                 raise RuntimeError("Artwork differs from the reviewed source files.")
             if any(

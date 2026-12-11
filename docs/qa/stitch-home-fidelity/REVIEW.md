@@ -1,4 +1,6 @@
-# Stitch homepage approval
+# Earlier Stitch homepage fidelity review
+
+The homepage remains in the [current 41-frame fidelity audit](../stitch-fidelity/REVIEW.md).
 
 The authority for this review is the supplied Signature Terracotta V3 Homepage Final HTML export. Its SHA-256 is `0e08dae152e38f3c0613a492bafb16100397a8663e328eccf124606f62fcdb98`. The checkpoint `backup/before-stitch-home-fidelity` points to `6744bc7`. This pass covers the homepage only.
 
