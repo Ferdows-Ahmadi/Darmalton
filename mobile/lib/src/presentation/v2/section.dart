@@ -101,7 +101,7 @@ class V2ProductSkeleton extends StatelessWidget {
                 width: width,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: V2.ice,
+                  color: Colors.white,
                   borderRadius: V2.cardRadius,
                   border: Border.all(color: V2.line),
                 ),

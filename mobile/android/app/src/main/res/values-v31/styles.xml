@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:statusBarColor">@color/darmalton_brand</item>
-        <item name="android:navigationBarColor">@color/darmalton_brand</item>
-        <item name="android:windowSplashScreenBackground">@color/darmalton_brand</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_wordmark_white</item>
+        <item name="android:windowSplashScreenBackground">#FAF7F2</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_center</item>
         <item name="android:windowSplashScreenBrandingImage">@drawable/splash_studio</item>
         <item name="android:windowBackground">@drawable/launch_background</item>
     </style>

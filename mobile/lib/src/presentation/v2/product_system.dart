@@ -15,7 +15,7 @@ class V2ProductImage extends StatelessWidget {
     borderRadius: V2.cardRadius,
     child: MedicineImage(
       medicine: medicine,
-      backgroundColor: V2.imageSurface,
+      backgroundColor: const Color(0xFFF2EFE9),
       compactFallback: true,
       padding: const EdgeInsets.all(3),
     ),
@@ -28,7 +28,7 @@ class V2PrescriptionBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
     decoration: BoxDecoration(
-      color: V2.warningSurface,
+      color: const Color(0xFFF9EAD9),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text.rich(
@@ -39,7 +39,7 @@ class V2PrescriptionBadge extends StatelessWidget {
             child: Icon(
               Icons.description_outlined,
               size: 13,
-              color: V2.warning,
+              color: Color(0xFF87551F),
             ),
           ),
           TextSpan(
@@ -47,7 +47,7 @@ class V2PrescriptionBadge extends StatelessWidget {
           ),
         ],
       ),
-      style: V2.text(11, color: V2.warning, height: 1.3),
+      style: V2.text(11, color: const Color(0xFF87551F), height: 1.3),
     ),
   );
 }
@@ -92,7 +92,7 @@ class V2FavoriteButton extends ConsumerWidget {
           height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: V2.surface.withValues(alpha: .94),
+            color: Colors.white.withValues(alpha: .84),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(

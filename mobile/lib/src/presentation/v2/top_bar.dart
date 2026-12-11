@@ -9,13 +9,11 @@ import '../../core/providers.dart';
 import '../../features/notifications/notification_data.dart';
 
 class V2Wordmark extends StatelessWidget {
-  const V2Wordmark({this.onBrandSurface = false, super.key});
-  final bool onBrandSurface;
+  const V2Wordmark({super.key});
   @override
   Widget build(BuildContext context) {
     return Image.asset(
       'assets/stitch/wordmark.webp',
-      color: onBrandSurface ? V2.wordmark : null,
       height: 24,
       fit: BoxFit.contain,
       semanticLabel: DariStrings.appName,
@@ -66,8 +64,7 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
         ),
         icon: Badge(
           isLabelVisible: count > 0,
-          backgroundColor: V2.tint,
-          textColor: V2.selectedInk,
+          backgroundColor: V2.action,
           label: Text(formatV2Count(count, lang)),
           child: Icon(icon, size: 22, color: V2.ink),
         ),
@@ -78,7 +75,7 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       toolbarHeight: height,
       titleSpacing: 0,
-      backgroundColor: V2.brand,
+      backgroundColor: V2.surface,
       surfaceTintColor: Colors.transparent,
       title: Padding(
         padding: EdgeInsetsDirectional.only(start: back ? 0 : 8, end: 6),
@@ -96,10 +93,7 @@ class V2CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
             const Expanded(
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: V2Wordmark(
-                  onBrandSurface: true,
-                  key: Key('home-wordmark'),
-                ),
+                child: V2Wordmark(key: Key('home-wordmark')),
               ),
             ),
             if (home || showSearch)
@@ -163,7 +157,7 @@ class V2SearchEntry extends StatelessWidget {
       onTap: () => context.push('/search'),
       readOnly: true,
       elevation: const WidgetStatePropertyAll(0),
-      backgroundColor: const WidgetStatePropertyAll(V2.input),
+      backgroundColor: const WidgetStatePropertyAll(V2.surface),
       shape: const WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: V2.cardRadius),
       ),

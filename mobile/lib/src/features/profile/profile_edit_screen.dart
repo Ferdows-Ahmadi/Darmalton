@@ -170,7 +170,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
           helperText: helper,
           prefixIcon: Icon(icon, color: V2.ink, size: 21),
           filled: true,
-          fillColor: V2.input,
+          fillColor: V2.surface,
           labelStyle: V2.text(12, color: V2.muted),
           helperStyle: V2.text(10.5, color: V2.muted),
           errorStyle: V2.text(11, color: CartColors.destructive),
@@ -338,7 +338,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                                             height: 17,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              color: V2.action,
+                                              color: Colors.white,
                                             ),
                                           ),
                                           const SizedBox(width: 8),

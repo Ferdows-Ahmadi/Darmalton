@@ -35,7 +35,7 @@ class ConfirmationSuccess extends StatelessWidget {
     final good = status != 'CANCELLED' && status != 'REJECTED';
     return Container(
       decoration: careSurface(
-        color: good ? V2.informationSurface : CartColors.destructiveSurface,
+        color: good ? const Color(0xffe4efff) : CartColors.destructiveSurface,
       ),
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -47,7 +47,7 @@ class ConfirmationSuccess extends StatelessWidget {
                 Transform.scale(scale: .9 + v * .1, child: child),
             child: CircleAvatar(
               radius: 25,
-              backgroundColor: V2.ice,
+              backgroundColor: Colors.white,
               child: Icon(
                 good ? Icons.receipt_long_outlined : Icons.info_outline,
                 color: good ? V2.action : CartColors.destructive,
@@ -408,7 +408,7 @@ class ConfirmationPrescription extends StatelessWidget {
   Widget build(BuildContext context) {
     final copy = ConfirmationCopy.of(context);
     final (ink, surface) = switch (status) {
-      'APPROVED' => (V2.success, V2.tint),
+      'APPROVED' => (V2.success, const Color(0xFFE5F5EB)),
       'CLARIFICATION_REQUESTED' ||
       'EXPIRED' => (CartColors.prescription, CartColors.prescriptionSurface),
       'REJECTED' ||

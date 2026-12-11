@@ -370,7 +370,6 @@ class PharmacyApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: buildV2Theme(),
-      themeMode: ThemeMode.dark,
       builder: (context, child) {
         final media = MediaQuery.of(context);
         return MediaQuery(
@@ -381,12 +380,7 @@ class PharmacyApp extends ConsumerWidget {
             textDirection: settings.languageCode == 'en'
                 ? TextDirection.ltr
                 : TextDirection.rtl,
-            child: AnnotatedRegion(
-              value: darmaltonSystemBars,
-              child: NotificationRuntime(
-                child: child ?? const SizedBox.shrink(),
-              ),
-            ),
+            child: NotificationRuntime(child: child ?? const SizedBox.shrink()),
           ),
         );
       },

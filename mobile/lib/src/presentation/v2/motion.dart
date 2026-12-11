@@ -51,7 +51,7 @@ class _V2ShimmerState extends State<V2Shimmer>
         gradient: LinearGradient(
           begin: Alignment(-2 + 3 * controller.value, 0),
           end: Alignment(-1 + 3 * controller.value, 0),
-          colors: const [V2.ice, V2.input, V2.ice],
+          colors: const [V2.surface, Color(0xFFE1EAFA), V2.surface],
         ),
       ),
     ),

@@ -455,11 +455,7 @@ class CheckoutMethods extends StatelessWidget {
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
                 size: 18,
-                color: selected
-                    ? V2.action
-                    : available
-                    ? V2.muted
-                    : V2.line,
+                color: selected ? V2.action : V2.line,
               ),
             ],
           ),

@@ -20,43 +20,39 @@ class AuthFrame extends StatelessWidget {
   final Widget? footer;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: V2.surface,
+    backgroundColor: const Color(0xfffaf7f2),
     body: SafeArea(
       child: Column(
         children: [
-          ColoredBox(
-            color: V2.brand,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Center(
-                    child: Image.asset(
-                      'assets/stitch/wordmark.webp',
-                      color: V2.wordmark,
-                      height: 28,
-                      semanticLabel: 'Darmalton',
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Center(
+                  child: Image.asset(
+                    'assets/stitch/wordmark.webp',
+                    height: 28,
+                    semanticLabel: 'Darmalton',
+                  ),
+                ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: IconButton(
+                    key: const Key('auth-back'),
+                    tooltip: AuthCopy.of(context).back,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: V2.line),
+                    ),
+                    onPressed: () => cancelAuthentication(context),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 16,
                     ),
                   ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: IconButton(
-                      key: const Key('auth-back'),
-                      tooltip: AuthCopy.of(context).back,
-                      style: IconButton.styleFrom(
-                        backgroundColor: V2.ice,
-                        side: const BorderSide(color: V2.line),
-                      ),
-                      onPressed: () => cancelAuthentication(context),
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        size: 16,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -196,7 +192,7 @@ InputDecoration authFieldDecoration(
   errorText: errorText,
   errorMaxLines: 4,
   filled: true,
-  fillColor: V2.input,
+  fillColor: Colors.white,
   labelStyle: V2.text(14, color: V2.muted, height: 1.4),
   floatingLabelStyle: V2.text(
     13,
@@ -243,14 +239,17 @@ class AuthSubmitButton extends StatelessWidget {
     onPressed: onPressed,
     style: FilledButton.styleFrom(
       backgroundColor: V2.action,
-      foregroundColor: V2.onAction,
+      foregroundColor: Colors.white,
       minimumSize: const Size.fromHeight(48),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     child: loading
         ? const SizedBox.square(
             dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2, color: V2.action),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
           )
         : Text(label),
   );
@@ -270,7 +269,7 @@ class AuthFeedback extends StatelessWidget {
       decoration: BoxDecoration(
         color: isError
             ? V2.danger.withValues(alpha: .07)
-            : V2.informationSurface,
+            : const Color(0xFFE7EFFF),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -313,7 +312,7 @@ class AuthLanguageChoices extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: V2.ice,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: V2.line),
         ),
@@ -326,9 +325,9 @@ class AuthLanguageChoices extends ConsumerWidget {
                 key: Key('auth-language-$code'),
                 onPressed: enabled ? () => select(code) : null,
                 style: TextButton.styleFrom(
-                  foregroundColor: current == code ? V2.selectedInk : V2.muted,
+                  foregroundColor: current == code ? Colors.white : V2.muted,
                   backgroundColor: current == code
-                      ? V2.tint
+                      ? V2.action
                       : Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),

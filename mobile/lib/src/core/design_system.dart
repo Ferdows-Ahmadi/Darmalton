@@ -6,7 +6,7 @@ import '../presentation/v2/tokens.dart';
 abstract final class DarmaltonColors {
   // Compatibility names for screens that still import the original theme.
   static const teal = V2.action;
-  static const tealDark = V2.selectedInk;
+  static const tealDark = Color(0xff923b21);
   static const mint = V2.ice;
   static const mintStrong = V2.tint;
   static const ink = V2.ink;
@@ -14,11 +14,11 @@ abstract final class DarmaltonColors {
   static const line = V2.line;
   static const canvas = V2.surface;
   static const success = V2.success;
-  static const warning = V2.warning;
+  static const warning = Color(0xff926000);
   static const danger = V2.danger;
 
   static const primaryGradient = LinearGradient(
-    colors: [V2.action, Color(0xFF19A554)],
+    colors: [V2.action, tealDark],
     begin: Alignment.topRight,
     end: Alignment.bottomLeft,
   );
@@ -42,11 +42,9 @@ abstract final class DarmaltonRadius {
 ThemeData buildDarmaltonTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: DarmaltonColors.teal,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     primary: DarmaltonColors.teal,
-    onPrimary: V2.onAction,
-    surface: V2.surface,
-    onSurface: V2.ink,
+    surface: Colors.white,
     error: DarmaltonColors.danger,
   );
   final base = ThemeData(
@@ -124,7 +122,7 @@ ThemeData buildDarmaltonTheme() {
       ),
     ),
     cardTheme: CardThemeData(
-      color: V2.ice,
+      color: Colors.white,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -134,8 +132,8 @@ ThemeData buildDarmaltonTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: V2.input,
-      hintStyle: const TextStyle(color: V2.muted),
+      fillColor: Colors.white,
+      hintStyle: const TextStyle(color: Color(0xFF98A2B3)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
@@ -154,7 +152,7 @@ ThemeData buildDarmaltonTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
         backgroundColor: DarmaltonColors.teal,
-        foregroundColor: V2.onAction,
+        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
         ),
@@ -182,7 +180,7 @@ ThemeData buildDarmaltonTheme() {
     navigationBarTheme: NavigationBarThemeData(
       height: 58,
       elevation: 0,
-      backgroundColor: V2.surface,
+      backgroundColor: Colors.white,
       indicatorColor: Colors.transparent,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => TextStyle(
@@ -214,7 +212,7 @@ class DarmaltonCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(DarmaltonSpace.md),
     this.onTap,
-    this.color = V2.ice,
+    this.color = Colors.white,
     super.key,
   });
 
@@ -266,7 +264,7 @@ class GradientButton extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: onPressed == null ? null : DarmaltonColors.primaryGradient,
-      color: onPressed == null ? V2.input : null,
+      color: onPressed == null ? const Color(0xFFCDD5DF) : null,
       borderRadius: BorderRadius.circular(DarmaltonRadius.medium),
       boxShadow: onPressed == null
           ? null
@@ -290,7 +288,7 @@ class GradientButton extends StatelessWidget {
               dimension: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: V2.onAction,
+                color: Colors.white,
               ),
             )
           : Icon(icon),

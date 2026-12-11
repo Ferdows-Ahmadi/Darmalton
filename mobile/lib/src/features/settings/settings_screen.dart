@@ -1,5 +1,4 @@
 import '../../presentation/v2/workflow_header.dart';
-import '../../presentation/v2/tokens.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -96,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             children: [
               Material(
-                color: V2.ice,
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
                 clipBehavior: Clip.antiAlias,
                 child: Column(

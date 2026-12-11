@@ -14,12 +14,12 @@ import '../../presentation/v2/tokens.dart';
 abstract final class CartColors {
   static const aqua = V2.ice;
   static const information = V2.tint;
-  static const prescription = V2.warning;
-  static const prescriptionSurface = V2.warningSurface;
+  static const prescription = V2.action;
+  static const prescriptionSurface = V2.tint;
   static const destructive = V2.danger;
-  static const destructiveSurface = V2.dangerSurface;
+  static const destructiveSurface = V2.ice;
   static const totalSurface = V2.surface;
-  static const imageSurface = V2.imageSurface;
+  static const imageSurface = V2.ice;
 }
 
 String cartCount(int value) => DariStrings.isEnglish
@@ -189,7 +189,7 @@ class CartLineCard extends StatelessWidget {
     return DecoratedBox(
       key: ValueKey('cart-row-${item.id}'),
       decoration: BoxDecoration(
-        color: V2.ice,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: V2.line),
       ),
@@ -337,7 +337,7 @@ class CartLineCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: item.authorization?.approved == true
-                                ? V2.tint
+                                ? const Color(0xffe6f6ec)
                                 : CartColors.prescriptionSurface,
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -675,14 +675,14 @@ class CartFooter extends ConsumerWidget {
                       style: V2.text(
                         14,
                         weight: FontWeight.w700,
-                        color: V2.onAction,
+                        color: Colors.white,
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   const Icon(
                     Icons.arrow_forward_rounded,
-                    color: V2.onAction,
+                    color: Colors.white,
                     size: 22,
                   ),
                 ],

@@ -69,7 +69,7 @@ class SavedAddressCard extends ConsumerWidget {
         child: AnimatedContainer(
           duration: V2Motion.of(context, const Duration(milliseconds: 180)),
           decoration: BoxDecoration(
-            color: V2.ice,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected || address.isDefault ? V2.action : V2.line,

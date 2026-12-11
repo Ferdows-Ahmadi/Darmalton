@@ -66,7 +66,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
       ),
     ];
     return Scaffold(
-      backgroundColor: V2.surface,
+      backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -91,8 +91,8 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                   colors: [
                     Color(0x28000000),
                     Colors.transparent,
-                    Color(0x88111B21),
-                    Color(0xFA111B21),
+                    Color(0x880e0c0a),
+                    Color(0xfa191614),
                   ],
                 ),
               ),
@@ -110,7 +110,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                       TextButton(
                         onPressed: finish,
                         style: TextButton.styleFrom(
-                          backgroundColor: V2.ice,
+                          backgroundColor: Colors.white,
                           foregroundColor: V2.ink,
                         ),
                         child: Text(c.t('رد کردن', 'Skip')),
@@ -131,7 +131,7 @@ class _OnboardingState extends ConsumerState<OnboardingScreen> {
                             Text(
                               scenes[page].$1,
                               style: const TextStyle(
-                                color: V2.tint,
+                                color: Color(0xffffd4bc),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),

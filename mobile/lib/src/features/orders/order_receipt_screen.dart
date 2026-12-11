@@ -92,7 +92,7 @@ class ReceiptBody extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: V2.ice,
+            color: Colors.white,
             borderRadius: V2.cardRadius,
             border: Border.all(color: V2.line),
           ),
@@ -104,15 +104,11 @@ class ReceiptBody extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 10,
                 children: [
-                  ColoredBox(
-                    color: V2.brand,
-                    child: Image.asset(
-                      'assets/stitch/wordmark.webp',
-                      color: V2.wordmark,
-                      width: 66,
-                      height: 32,
-                      fit: BoxFit.contain,
-                    ),
+                  Image.asset(
+                    'assets/stitch/wordmark.webp',
+                    width: 66,
+                    height: 32,
+                    fit: BoxFit.contain,
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,

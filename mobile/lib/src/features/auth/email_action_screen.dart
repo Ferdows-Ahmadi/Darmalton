@@ -246,16 +246,12 @@ class _EmailActionState extends ConsumerState<EmailActionScreen> {
                     : Alignment.center,
                 child: CircleAvatar(
                   radius: isField ? 26 : 40,
-                  backgroundColor: stage == 'expired'
-                      ? V2.warningSurface
-                      : V2.tint,
+                  backgroundColor: const Color(0xfff8dfce),
                   child: Icon(
                     data.$3,
                     color: stage == 'verified' || stage == 'reset-done'
-                        ? V2.success
-                        : stage == 'expired'
-                        ? V2.warning
-                        : V2.selectedInk,
+                        ? Colors.green.shade800
+                        : V2.action,
                     size: isField ? 26 : 32,
                   ),
                 ),

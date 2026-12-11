@@ -77,9 +77,8 @@ class V2HomeScreen extends ConsumerWidget {
       icon: Badge(
         isLabelVisible: count > 0,
         label: Text(formatV2Count(count, language)),
-        backgroundColor: V2.tint,
-        textColor: V2.selectedInk,
-        child: Icon(icon, size: 22, color: V2.ink),
+        backgroundColor: V2.action,
+        child: Icon(icon, size: 22),
       ),
     );
     Widget heading(String title, String route) => Padding(
@@ -126,8 +125,8 @@ class V2HomeScreen extends ConsumerWidget {
         child: TextButton.icon(
           style: TextButton.styleFrom(
             minimumSize: const Size(0, 42),
-            backgroundColor: primary ? V2.action : V2.ice,
-            foregroundColor: primary ? V2.onAction : V2.selectedInk,
+            backgroundColor: primary ? V2.action : V2.tint,
+            foregroundColor: primary ? Colors.white : V2.action,
             padding: const EdgeInsets.symmetric(horizontal: 2),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -153,11 +152,7 @@ class V2HomeScreen extends ConsumerWidget {
           toolbarHeight: 48,
           titleSpacing: 14,
           centerTitle: false,
-          backgroundColor: V2.brand,
-          title: const V2Wordmark(
-            onBrandSurface: true,
-            key: Key('home-wordmark'),
-          ),
+          title: const V2Wordmark(key: Key('home-wordmark')),
           actions: [
             action(
               'notification-button',
@@ -179,7 +174,7 @@ class V2HomeScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 14, 7),
               child: Material(
-                color: V2.input,
+                color: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: const BorderSide(color: V2.line),

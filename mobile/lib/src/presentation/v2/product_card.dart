@@ -205,7 +205,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                     MedicineImage(
                       key: ValueKey('card-image-stage-${m.id}'),
                       medicine: m,
-                      backgroundColor: V2.imageSurface,
+                      backgroundColor: V2.ice,
                       compactFallback: true,
                       padding: const EdgeInsets.all(2),
                     ),
@@ -225,9 +225,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: m.prescriptionRequired
-                                  ? V2.warningSurface
-                                  : V2.tint,
+                              color: V2.tint,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -236,9 +234,7 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                               overflow: TextOverflow.ellipsis,
                               style: V2.text(
                                 9.5,
-                                color: m.prescriptionRequired
-                                    ? V2.warning
-                                    : V2.selectedInk,
+                                color: V2.action,
                                 weight: FontWeight.w700,
                                 height: 1.25,
                               ),
@@ -282,9 +278,9 @@ class _V2ProductCardState extends ConsumerState<V2ProductCard> {
                           radius: 14,
                           backgroundColor: m.prescriptionRequired
                               ? V2.action
-                              : V2.surface,
+                              : Colors.white,
                           foregroundColor: m.prescriptionRequired
-                              ? V2.onAction
+                              ? Colors.white
                               : V2.ink,
                           child: busy
                               ? const SizedBox.square(

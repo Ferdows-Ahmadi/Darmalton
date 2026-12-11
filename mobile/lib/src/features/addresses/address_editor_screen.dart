@@ -220,7 +220,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
           labelText: copy.field(key),
           labelStyle: V2.text(13, color: V2.muted),
           filled: true,
-          fillColor: V2.input,
+          fillColor: V2.surface,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 15,
@@ -297,7 +297,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                 onPressed: saving || offline ? null : _save,
                 style: FilledButton.styleFrom(
                   backgroundColor: V2.action,
-                  foregroundColor: V2.onAction,
+                  foregroundColor: Colors.white,
                   minimumSize: const Size(0, 52),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -321,7 +321,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: V2.action,
+                            color: Colors.white,
                           ),
                         ),
                       if (saved) const Icon(Icons.check_rounded, size: 20),
@@ -334,7 +334,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
                             : copy.save,
                         style: V2.text(
                           16,
-                          color: saving || offline ? V2.muted : V2.onAction,
+                          color: Colors.white,
                           weight: FontWeight.w600,
                         ),
                       ),
@@ -354,7 +354,7 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
               key: form,
               child: Container(
                 decoration: BoxDecoration(
-                  color: V2.ice,
+                  color: Colors.white,
                   borderRadius: V2.cardRadius,
                   border: Border.all(color: V2.line),
                 ),

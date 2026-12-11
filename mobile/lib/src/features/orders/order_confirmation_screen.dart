@@ -126,7 +126,7 @@ class _OrderConfirmationScreenState
               Container(
                 padding: const EdgeInsets.all(15),
                 decoration: BoxDecoration(
-                  color: V2.ice,
+                  color: Colors.white,
                   border: Border.all(color: V2.line),
                   borderRadius: V2.cardRadius,
                 ),

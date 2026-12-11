@@ -185,7 +185,7 @@ class AccountGroup extends StatelessWidget {
   final List<Widget> rows;
   @override
   Widget build(BuildContext context) => Material(
-    color: V2.ice,
+    color: Colors.white,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
       side: const BorderSide(color: V2.line),

@@ -160,11 +160,11 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen>
         visualDensity: VisualDensity.compact,
         shape: const StadiumBorder(),
         selectedColor: V2.tint,
-        backgroundColor: V2.ice,
+        backgroundColor: Colors.white,
         side: const BorderSide(color: V2.line),
         labelStyle: V2.text(
           11,
-          color: active ? V2.selectedInk : V2.ink,
+          color: active ? V2.action : V2.ink,
           weight: FontWeight.w600,
         ),
       ),

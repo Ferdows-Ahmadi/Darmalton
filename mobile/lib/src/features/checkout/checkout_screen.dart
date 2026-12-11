@@ -360,7 +360,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: V2.action,
-                  foregroundColor: V2.onAction,
+                  foregroundColor: Colors.white,
                   minimumSize: const Size(0, 52),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -375,7 +375,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: V2.action,
+                          color: Colors.white,
                         ),
                       ),
                     if (_busy) const SizedBox(width: 10),
@@ -383,9 +383,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       _busy ? copy.placing : copy.place,
                       style: V2.text(
                         16,
-                        color: ready && uncertainOrder == null
-                            ? V2.onAction
-                            : V2.muted,
+                        color: ready || _busy ? Colors.white : V2.muted,
                         weight: FontWeight.w600,
                       ),
                     ),
@@ -393,7 +391,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       const SizedBox(width: 10),
                       const SizedBox(
                         height: 17,
-                        child: VerticalDivider(color: V2.line, width: 1),
+                        child: VerticalDivider(color: Colors.white60, width: 1),
                       ),
                       const SizedBox(width: 10),
                       Flexible(
@@ -405,9 +403,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: V2.text(
                             14,
-                            color: ready && uncertainOrder == null
-                                ? V2.onAction
-                                : V2.muted,
+                            color: Colors.white,
                             weight: FontWeight.w700,
                           ),
                         ),
@@ -471,7 +467,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
                         decoration: BoxDecoration(
-                          color: V2.ice,
+                          color: Colors.white,
                           border: Border(
                             top: border,
                             left: border,
@@ -528,7 +524,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         itemBuilder: (context, index) => Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           decoration: BoxDecoration(
-                            color: V2.ice,
+                            color: Colors.white,
                             border: Border(left: border, right: border),
                           ),
                           child: Column(
@@ -547,7 +543,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       child: Container(
                         height: 8,
                         decoration: BoxDecoration(
-                          color: V2.ice,
+                          color: Colors.white,
                           border: Border(
                             left: border,
                             right: border,

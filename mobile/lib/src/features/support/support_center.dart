@@ -135,7 +135,7 @@ class _CenterState extends ConsumerState<SupportCenter> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Color(0xBB111B21)],
+                          colors: [Colors.transparent, Color(0xBB181715)],
                         ),
                       ),
                     ),
@@ -150,7 +150,7 @@ class _CenterState extends ConsumerState<SupportCenter> {
                         ),
                         style: V2.text(
                           19,
-                          color: V2.selectedInk,
+                          color: Colors.white,
                           weight: FontWeight.bold,
                         ),
                       ),
@@ -567,7 +567,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                               maxWidth: MediaQuery.sizeOf(context).width * .83,
                             ),
                             decoration: BoxDecoration(
-                              color: staff ? V2.ice : V2.tint,
+                              color: staff ? Colors.white : V2.action,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             padding: const EdgeInsets.all(12),
@@ -580,7 +580,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                                     m['body'],
                                     style: V2.text(
                                       14,
-                                      color: staff ? V2.ink : V2.selectedInk,
+                                      color: staff ? V2.ink : Colors.white,
                                     ),
                                   ),
                                 if (m['mime'] != '')
@@ -588,7 +588,7 @@ class _ChatState extends ConsumerState<SupportChat> {
                                     style: TextButton.styleFrom(
                                       foregroundColor: staff
                                           ? V2.action
-                                          : V2.selectedInk,
+                                          : Colors.white,
                                     ),
                                     onPressed: () => Navigator.push(
                                       context,
