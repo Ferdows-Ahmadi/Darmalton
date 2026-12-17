@@ -1,0 +1,27 @@
+# Apply only when private uploads and staff MFA are provisioned on the host.
+services:
+  backend:
+    environment:
+      DARMALTON_RETENTION_DAYS: ${DARMALTON_RETENTION_DAYS:-}
+      DARMALTON_PRIVATE_KEY_FILE: /run/secrets/private-storage
+      DARMALTON_CLAMD_HOST: scanner
+      DARMALTON_CLAMD_PORT: "3310"
+    secrets: [private-storage]
+    networks: [scan]
+  scanner:
+    image: ${DARMALTON_CLAMAV_IMAGE:?pin the approved ClamAV image and digest}
+    volumes:
+      - scanner_definitions:/var/lib/clamav
+    networks: [scan, scanner_updates]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+
+secrets:
+  private-storage:
+    file: ${DARMALTON_PRIVATE_KEY_SOURCE:?set the protected host key file}
+volumes:
+  scanner_definitions:
+networks:
+  scan:
+    internal: true
+  scanner_updates: {}

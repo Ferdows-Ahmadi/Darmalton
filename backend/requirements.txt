@@ -1,0 +1,14 @@
+cryptography==51.0.1
+Django==5.2.20
+djangorestframework==3.18.3
+pypdf==7.3.1
+djangorestframework-simplejwt==5.5.1
+drf-spectacular==0.28.0
+django-cors-headers==4.7.0
+dj-database-url==3.0.1
+psycopg[binary]==3.2.13
+Pillow==13.0.0
+openpyxl==3.1.5
+gunicorn==23.0.0
+whitenoise==6.9.0
+google-auth[requests]==2.56.0

@@ -1,0 +1,74 @@
+.inbox {
+  display: grid;
+  gap: 1rem;
+  max-width: 58rem;
+  margin-inline: auto;
+  color: #193b3b;
+}
+.inbox h1, .inbox h2, .inbox p { margin: 0; }
+.inbox h1 { font-size: 1.4rem; }
+.inbox h2 { font-size: 1.1rem; }
+.row, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+.row { justify-content: space-between; }
+.inbox button, .inbox a { min-height: 44px; font: inherit; }
+.inbox select {
+  min-height: 44px;
+  padding: .5rem;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #b9cfce;
+  border-radius: .5rem;
+}
+.inbox summary { cursor: pointer; padding-block: .4rem; }
+.inbox bdi { overflow-wrap: anywhere; }
+.inbox button {
+  background: white;
+  border: 1px solid #b9cfce;
+  border-radius: .6rem;
+  color: #164b4a;
+  padding: .5rem .95rem;
+  cursor: pointer;
+}
+.inbox button:disabled { opacity: .6; cursor: default; }
+.inbox .primary { background: #12665d; color: white; }
+.inbox .close { color: #8c3224; }
+.inbox button:focus-visible, .inbox a:focus-visible { outline: 3px solid #b26646; }
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: .55rem;
+}
+.inbox .conversation { width: 100%; text-align: start; }
+.inbox small, .inbox time { color: #4c6868; font-size: .84rem; }
+.message, .compose {
+  background: white;
+  border-radius: .7rem;
+  padding: 1rem;
+  border: 1px solid #d5e4e3;
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+}
+.message[data-staff="true"] { background: #eef8f6; }
+.message p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.message a { display: inline-flex; align-items: center; color: #0e625b; text-decoration: underline; }
+.compose label { display: grid; gap: .5rem; min-width: 0; }
+.compose textarea {
+  width: 100%;
+  padding: .7rem;
+  border: 1px solid #9db7b6;
+  border-radius: .4rem;
+  font: inherit;
+  resize: vertical;
+}
+.compose input { width: 100%; min-height: 44px; }
+.inbox [role="alert"] { color: #8c3224; }

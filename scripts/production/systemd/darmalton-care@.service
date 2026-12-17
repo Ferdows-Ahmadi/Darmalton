@@ -1,0 +1,17 @@
+[Unit]
+Description=Darmalton %i checks
+Wants=network-online.target
+After=docker.service network-online.target
+OnFailure=darmalton-alert@%i.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/darmalton/care.conf
+WorkingDirectory=/opt/darmalton
+ExecStart=/usr/bin/python3 /opt/darmalton/scripts/production/vps_care.py %i
+TimeoutStartSec=150min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes

@@ -1,0 +1,11 @@
+{% extends "admin/login.html" %}
+{% load i18n %}
+{% block content %}
+<div id="content-main">
+{% if form.errors %}<p class="errornote">{% translate "Please correct the errors below." %}</p>{% endif %}
+<form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+{{ form.as_p }}
+<input type="hidden" name="next" value="{{ next }}">
+<div class="submit-row"><input type="submit" value="{% translate 'Log in' %}"></div>
+</form></div>
+{% endblock %}

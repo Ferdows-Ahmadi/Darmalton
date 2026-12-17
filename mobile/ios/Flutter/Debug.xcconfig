@@ -1,0 +1,3 @@
+#include "Generated.xcconfig"
+DARMALTON_RUNNER_INFO = Runner/Info.plist
+#include? "GoogleSignIn.generated.xcconfig"

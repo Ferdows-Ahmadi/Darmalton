@@ -1,0 +1,73 @@
+.index:global(.page-section), .article:global(.public-article) {
+  width: min(900px, calc(100% - 8vw));
+  margin: clamp(24px, 5vw, 64px) auto;
+  color: var(--ps-ink);
+  overflow-wrap: anywhere;
+}
+.index :global(.public-content-heading), .article > header { margin: 0 0 24px; max-width: none; }
+.index :global(.eyebrow), .article :global(.eyebrow) { font-size: .875rem; line-height: 1.8; color: var(--ps-primary); margin: 0 0 6px; letter-spacing: 0; }
+.index h1, .article h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.55; margin: 0 0 10px; }
+.index :global(.public-content-heading) > p:last-child,
+.article > header > p:not(:global(.eyebrow)),
+.index :global(.health-article-card) p:not(:global(.eyebrow)),
+.index :global(.empty-state) p { font-size: .9375rem; line-height: 2; color: var(--ps-muted); margin: 0; }
+.index :global(.empty-state), .index :global(.health-article-card) {
+  min-width: 0;
+  border: 1px solid var(--ps-line);
+  border-radius: 18px;
+  box-shadow: var(--ps-shadow);
+  overflow: hidden;
+  background: var(--ps-surface);
+}
+.index :global(.empty-state) { min-height: 0; max-width: none; margin: 0; padding: clamp(20px,4vw,36px); }
+.index :global(.empty-state) h2 { font-size: 1.125rem; line-height: 1.8; margin: 0 0 8px; }
+.index :global(.empty-state) a, .index :global(.card-action) {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-block-start: 8px;
+  color: var(--ps-primary);
+  font-weight: 650;
+}
+.index :global(.health-article-grid) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.index :global(.health-article-media) { height: clamp(160px, 25vw, 230px); font-size: 2rem; color: var(--ps-primary); }
+.index :global(.health-article-card) > div { padding: 18px; }
+.index :global(.health-article-card) h2 { font-size: 1.125rem; line-height: 1.8; margin: 0 0 6px; }
+.index :global(.health-article-card) a:hover { text-decoration: underline; }
+.index :global(.health-article-card) a:focus-visible { outline-offset: -4px; }
+.article > header > small { display: block; margin-top: 10px; color: var(--ps-muted); font-size: .8125rem; }
+.article :global(.public-article-image) { position: relative; height: clamp(180px, 40vw, 400px); margin-block: 20px; border-radius: 18px; overflow: hidden; }
+.article :global(.public-article-image) img { object-fit: contain; }
+.article :global(.public-article-image):empty { display: none; }
+.article :global(.cms-rich-text) { display: block; max-width: none; font-size: 1rem; line-height: 2.2; white-space: pre-line; }
+.cmsDocument :global(.cms-rich-text) { white-space: pre-line; }
+@media (max-width: 640px) {
+  .index :global(.health-article-grid) { grid-template-columns: minmax(0,1fr); gap: 14px; }
+}
+
+.notices {
+  display: grid;
+  width: min(1232px, 92%);
+  margin: 18px auto;
+  gap: 12px;
+  color: var(--ps-ink);
+  overflow-wrap: anywhere;
+}
+.notices article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 14px 20px;
+  border: 1px solid var(--ps-line);
+  border-inline-start: 4px solid var(--ps-primary);
+  border-radius: 14px;
+  background: var(--ps-surface);
+}
+.notices article:global(.announcement-critical) { border-inline-start-color: var(--ps-danger); }
+.notices article:global(.announcement-success) { border-inline-start-color: var(--ps-success); }
+.notices article > div { min-width: 0; flex: 1 1 280px; }
+.notices p { margin: 0; color: var(--ps-muted); }
+.notices a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ps-primary); font-weight: 650; }
+.notices a:hover { text-decoration: underline; }

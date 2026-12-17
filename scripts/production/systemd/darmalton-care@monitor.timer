@@ -1,0 +1,11 @@
+[Unit]
+Description=Darmalton availability, queue and backup monitoring
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+Unit=darmalton-care@monitor.service
+
+[Install]
+WantedBy=timers.target

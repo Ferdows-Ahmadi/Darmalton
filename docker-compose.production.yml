@@ -1,0 +1,173 @@
+name: ${COMPOSE_PROJECT_NAME:-darmalton}
+
+services:
+  db:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks: [data]
+    security_opt: ["no-new-privileges:true"]
+
+  backend:
+    image: ${DARMALTON_BACKEND_IMAGE:-darmalton-backend-production:local}
+    build:
+      context: ./backend
+      dockerfile: ../infrastructure/backend.production.Dockerfile
+    environment: &django_environment
+      DARMALTON_TRUSTED_PROXY_CIDRS: ${DARMALTON_TRUSTED_PROXY_CIDRS:-}
+      DARMALTON_ADMIN_CIDRS: ${DARMALTON_ADMIN_CIDRS:-}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      DATABASE_CONN_MAX_AGE: ${DATABASE_CONN_MAX_AGE:-60}
+      DJANGO_PRODUCTION: "true"
+      DARMALTON_COMMERCIAL_ORDERING_OPEN: "${DARMALTON_COMMERCIAL_ORDERING_OPEN:-false}"
+      DJANGO_DEBUG: "false"
+      DJANGO_USE_SQLITE: "false"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?DJANGO_SECRET_KEY is required}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?DJANGO_ALLOWED_HOSTS is required},backend
+      DJANGO_CORS_ALLOWED_ORIGINS: ${DJANGO_CORS_ALLOWED_ORIGINS:?DJANGO_CORS_ALLOWED_ORIGINS is required}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:?DJANGO_CSRF_TRUSTED_ORIGINS is required}
+      DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-31536000}
+      DJANGO_ANON_THROTTLE_RATE: ${DJANGO_ANON_THROTTLE_RATE:-120/min}
+      DJANGO_USER_THROTTLE_RATE: ${DJANGO_USER_THROTTLE_RATE:-600/min}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-INFO}
+      DARMALTON_ACCOUNT_LOGIN_URL: ${DARMALTON_ACCOUNT_LOGIN_URL:-}
+      DARMALTON_ACCOUNT_LINK_URL: https://${DARMALTON_API_HOST:?DARMALTON_API_HOST is required}/account/action
+      DARMALTON_REQUIRE_REGISTRATION_EMAIL_VERIFICATION: ${DARMALTON_REQUIRE_REGISTRATION_EMAIL_VERIFICATION:-true}
+      DARMALTON_SUPPORT_PHONE: ${DARMALTON_SUPPORT_PHONE:-}
+      DJANGO_EMAIL_HOST: ${DJANGO_EMAIL_HOST:-}
+      DJANGO_EMAIL_PORT: ${DJANGO_EMAIL_PORT:-587}
+      DJANGO_EMAIL_HOST_USER: ${DJANGO_EMAIL_HOST_USER:-}
+      DJANGO_EMAIL_HOST_PASSWORD: ${DJANGO_EMAIL_HOST_PASSWORD:-}
+      DJANGO_EMAIL_USE_TLS: ${DJANGO_EMAIL_USE_TLS:-true}
+      DJANGO_DEFAULT_FROM_EMAIL: ${DJANGO_DEFAULT_FROM_EMAIL:-}
+      DARMALTON_ANDROID_LINK_FINGERPRINTS: ${DARMALTON_ANDROID_LINK_FINGERPRINTS:-}
+      DARMALTON_APPLE_LINK_APP_ID: ${DARMALTON_APPLE_LINK_APP_ID:-}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+      PRESCRIPTION_MAX_UPLOAD_BYTES: ${PRESCRIPTION_MAX_UPLOAD_BYTES:-10485760}
+      DELIVERY_FEE_AFN: ${DELIVERY_FEE_AFN:-0.00}
+      EXPRESS_DELIVERY_FEE_AFN: ${EXPRESS_DELIVERY_FEE_AFN:-}
+      DELIVERY_PIN_ZONES: ${DELIVERY_PIN_ZONES:-}
+      EXPRESS_DELIVERY_CITIES: ${EXPRESS_DELIVERY_CITIES:-}
+      BANK_TRANSFER_INSTRUCTIONS: ${BANK_TRANSFER_INSTRUCTIONS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      DARMALTON_API_HOST: ${DARMALTON_API_HOST:?DARMALTON_API_HOST is required}
+    volumes:
+      - public_media:/app/media
+      - private_media:/app/private_media
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; request=urllib.request.Request('http://localhost:8000/api/v1/health/', headers={'Host':os.environ['DARMALTON_API_HOST'],'X-Forwarded-Proto':'https'}); urllib.request.urlopen(request, timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks: [edge, data]
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.darmalton-api.rule: "Host(`${DARMALTON_API_HOST:?DARMALTON_API_HOST is required}`)"
+      traefik.http.routers.darmalton-api.entrypoints: websecure
+      traefik.http.routers.darmalton-api.tls: "true"
+      traefik.http.routers.darmalton-api.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.services.darmalton-api.loadbalancer.server.port: "8000"
+      traefik.docker.network: darmalton_edge
+
+  scheduler:
+    image: ${DARMALTON_BACKEND_IMAGE:-darmalton-backend-production:local}
+    entrypoint: ["python", "/app/scheduler.py"]
+    command: []
+    user: "10001:10001"
+    environment:
+      <<: *django_environment
+      DARMALTON_PENDING_ORDER_HOURS: ${DARMALTON_PENDING_ORDER_HOURS:-}
+      DARMALTON_LOW_STOCK_UNITS: ${DARMALTON_LOW_STOCK_UNITS:-5}
+      DARMALTON_EXPIRY_ALERT_DAYS: ${DARMALTON_EXPIRY_ALERT_DAYS:-30}
+      DARMALTON_JOB_BATCH_SIZE: ${DARMALTON_JOB_BATCH_SIZE:-100}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [data, worker_egress]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:rw,nosuid,nodev,noexec,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "/app/scheduler.py", "--check-health"]
+      interval: 60s
+      timeout: 5s
+      retries: 2
+      start_period: 90s
+
+  website:
+    image: ${DARMALTON_WEBSITE_IMAGE:-darmalton-website-production:local}
+    build:
+      context: ./website
+      dockerfile: ../infrastructure/website.Dockerfile
+    environment:
+      DARMALTON_TRUST_WEB_PROXY: ${DARMALTON_TRUST_WEB_PROXY:-0}
+      DARMALTON_SITE_ORIGIN: https://${DARMALTON_WEB_HOST:?website hostname is required}
+      API_INTERNAL_URL: http://backend:8000/api/v1
+      API_INTERNAL_FORWARDED_PROTO: https
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      DJANGO_ADMIN_ORIGIN: https://${DARMALTON_API_HOST:?DARMALTON_API_HOST is required}
+      DJANGO_ADMIN_PORT: "443"
+    volumes:
+      - ${DARMALTON_RELEASES_DIR:-./releases}:/app/public/downloads:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks: [edge]
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.darmalton-web.rule: "Host(`${DARMALTON_WEB_HOST:?DARMALTON_WEB_HOST is required}`)"
+      traefik.http.routers.darmalton-web.entrypoints: websecure
+      traefik.http.routers.darmalton-web.tls: "true"
+      traefik.http.routers.darmalton-web.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.darmalton-www.rule: "Host(`www.${DARMALTON_WEB_HOST:?DARMALTON_WEB_HOST is required}`)"
+      traefik.http.routers.darmalton-www.entrypoints: websecure
+      traefik.http.routers.darmalton-www.tls: "true"
+      traefik.http.routers.darmalton-www.tls.certresolver: ${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      traefik.http.routers.darmalton-www.middlewares: darmalton-www-redirect
+      traefik.http.routers.darmalton-www.service: darmalton-web
+      traefik.http.middlewares.darmalton-www-redirect.redirectregex.regex: "^https?://www\\.${DARMALTON_WEB_HOST:?DARMALTON_WEB_HOST is required}(.*)"
+      traefik.http.middlewares.darmalton-www-redirect.redirectregex.replacement: "https://${DARMALTON_WEB_HOST:?DARMALTON_WEB_HOST is required}$${1}"
+      traefik.http.middlewares.darmalton-www-redirect.redirectregex.permanent: "true"
+      traefik.http.services.darmalton-web.loadbalancer.server.port: "3000"
+      traefik.docker.network: darmalton_edge
+
+volumes:
+  postgres_data:
+  public_media:
+  private_media:
+
+networks:
+  worker_egress: {}
+  edge:
+    name: darmalton_edge
+  data:
+    internal: true

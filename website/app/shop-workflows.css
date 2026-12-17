@@ -1,0 +1,257 @@
+/* Shared customer-only controls. The profile, cart, and checkout follow the
+   Persian Shop panel and form layouts, using Darmalton's theme and API. */
+.ps-store .ps-flow {
+  min-width: 0;
+  color: var(--ps-ink);
+  --ps-danger: #a63232;
+  --ps-positive: #246642;
+}
+.ps-store[data-theme="dark"] .ps-flow { --ps-danger: #ffa8a8; --ps-positive: #a2dbb3; }
+.ps-store .ps-flow :is(h1,h2,h3,p,dl,form,label) { min-width: 0; overflow-wrap: anywhere; }
+.ps-store .ps-flow :is(h1,h2,h3) { color: var(--ps-ink); font-family: inherit; font-weight: 700; line-height: 1.65; }
+.ps-store .ps-flow h1 { margin: 0 0 28px; font-size: clamp(1.25rem, 2.4vw, 1.5rem); }
+.ps-store .ps-flow h2 { font-size: 1.0625rem; margin: 0 0 12px; }
+.ps-store .ps-flow h3 { font-size: .9375rem; margin: 4px 0; }
+.ps-store .ps-flow p { line-height: 1.85; }
+.ps-store .ps-flow :is(.muted,.eyebrow,small,time,.loading) { color: var(--ps-muted); }
+.ps-store .ps-flow :is(.muted,.eyebrow) { font-size: .875rem; }
+.ps-store .ps-flow small, .ps-store .ps-flow time { font-size: .8125rem; }
+.ps-store .ps-flow :is(a,button,input,textarea,select):focus-visible {
+  outline: 2px solid var(--ps-primary);
+  outline-offset: 3px;
+}
+.ps-store .ps-flow :is(button.primary, .button, button:not([class]), button.wide) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  min-height: 46px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--ps-action);
+  color: #fff;
+  font-weight: 600;
+  font-size: .875rem;
+  line-height: 1.65;
+  box-shadow: none;
+  text-align: center;
+  white-space: normal;
+}
+.ps-store .ps-flow :is(button.primary, .button, button:not([class]), button.wide):not(:disabled):hover {
+  background: color-mix(in srgb, var(--ps-action) 88%, black);
+  color: #fff;
+}
+.ps-store .ps-flow :is(.button.secondary,button.secondary) {
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  padding: 9px 16px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-surface);
+  color: var(--ps-ink);
+  font-weight: 600;
+  font-size: .875rem;
+  box-shadow: none;
+}
+.ps-store .ps-flow :is(.button.secondary,button.secondary):not(:disabled):hover {
+  background: var(--ps-soft);
+  color: var(--ps-primary);
+  border-color: var(--ps-primary);
+}
+.ps-store .ps-flow button.danger-link { color: var(--ps-danger); background: transparent; padding: 6px 12px; border: 0; }
+.ps-store .ps-flow button.danger-link:hover { text-decoration: underline; }
+.ps-store .ps-flow button:disabled { opacity: .58; cursor: not-allowed; }
+.ps-store .ps-flow :is(.panel, .address-card, .prescription-card, .notification-card, .state, .empty-state, .location-dialog, .care-tracking) {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--ps-line);
+  border-radius: 16px;
+  background: var(--ps-surface);
+  color: var(--ps-ink);
+  box-shadow: none;
+}
+.ps-store .ps-flow .panel + .panel { margin-top: 18px; }
+.ps-store .ps-flow :is(.actions, .section-heading, .notification-heading, .order-title, .ps-rx-heading, .prescription-card-title) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block: 0 20px;
+}
+.ps-store .ps-flow :is(.section-heading,.notification-heading,.order-title,.ps-rx-heading) h1 { margin: 0; }
+.ps-store .ps-flow .actions { justify-content: flex-start; margin-block: 16px 0; }
+.ps-store .ps-flow :is(.form-grid, .two-columns, .address-grid) {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 20px;
+  align-items: start;
+}
+.ps-store .ps-flow .full { grid-column: 1 / -1; }
+.ps-store .ps-flow .form-grid > button:not(.full) { align-self: end; }
+.ps-store .ps-flow form label:not(.file-drop,.check-label) {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--ps-ink);
+  font-size: .875rem;
+}
+.ps-store .ps-flow :is(input:not([type=file],[type=checkbox],[type=radio]),textarea,select) {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--ps-line);
+  border-radius: 12px;
+  background: var(--ps-surface);
+  color: var(--ps-ink);
+  font: inherit;
+  box-shadow: none;
+}
+.ps-store .ps-flow :is(input,textarea,select)[aria-invalid=true] { border-color: var(--ps-danger); }
+.ps-store .ps-flow :is(input,textarea,select)::placeholder { color: var(--ps-muted); }
+.ps-store .ps-flow .check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .875rem;
+}
+.ps-store .ps-flow input:is([type="checkbox"],[type="radio"]) {
+  appearance: auto;
+  accent-color: var(--ps-action);
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+.ps-store .ps-flow .field-error { color: var(--ps-danger); font-size: .8125rem; }
+.ps-store .ps-flow :is(.form-error,.error-box,.success-banner) {
+  padding: 12px 16px;
+  color: var(--ps-danger);
+  background: color-mix(in srgb, var(--ps-danger) 9%, var(--ps-surface));
+  border: 1px solid color-mix(in srgb, var(--ps-danger) 24%, var(--ps-surface));
+  border-radius: 12px;
+  font-size: .875rem;
+}
+.ps-store .ps-flow .form-error::before { content: none; }
+.ps-store .ps-flow .success-banner { color: var(--ps-positive); background: var(--ps-surface); border-color: var(--ps-line); }
+.ps-store .ps-flow .summary-row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; padding-block: 6px; color: var(--ps-muted); }
+.ps-store .ps-flow .summary-row.total { padding-top: 16px; margin-top: 12px; border-top: 1px solid var(--ps-line); color: var(--ps-ink); font-size: 1rem; font-weight: 700; }
+.ps-store .ps-flow :is(.status,.state-symbol,.location-dialog-icon) { background: var(--ps-soft); color: var(--ps-primary); border-radius: 999px; }
+.ps-store .ps-flow .status { display: inline-flex; align-items: center; padding: 5px 12px; font-size: .8125rem; font-weight: 600; }
+.ps-store .ps-flow .status:is(.status-rejected,.status-expired) { color: var(--ps-danger); }
+.ps-store .ps-flow .status.status-approved { color: var(--ps-positive); }
+.ps-store .ps-empty {
+  width: min(100% - 32px, 600px);
+  margin-inline: auto;
+  padding-block: clamp(56px, 10vw, 96px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+.ps-store .ps-empty > svg { color: var(--ps-muted); }
+.ps-store .ps-empty :is(h1,h2,p) { margin: 0; }
+.ps-store .ps-empty :is(h1,h2) { font-size: 1.25rem; }
+.ps-store .ps-empty p { color: var(--ps-muted); max-width: 384px; }
+.ps-store .ps-flow :is(.state,.empty-state) { padding-block: 48px; text-align: center; }
+.ps-store .ps-flow :is(.order-list,.prescription-list,.notification-list,.record-list) {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0,1fr);
+}
+.ps-store .ps-flow .ps-order {
+  display: block;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-surface);
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 24px);
+  color: var(--ps-ink);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.ps-store .ps-flow .ps-order:hover { border-color: var(--ps-primary); }
+.ps-store .ps-order :is(header,.ps-order-total) {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ps-store .ps-order header h2 { font-size: 1rem; margin: 0; }
+.ps-store .ps-order ul { display: grid; gap: 12px; list-style: none; padding: 16px 0; margin: 16px 0; border-block: 1px solid var(--ps-line); }
+.ps-store .ps-order li { display: grid; gap: 12px; grid-template-columns: 48px 1fr auto; align-items: center; }
+.ps-store .ps-order li img { padding: 4px; background: white; border-radius: 10px; object-fit: contain; }
+.ps-store .ps-order li small { display: block; }
+.ps-store .ps-order-total { font-weight: 700; }
+.ps-store .ps-order-total small { font-weight: 400; }
+.ps-store .ps-flow :is(.order-pack-line,.status-timeline,.care-progress li,.care-tracking header) { color: var(--ps-ink); background: transparent; border-color: var(--ps-line); }
+.ps-store .ps-flow :is(.care-progress li[aria-current="step"] small,.care-tracking > a,.status-timeline .current,.order-pack-line strong) { color: var(--ps-primary); }
+.ps-store .ps-flow .care-tracking header small { color: var(--ps-muted); }
+.ps-store .ps-flow .care-progress li:not(:last-child)::before,
+.ps-store .ps-flow .care-progress li span { background: var(--ps-line); }
+.ps-store .ps-flow .care-progress li[data-reached=true] span { background: var(--ps-primary); }
+.ps-store .ps-flow .care-progress li[aria-current=step] span { outline-color: var(--ps-soft); }
+.ps-store .ps-flow .care-progress small { font-size: .75rem; line-height: 1.65; }
+.ps-store .ps-flow .order-pack-line { min-width: 0; overflow-wrap: anywhere; }
+.ps-store .ps-flow .file-drop svg { flex-shrink: 0; color: var(--ps-primary); }
+.ps-store .ps-flow .care-tracking header i { background: var(--ps-soft); color: var(--ps-primary); }
+.ps-store .ps-flow dialog.location-dialog { width: min(420px, 100% - 32px); margin: auto; max-height: calc(100dvh - 40px); }
+.ps-store .ps-flow dialog.location-dialog::backdrop { background: rgb(30 18 12 / 52%); }
+.ps-store .ps-flow .address-card p[dir=ltr] { text-align: match-parent; }
+.ps-store .ps-flow .address-card h2 { margin-block: 12px 6px; }
+.ps-store .ps-flow .notification-card { display: flex; align-items: center; gap: 16px; overflow-wrap: anywhere; }
+.ps-store .ps-flow .notification-card.is-unread { border-inline-start: 4px solid var(--ps-primary); }
+.ps-store .ps-flow .notification-card > span { border-radius: 12px; padding: 10px; background: var(--ps-soft); color: var(--ps-primary); }
+.ps-store .ps-flow .notification-card > div { flex: 1; min-width: 0; }
+.ps-store .ps-flow .notification-card p { margin: 4px 0; color: var(--ps-muted); }
+.ps-store .ps-flow .notification-card i { background: var(--ps-primary); }
+.ps-store .ps-flow .prescription-form { display: grid; gap: 16px; margin: 0; }
+.ps-store .ps-flow .prescription-form > :is(h2,p) { margin: 0; }
+.ps-store .ps-flow .file-drop {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--ps-primary);
+  border: 1px dashed var(--ps-primary);
+  border-radius: 12px;
+  background: var(--ps-soft);
+  overflow-wrap: anywhere;
+}
+.ps-store .ps-flow .file-drop.is-dragging { outline: 3px solid var(--ps-primary); }
+.ps-store .ps-flow .file-drop strong { color: var(--ps-ink); }
+.ps-store .ps-flow .file-drop span { color: var(--ps-primary); background: transparent; }
+.ps-store .ps-flow .care-file-actions label {
+  display: flex;
+  gap: 8px;
+  color: var(--ps-primary);
+  border-radius: 12px;
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+}
+.ps-store .ps-flow :is(.file-drop,.care-file-actions label):focus-within { outline: 2px solid var(--ps-primary); outline-offset: 3px; }
+.ps-store .ps-flow #prescription-history { margin: 32px 0 16px; scroll-margin-top: 120px; }
+.ps-store .ps-flow :is(.authorized-list,.authorized-packs > div,.clarification-box) { color: var(--ps-ink); background: var(--ps-bg); border-color: var(--ps-line); border-radius: 12px; }
+.ps-store .ps-flow .authorized-packs :is(a,strong,span) { color: var(--ps-primary); }
+.ps-store .ps-flow .prescription-card :is(p,small,h3,strong) { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .ps-store .ps-flow :is(.address-grid,.form-grid) { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .ps-store .ps-flow :is(input:not([type=file]),textarea,select) { font-size: 16px; }
+  .ps-store .ps-flow .care-progress { grid-template-columns: minmax(0,1fr); }
+  .ps-store .ps-flow .care-progress li { grid-template-columns: 16px 1fr; text-align: start; justify-items: start; gap: 12px; min-height: 34px; }
+  .ps-store .ps-flow .care-progress li span { margin-top: 3px; }
+  .ps-store .ps-flow .care-progress li:not(:last-child)::before { width: 2px; height: 100%; inset-inline-start: 6px; }
+  .ps-store .ps-flow .ps-order li { grid-template-columns: 48px 1fr; gap: 4px 12px; }
+  .ps-store .ps-flow .ps-order li > img { grid-row: span 2; }
+  .ps-store .ps-flow .ps-order li > bdi { grid-column: 2; }
+  .ps-store .ps-flow .care-file-actions { display: grid; grid-template-columns: minmax(0,1fr); }
+  .ps-store .ps-flow .care-file-actions label { min-height: 46px; justify-content: center; }
+  .ps-store .ps-flow .notification-card { align-items: flex-start; gap: 10px; }
+  .ps-store .ps-flow .notification-card > span { padding: 6px; }
+}

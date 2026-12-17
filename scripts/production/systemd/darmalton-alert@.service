@@ -1,0 +1,11 @@
+[Unit]
+Description=Notify the Darmalton duty operator of a %i failure
+StartLimitIntervalSec=30min
+StartLimitBurst=2
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/darmalton/care.conf
+ExecStart=/usr/bin/python3 /opt/darmalton/scripts/production/vps_care.py alert-%i
+TimeoutStartSec=45s
+UMask=0077

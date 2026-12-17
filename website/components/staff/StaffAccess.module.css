@@ -1,0 +1,75 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(600px, calc(100vw - 24px));
+  max-height: 90dvh;
+  padding: 0;
+  color: var(--ink, #173d3a);
+  background: var(--paper, white);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 18px 70px rgb(0 33 31 / 20%);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.modal::backdrop { background: rgb(13 36 40 / 48%); }
+.heading, .rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--edge, #deebe9);
+}
+.heading {
+  padding: 16px 22px;
+  position: sticky;
+  top: 0;
+  background: var(--paper, white);
+  z-index: 1;
+}
+.heading h2 { font-size: 1.15rem; margin: 0; color: inherit; }
+.heading button {
+  border: none;
+  background: var(--soft, #edf5f3);
+  color: var(--ink, #173d3a);
+  font-size: 24px;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.body { display: grid; gap: 18px; padding: 22px; font-size: .94rem; }
+.body p { margin: 0; }
+.body label { display: grid; gap: 6px; min-width: 0; font-size: .9rem; font-weight: 600; }
+.body input, .body select {
+  border: 1px solid var(--edge, #c7d8d7);
+  border-radius: 10px;
+  padding: 10px;
+  color: inherit;
+  background: var(--paper, white);
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+}
+.body :is(input,select,button):focus-visible { outline: 3px solid #33847e; outline-offset: 2px; }
+.body .check { grid-template-columns: 20px 1fr; gap: 10px; }
+.check input { align-self: start; height: 20px; margin: 2px 0; }
+.grid, .codes { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.rows, .codes { padding: 0; list-style: none; margin: 0; }
+.rows:empty { display: none; }
+.rows li { padding: 10px 0; font-size: .88rem; }
+.modal small, .modal time { font-size: .8rem; color: var(--secondary, #496b68); display: block; }
+.body summary, .modal button { cursor: pointer; }
+.key, .codes {
+  background: var(--soft, #edf5f3);
+  padding: 12px;
+  border-radius: 10px;
+  color: var(--ink, #173d3a);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.key { display: block; }
+@media (max-width: 520px) {
+  .grid, .codes { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .body { padding: 16px; }
+}

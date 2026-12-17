@@ -1,0 +1,92 @@
+/* Persian Shop's centered profile layout with a shared, accessible customer nav. */
+:global(.ps-store) :global(.page-section):has(> .shell) {
+  width: min(100% - 40px, 960px);
+  max-width: none;
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+.shell {
+  min-width: 0;
+  color: var(--ps-ink);
+}
+.shell .navigation {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+  justify-content: safe center;
+  margin: 0 auto 32px;
+  padding: 6px;
+  position: static;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid var(--ps-line);
+  border-radius: 16px;
+  background: var(--ps-surface);
+  box-shadow: none;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.navigation::-webkit-scrollbar { display: none; }
+.shell .navigation a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 14px;
+  white-space: nowrap;
+  font-size: .875rem;
+  border-radius: 11px;
+  color: var(--ps-muted);
+}
+.shell .navigation a:is(:hover,[aria-current="page"]) {
+  background: var(--ps-soft);
+  color: var(--ps-primary);
+  box-shadow: none;
+  font-weight: 700;
+}
+.content { min-width: 0; }
+.profile { max-width: 576px; margin: auto; }
+.profile .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.shell .profile .heading h1 { margin: 0; }
+.rows, .shortcuts {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--ps-line);
+  border-radius: 16px;
+  background: var(--ps-surface);
+}
+.rows > div, .shortcuts > a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  font-size: .875rem;
+}
+.rows > div + div, .shortcuts a + a { border-block-start: 1px solid var(--ps-line); }
+.rows > div { flex-wrap: wrap; gap: 6px 20px; justify-content: space-between; }
+.rows dt { color: var(--ps-muted); }
+.rows dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+.shell .rows select { min-width: 130px; min-height: 42px; width: auto; padding: 6px 12px; }
+.profileActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 24px 0; }
+.shortcuts a svg { color: var(--ps-primary); }
+.shortcuts a:is(:hover,:focus-visible) { background: var(--ps-soft); color: var(--ps-primary); outline-offset: -4px; }
+.shortcuts span { flex: 1; }
+.shortcuts b { color: var(--ps-muted); font-size: .8125rem; }
+@media (max-width: 700px) {
+  :global(.ps-store) :global(.page-section):has(> .shell) { width: calc(100% - 28px); padding-block: 18px 40px; }
+  .shell .navigation { justify-content: flex-start; margin-bottom: 24px; }
+  .shell .navigation a { padding-inline: 10px; }
+  .rows > div, .shortcuts > a { padding: 12px 16px; }
+}
+@media (max-width: 399px) {
+  .profileActions { grid-template-columns: 1fr; }
+}

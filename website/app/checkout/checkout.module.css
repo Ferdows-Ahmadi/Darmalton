@@ -1,0 +1,45 @@
+/* Persian Shop checkout proportions. The actual quote and eligibility are server owned. */
+.checkout { width: min(1280px, 100% - 48px); margin: auto; padding: 40px 0; }
+.breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: .8125rem; margin-bottom: 16px; color: var(--ps-muted); }
+.breadcrumb a:hover { color: var(--ps-primary); }
+.layout { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 40px; align-items: start; }
+.flow { display: grid; gap: 20px; }
+.delivery,.payment,.summary {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 20px;
+  border-radius: 16px;
+  padding: 24px;
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+  color: var(--ps-ink);
+  font-size: .875rem;
+}
+:global(.ps-store) .layout h2 { display: flex; align-items: center; gap: 10px; margin: 0; }
+.layout h2 > span { display: grid; place-items: center; width: 30px; height: 30px; font-size: .875rem; color: var(--ps-primary); background: var(--ps-soft); border-radius: 50%; }
+.delivery > button { justify-self: start; }
+.layout .delivery :global(.address-card) { display: grid; gap: 6px; justify-items: start; cursor: pointer; position: relative; padding: 16px; overflow-wrap: anywhere; }
+.delivery :global(.address-card) input { position: absolute; inset-block-start: 16px; inset-inline-end: 16px; }
+.delivery :global(.address-card) strong { padding-inline-end: 30px; }
+.layout .delivery :global(.address-card.selected) { border-color: var(--ps-primary); background: var(--ps-soft); }
+.defaultTag { font-weight: 600; }
+.addressForm { display: grid; gap: 16px; }
+.items { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; padding: 0; margin: 0; list-style: none; }
+.items li { display: flex; justify-content: space-between; gap: 10px; color: var(--ps-muted); }
+.items li div { min-width: 0; overflow-wrap: anywhere; }
+.items li a { color: var(--ps-ink); font-weight: 600; }
+.items li a:hover { color: var(--ps-primary); }
+.items li small { display: block; }
+.items li strong { font-weight: 500; flex: none; }
+.total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--ps-line); font-weight: 700; font-size: 1rem; }
+.submit { display: grid; gap: 10px; }
+.submit > small { display: none; }
+.cartLink { justify-self: center; color: var(--ps-primary); font-weight: 600; }
+.cartLink:hover { text-decoration: underline; }
+@media (max-width: 1023px) {
+  .layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
+}
+@media (max-width: 640px) {
+  .checkout { width: calc(100% - 28px); padding-block: 24px; }
+  .delivery,.payment,.summary { padding: 16px; gap: 16px; }
+}

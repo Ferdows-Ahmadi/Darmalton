@@ -1,0 +1,64 @@
+/* Persian Shop's max-w-md account entry, with separate heading and switch. */
+:global(.ps-store) :global(.auth-shell):has(> .container) {
+  display: block;
+  padding: clamp(32px, 6vw, 64px) 16px;
+  min-height: 0;
+  background: var(--ps-bg);
+  color: var(--ps-ink);
+}
+.container { width: min(100%, 448px); margin-inline: auto; text-align: center; }
+.container > header { margin: 0 0 28px; }
+:global(.ps-store) .container header h1 { margin: 0 0 8px; }
+.container header p { color: var(--ps-muted); font-size: .875rem; margin: 0; }
+.container .card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  width: 100%;
+  max-width: none;
+  gap: 20px;
+  padding: 24px;
+  text-align: start;
+  border: 1px solid var(--ps-line);
+  border-radius: 16px;
+  background: var(--ps-surface);
+  color: var(--ps-ink);
+  box-shadow: none;
+}
+.container .card > label { display: grid; gap: 6px; }
+.container .card input { font-size: 1rem; }
+.container .card :global(.two-columns) { gap: 12px; }
+.container .card :global(.auth-return-note) {
+  padding: 8px 12px;
+  margin: 0;
+  border: 0;
+  background: var(--ps-soft);
+  color: var(--ps-primary);
+  border-radius: 12px;
+  font-size: .8125rem;
+}
+.container .card :global(.auth-divider) { gap: 12px; color: var(--ps-muted); font-size: .8125rem; }
+.container .card :global(.auth-divider)::before, .container .card :global(.auth-divider)::after { background: var(--ps-line); }
+.container .card :global(.google-entry-unavailable) { display: grid; gap: 8px; text-align: center; }
+.container .card :global(.google-entry-button) {
+  color: var(--ps-muted);
+  border: 1px solid var(--ps-line);
+  background: var(--ps-bg);
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: .875rem;
+  opacity: 1;
+}
+.container .card :global(.google-entry-unavailable) small { font-size: .8125rem; line-height: 1.6; }
+.container :is(.switch,.continue,.forgot) { font-size: .875rem; }
+.container .switch { margin: 20px 0 0; color: var(--ps-muted); }
+.container .switch a, .container .forgot, .container .continue { color: var(--ps-primary); font-weight: 600; text-underline-offset: .25em; }
+.container a:hover { text-decoration: underline; }
+.container .continue { display: inline-flex; align-items: center; min-height: 44px; color: var(--ps-muted); font-weight: 500; }
+.container .forgot { justify-self: end; margin-block: -14px -8px; padding-block: 6px; }
+@media (max-width: 510px) {
+  .container .card { padding: 18px; gap: 16px; }
+  .container > header { margin-bottom: 20px; }
+}
+@media (max-width: 385px) {
+  .container .card :global(.two-columns) { grid-template-columns: minmax(0,1fr); }
+}

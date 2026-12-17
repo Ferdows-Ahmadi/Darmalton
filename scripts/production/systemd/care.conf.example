@@ -1,0 +1,22 @@
+# Root-owned service settings only. Keep database and application secrets in ENV_FILE.
+OPS_APPROVED=no
+COMPOSE_PROJECT_NAME=darmalton
+ENV_FILE=/etc/darmalton/production.env
+RELEASE_COMMIT=
+RECOVERY_IMAGE_ID=
+BACKUP_DIR=/var/backups/darmalton
+BACKUP_RETENTION_DAYS=14
+BACKUP_OFFSITE_DIR=/mnt/darmalton-recovery
+MIRROR_TYPE=nfs4
+MIRROR_SOURCE=storage.example.invalid:/darmalton
+BACKUP_RECIPIENT_FILE=/etc/darmalton/recovery-public.pgp
+RECIPIENT_SHA256=
+HEALTH_API_URL=https://api.example.invalid/api/v1/health/
+HEALTH_WEB_URL=https://www.example.invalid/
+HEALTH_RESPONSE_SECONDS=8
+BACKUP_MAX_AGE_MINUTES=1560
+MAX_DISK_PERCENT=85
+MIN_AVAILABLE_MEMORY_PERCENT=8
+DATA_FILESYSTEM=/var/lib/docker
+OPS_EXTRA_SERVICES=
+OPS_ALERT_TO=operator@example.invalid

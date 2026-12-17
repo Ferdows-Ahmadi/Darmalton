@@ -1,0 +1,68 @@
+"use client";
+import { formatMoney } from "@/lib/locale";
+import { staffText } from "@/lib/staff-copy";
+
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { ApiError, apiFetch } from "@/lib/api";
+import { useLocale } from "@/components/LocaleProvider";
+import { inventoryActionPayload, inventoryAdjustmentTypes, inventoryQualityStatuses, inventoryStatusLabel } from "@/lib/staff-inventory";
+import type { PageResult } from "@/lib/types";
+
+type Batch = { id:string; medicine_name:string; batch_number:string; branch_name:string; storage_location_code:string|null; available_quantity:number; reserved_quantity:number; physical_quantity:number; expiry_date:string; purchase_price:string; selling_price:string; quality_status:string; inspection_notes:string; is_active:boolean; verified_at:string|null; quality_inspections:{id:string;from_status:string;to_status:string;inspected_by_email:string;notes:string;created_at:string}[] };
+type Movement = { id:string;transaction_type:string;direction:string;quantity:number;previous_quantity:number;resulting_quantity:number;reference:string;performed_by_email:string;notes:string;created_at:string };
+type FieldErrors = Record<string,string[]|string>;
+const errorText=(error:unknown)=>error instanceof Error?error.message:"درخواست انجام نشد.";
+const fieldError=(errors:FieldErrors,key:string)=>{const value=errors[key];return Array.isArray(value)?value.join(" "):value||"";};
+
+const stockCopy = {
+ "fa-AF": {
+  low:"موجودی کم", near:"نزدیک به انقضا", reserved:"رزرو شده", physical:"موجودی فیزیکی مورد انتظار",
+  count:"شمارش واقعی با بسته‌های رزرو شده", refresh:"موجودی تغییر کرده است. جزئیات را دوباره باز کنید و بشمارید.",
+  hold:"تعداد کمتر از بسته‌های رزرو شده است. این بچ را قرنطین و بررسی کنید.",
+  notes:"دلیل افزایش موجودی را بنویسید. تأیید دوا‌ساز مجاز لازم است.",
+ },
+ "ps-AF": {
+  low:"لږه موجودي", near:"د پای نېټې ته نږدې", reserved:"ساتل شوې بستې", physical:"اټکل شوې فزیکي موجودي",
+  count:"د ساتل شویو بستو په ګډون فزیکي شمېر", refresh:"موجودي بدله شوې ده. جزیات بیا پرانیزئ او بیا یې وشمېرئ.",
+  hold:"شمېر له ساتل شویو بستو لږ دی. دا بچ قرنطین او وڅېړئ.",
+  notes:"د زیاتوالي لامل ولیکئ. د واک لرونکي درمل جوړونکي تایید اړین دی.",
+ },
+ en: {
+  low:"Low stock", near:"Near expiry", reserved:"Reserved", physical:"Expected physical stock",
+  count:"Physical count including reserved packs", refresh:"Stock changed. Reopen the lot and recount.",
+  hold:"Count below reservations. Quarantine and reconcile this lot.",
+  notes:"Document the increase. An authorized pharmacist must approve it.",
+ },
+};
+
+export function StaffInventoryManager({initialStatus=""}:{initialStatus?:string}){
+ const {locale}=useLocale();
+  const local = useCallback((label: string) => staffText(locale, label), [locale]);
+ const copy=stockCopy[locale];
+ const [rows,setRows]=useState<Batch[]>([]),[count,setCount]=useState(0),[query,setQuery]=useState(""),[appliedQuery,setAppliedQuery]=useState(""),[quality,setQuality]=useState(initialStatus),[stock,setStock]=useState(""),[expiry,setExpiry]=useState("");
+ const [busy,setBusy]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[selected,setSelected]=useState<Batch|null>(null),[movements,setMovements]=useState<Movement[]>([]),[action,setAction]=useState<"inspect"|"verify"|"adjust"|null>(null),[fieldErrors,setFieldErrors]=useState<FieldErrors>({});
+ const [form,setForm]=useState({decision:"APPROVED",physical_quantity:"0",transaction_type:"DAMAGE",direction:"DEDUCTION",quantity:"1",reference:"",notes:""});
+ const load=useCallback(async()=>{setBusy(true);setError("");const params=new URLSearchParams();if(appliedQuery)params.set("search",appliedQuery);if(quality)params.set("quality_status",quality);if(stock)params.set("stock",stock);if(expiry)params.set("expiry",expiry);try{const data=await apiFetch<PageResult<Batch>>(`operations/inventory-batches/${params.size?`?${params}`:""}`);setRows(data.results);setCount(data.count);}catch(caught){setError(errorText(caught));}finally{setBusy(false);}},[appliedQuery,expiry,quality,stock]);
+ useEffect(()=>{void load();},[load]);
+ async function open(id:string){setSaving(true);setError("");try{const [batch,ledger]=await Promise.all([apiFetch<Batch>(`operations/inventory-batches/${id}/`),apiFetch<PageResult<Movement>>(`operations/inventory-transactions/?batch=${id}`)]);setSelected(batch);setMovements(ledger.results);}catch(caught){setError(errorText(caught));}finally{setSaving(false);}}
+ function begin(next:"inspect"|"verify"|"adjust"){if(!selected)return;setForm({decision:selected.quality_status,physical_quantity:"",transaction_type:"DAMAGE",direction:"DEDUCTION",quantity:"1",reference:"",notes:""});setFieldErrors({});setError("");setAction(next);}
+ async function perform(event:FormEvent){event.preventDefault();if(!selected||!action)return;setSaving(true);setError("");setFieldErrors({});try{await apiFetch(`operations/inventory-batches/${selected.id}/${action}/`,{method:"POST",body:JSON.stringify({
+   ...inventoryActionPayload(action,form),
+   ...(action==="verify"?{
+    expected_reserved_quantity:selected.reserved_quantity,
+    expected_available_quantity:selected.available_quantity,
+   }:{}),
+  })});const [batch,ledger]=await Promise.all([apiFetch<Batch>(`operations/inventory-batches/${selected.id}/`),apiFetch<PageResult<Movement>>(`operations/inventory-transactions/?batch=${selected.id}`)]);setSelected(batch);setMovements(ledger.results);setRows(current=>current.map(row=>row.id===batch.id?batch:row));setAction(null);setNotice(local("عملیات موجودی در دفتر حسابرسی ثبت شد."));}catch(caught){if(caught instanceof ApiError){
+  setFieldErrors(caught.fields);
+  if(caught.fields.expected_reserved_quantity){setError(copy.refresh);return;}
+  if(caught.fields.physical_quantity){setError(copy.hold);return;}
+  if(caught.fields.notes){setError(copy.notes);return;}
+ }setError(errorText(caught));}finally{setSaving(false);}}
+ return <main className="staff-page"><header className="staff-page-heading"><div><span className="staff-eyebrow">{local("موجودی حسابرسی‌شده")}</span><h1>{local("موجودی و کیفیت")}</h1><p>{local("بچ، انقضا، موقعیت، شمارش فیزیکی و حرکت‌های تغییرناپذیر موجودی.")}</p></div><a className="staff-primary-action" href="/staff/inventory/ledger">{local("دفتر کامل حرکت")}</a></header>{notice&&<div className="staff-cms-notice">{notice}<button onClick={()=>setNotice("")}>×</button></div>}{error&&!selected&&<p className="form-error">{error}</p>}<div className="staff-toolbar"><form onSubmit={e=>{e.preventDefault();setAppliedQuery(query.trim());}}><input aria-label={local("جستجوی موجودی")} value={query} onChange={e=>setQuery(e.target.value)} placeholder={local("نام دارو، SKU یا شماره بچ…")}/><button>{local("جستجو")}</button></form><select aria-label={local("کیفیت")} value={quality} onChange={e=>setQuality(e.target.value)}><option value="">{local("همه کیفیت‌ها")}</option>{inventoryQualityStatuses.map(value=><option key={value} value={value}>{local(inventoryStatusLabel(value))}</option>)}</select><select aria-label={local("موجودی")} value={stock} onChange={e=>setStock(e.target.value)}><option value="">{local("همه مقدارها")}</option><option value="out">{local("ناموجود")}</option><option value="low">{copy.low}</option><option value="available">{local("موجود")}</option></select><select aria-label={local("انقضا")} value={expiry} onChange={e=>setExpiry(e.target.value)}><option value="">{local("همه تاریخ‌ها")}</option><option value="expired">{local("منقضی‌شده")}</option><option value="near">{copy.near}</option></select><span>{count.toLocaleString(locale)} {local("بچ")}</span></div><section className="staff-table-card">{busy?<div className="staff-table-state"><span className="staff-loader"/>{local("در حال دریافت…")}</div>:!rows.length?<div className="staff-table-state">{local("بچی پیدا نشد.")}</div>:<div className="staff-table-scroll"><table><thead><tr><th>{local("دارو")}</th><th>{local("بچ")}</th><th>{local("محل")}</th><th>{local("مقدار")}</th><th>{local("کیفیت")}</th><th>{local("انقضا")}</th><th>{local("عملیات")}</th></tr></thead><tbody>{rows.map(row=><tr key={row.id}><td>{row.medicine_name}<small>{row.branch_name}</small></td><td dir="ltr">{row.batch_number}</td><td>{row.storage_location_code||local("تخصیص نشده")}</td><td>{row.available_quantity.toLocaleString(locale)}</td><td><span className={`staff-status status-${row.quality_status}`}>{local(inventoryStatusLabel(row.quality_status))}</span></td><td>{new Date(row.expiry_date).toLocaleDateString(locale)}</td><td><button className="staff-table-action" onClick={()=>void open(row.id)}>{local("جزئیات و عملیات")}</button></td></tr>)}</tbody></table></div>}</section>
+ {selected&&<div className="staff-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setSelected(null);}}><section className="staff-modal staff-operation-modal" role="dialog" aria-modal="true"><header><div><span>{local("بچ موجودی")}</span><h2>{selected.medicine_name}</h2></div><button onClick={()=>setSelected(null)}>×</button></header><div className="staff-operation-detail"><div className="staff-prescription-summary"><span className={`staff-status status-${selected.quality_status}`}>{local(inventoryStatusLabel(selected.quality_status))}</span><bdi dir="ltr">{selected.batch_number}</bdi><strong>{selected.available_quantity.toLocaleString(locale)} {local("عدد")}</strong></div><dl><div><dt>{copy.reserved}</dt><dd>{selected.reserved_quantity.toLocaleString(locale)}</dd></div><div><dt>{copy.physical}</dt><dd>{selected.physical_quantity.toLocaleString(locale)}</dd></div><div><dt>{local("محل")}</dt><dd>{selected.storage_location_code||"—"}</dd></div><div><dt>{local("انقضا")}</dt><dd>{new Date(selected.expiry_date).toLocaleDateString(locale)}</dd></div><div><dt>{local("قیمت خرید")}</dt><dd>{formatMoney(selected.purchase_price,locale)}</dd></div><div><dt>{local("قیمت فروش")}</dt><dd>{formatMoney(selected.selling_price,locale)}</dd></div></dl><div className="staff-row-actions"><button onClick={()=>begin("verify")}>{local("شمارش فیزیکی")}</button><button onClick={()=>begin("inspect")}>{local("تصمیم کیفیت")}</button><button onClick={()=>begin("adjust")}>{local("اصلاح حسابرسی‌شده")}</button></div><h3>{local("دفتر حرکت این بچ")}</h3>{movements.length?<div className="staff-table-scroll"><table><thead><tr><th>{local("نوع")}</th><th>{local("جهت")}</th><th>{local("مقدار")}</th><th>{local("قبل")} / {local("بعد")}</th><th>{local("عامل")}</th><th>{local("زمان")}</th></tr></thead><tbody>{movements.map(row=><tr key={row.id}><td>{local(inventoryStatusLabel(row.transaction_type))}</td><td>{local(inventoryStatusLabel(row.direction))}</td><td>{row.quantity}</td><td>{row.previous_quantity} ← {row.resulting_quantity}</td><td>{row.performed_by_email||local("سیستم")}</td><td>{new Date(row.created_at).toLocaleString(locale)}</td></tr>)}</tbody></table></div>:<p>{local("حرکتی ثبت نشده است.")}</p>}</div></section></div>}
+ {selected&&action&&<div className="staff-modal-backdrop staff-action-backdrop"><section className="staff-modal staff-action-modal" role="alertdialog"><header><div><span>{local("عملیات حسابرسی‌شده")}</span><h2>{action==="verify"?local("شمارش فیزیکی"):action==="inspect"?local("تصمیم کیفیت"):local("اصلاح موجودی")}</h2></div><button onClick={()=>setAction(null)}>×</button></header><form className="staff-cms-form" onSubmit={perform}>{action==="inspect"&&<label><span>{local("تصمیم *")}</span><select value={form.decision} onChange={e=>setForm({...form,decision:e.target.value})}>{inventoryQualityStatuses.map(value=><option key={value} value={value}>{local(inventoryStatusLabel(value))}</option>)}</select></label>}{action==="verify"&&<label><span>{copy.count} *</span><input type="number" min="0" required value={form.physical_quantity} onChange={e=>setForm({...form,physical_quantity:e.target.value})}/></label>}{action==="adjust"&&<><label><span>{local("علت *")}</span><select value={form.transaction_type} onChange={e=>setForm({...form,transaction_type:e.target.value,direction:"DEDUCTION"})}>{inventoryAdjustmentTypes.map(value=><option key={value} value={value}>{local(inventoryStatusLabel(value))}</option>)}</select></label><label><span>{local("جهت *")}</span><select value={form.direction} onChange={e=>setForm({...form,direction:e.target.value})}><option value="DEDUCTION">{local("کاهش")}</option>{form.transaction_type==="ADJUSTMENT"&&<option value="ADDITION">{local("افزایش")}</option>}</select></label><label><span>{local("مقدار *")}</span><input type="number" min="1" required value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/>{fieldError(fieldErrors,"quantity")&&<small className="field-error">{fieldError(fieldErrors,"quantity")}</small>}</label><label><span>{local("مرجع")}</span><input value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label></>}<label className="staff-form-wide"><span>{local("یادداشت")}</span>
+ {((action==="verify" && Number(form.physical_quantity)>selected.physical_quantity) ||
+  (action==="adjust" && form.direction==="ADDITION")) && <small>{copy.notes}</small>}
+ <textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label>{error&&<p className="form-error staff-form-wide">{error}</p>}<p className="staff-confirm-copy staff-form-wide">{local("این عمل قابل حذف یا بازنویسی نیست و در دفتر حرکت ثبت می‌شود.")}</p><footer className="staff-modal-actions staff-form-wide"><button type="button" onClick={()=>setAction(null)}>{local("انصراف")}</button><button className="staff-primary-action" disabled={saving}>{local("ثبت عملیات")}</button></footer></form></section></div>}
+ </main>;
+}

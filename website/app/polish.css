@@ -1,0 +1,232 @@
+/* V1 final surgical visual correction: master storefront proportions. */
+:root{--page-max:1548px;--soft-shadow:0 12px 34px #0c2f440d}
+.wrap,.page-section{width:min(var(--page-max),calc(100% - 64px))}
+.store-header{background:#fcfefdf7}
+.header-main{min-height:66px;padding-block:9px;gap:24px}
+.brand{flex-basis:145px}.brand img{width:145px;height:auto}
+.header-search input{min-height:48px;padding-inline:18px;background:#fff}
+.header-search button{min-width:58px;background:var(--teal);border-color:var(--teal)}
+.header-search button img{filter:brightness(0) invert(1);opacity:1}
+.header-nav{min-height:40px;align-items:center;padding-block:0 8px;gap:38px;font-size:13px}
+.header-nav [aria-current=page]{position:relative}.header-nav [aria-current=page]:after{content:"";position:absolute;inset-inline:12%;bottom:-8px;height:3px;border-radius:99px;background:#28b7a9}
+.store-header.is-compressed .header-main{min-height:51px;padding-block:3px}.store-header.is-compressed .header-nav{min-height:34px;padding-bottom:5px}.store-header.is-compressed .brand img{width:112px;height:auto}.store-header.is-compressed .header-search input{min-height:40px}.store-header.is-compressed .header-nav [aria-current=page]:after{bottom:-5px}
+.search-result{grid-template-columns:58px minmax(0,1fr)!important;padding:9px 12px!important}.search-result-image{width:58px;height:58px}
+
+.hero-carousel,.hero-carousel-content{min-height:378px;max-height:410px}.hero-carousel-media img{object-position:center 42%}.hero-carousel-copy{width:min(510px,43%);padding-block:38px}.hero-carousel-copy h1{font-size:clamp(36px,3.45vw,52px);max-width:510px;margin-bottom:14px}.hero-carousel-copy>p:not(.eyebrow){font-size:15px;line-height:1.65}.hero-carousel-controls{bottom:13px}
+.home-content{padding-block:22px}.home-rx-strip{min-height:106px;margin-bottom:28px;padding:18px 28px}.rx-icon-orbit{width:64px;height:64px}.rx-icon-orbit img{width:46px}.home-rx-strip h2{font-size:23px}.section{margin-block:32px}.section-heading{margin-bottom:14px}.section-heading h2{font-size:25px}
+.category-section{padding:22px;border-radius:20px}.category-rail,.product-rail{gap:14px}.category-tile{border-radius:15px}.category-tile img{height:122px}.category-tile strong{padding:10px 12px}
+.product-card{border-radius:16px;box-shadow:0 8px 26px #0c2f4409}.product-photo{height:154px;margin:10px;border-radius:12px}.product-info{padding:0 12px 12px;gap:4px}.product-info h2{min-height:36px;font-size:13px;line-height:1.45}.product-info p{font-size:10.5px;line-height:1.45}.product-info strong{font-size:16px}.product-info .product-buy{padding-top:4px}.product-info button,.product-info .product-buy .button{width:100%;min-height:32px;padding:5px 8px;border-radius:999px;background:var(--mint);color:var(--teal);font-size:10.5px}.product-info .product-buy .button:hover{background:var(--teal);color:#fff}.product-form{min-height:16px}.stock{line-height:1.35}
+.editorial-mosaic{gap:16px}.editorial-card{min-height:238px;border-radius:20px}.editorial-card>span{padding:24px}.editorial-card strong{font-size:25px}.wide-campaign{min-height:220px;border-radius:20px}.wide-campaign>span{padding:30px}.wide-campaign strong{font-size:29px}
+.home-app-promo{min-height:250px;padding:30px 42px;border-radius:22px;background:linear-gradient(115deg,#0b3448 0,#075c58 62%,#078c7d 100%)}.home-app-promo>div{position:relative;z-index:1}.home-app-promo .home-app-phones{width:300px;height:230px;object-fit:contain;object-position:center;background:transparent;border-radius:0;filter:drop-shadow(0 16px 24px #001f2755)}
+
+.page-heading{min-height:150px;display:flex;align-items:center;padding-block:25px;margin-bottom:30px}.page-heading h1{font-size:36px}.page-section{margin-block:30px 56px}.catalogue-layout{grid-template-columns:240px minmax(0,1fr);gap:30px}.filters{position:sticky;top:112px;padding:19px;border-radius:14px;background:#fff;box-shadow:var(--soft-shadow)}.filters input,.filters select{min-height:44px;background:#f8fbfa}.catalogue-top{min-height:48px}.medicine-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.medicine-grid .product-photo{height:176px}
+.shopper-category-grid{gap:16px}.shopper-category-tile img{height:200px}.health-need-heading{margin-top:34px}.health-need-card{min-height:96px;padding:14px 16px}.health-need-image{width:64px;height:64px}
+.manufacturer-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.manufacturer-card{min-height:98px;padding:16px;border-radius:14px!important}
+
+.product-detail{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:44px;align-items:start}.detail-image{min-height:420px;border-radius:20px}.detail-image img{max-height:390px}.detail-copy{padding-block:4px}.detail-copy h1{font-size:35px}.variant-picker{margin-block:17px}.facts{margin:15px 0;gap:9px}.facts>div{padding:11px}.purchase-panel{padding-top:14px}.purchase-panel strong{font-size:27px}
+
+.commerce-layout{grid-template-columns:minmax(0,1fr) 320px;gap:28px}.cart-list,.summary{border-radius:16px;background:#fff;box-shadow:var(--soft-shadow)}.cart-row{grid-template-columns:92px minmax(190px,1fr) 112px minmax(90px,auto) auto;gap:18px;padding:18px 20px}.cart-row>strong{white-space:nowrap}.summary{position:sticky;top:126px;padding:22px}.summary .button{border-radius:999px}
+
+.account-layout{grid-template-columns:240px minmax(0,1fr);gap:34px;align-items:start}.account-nav{position:sticky;top:120px;padding:10px;border-radius:14px;background:#fff;box-shadow:var(--soft-shadow)}.account-nav a{padding:12px 14px;border-radius:9px;font-size:13px}.account-nav a[aria-current=page]{box-shadow:inset 3px 0 0 #34b8ab}.account-content{min-width:0}.account-content>.section-heading{min-height:70px}.account-content>.panel,.account-content form.panel{border-radius:18px;padding:24px}.account-stats a,.address-card,.record{border-radius:14px;background:#fff;box-shadow:0 8px 24px #0c2f4408}.address-grid{gap:16px}
+.location-dialog-backdrop{position:fixed;z-index:120;inset:0;display:grid;place-items:center;padding:20px;background:#0829378f;backdrop-filter:blur(4px)}.location-dialog{width:min(470px,100%);padding:30px;border-radius:22px;background:#fff;box-shadow:0 25px 80px #061f2b55;text-align:center}.location-dialog-icon{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--mint);color:var(--teal);font-size:32px}.location-dialog h2{font-size:24px}.location-dialog p{color:var(--muted)}.location-dialog .actions{justify-content:center;margin-top:20px}
+
+.prescription-heading{padding:22px 26px}.prescription-form{padding:25px}.file-drop{min-height:255px}.rx-upload{gap:22px}
+.auth-shell{min-height:calc(100dvh - 142px);padding:32px 20px}.auth-card{width:min(445px,100%);padding:28px 30px;gap:13px}.auth-card h1{font-size:29px}.auth-card input{min-height:44px}.auth-brand{width:122px}.auth-options{justify-content:center;gap:18px;flex-wrap:wrap}
+
+.app-hero-grid{min-height:520px;grid-template-columns:1.05fr .95fr}.app-hero-copy{max-width:600px}.app-hero-copy h1{font-size:clamp(38px,4.3vw,58px)}.app-phones img{width:488px;max-height:440px;image-rendering:auto;filter:drop-shadow(0 24px 36px #0c2f4430)}.app-benefits{padding-block:38px;gap:14px}.app-benefits article{min-height:155px;padding:20px;border:1px solid #e3efed;border-radius:17px}.app-benefits article img{width:58px;height:52px;object-fit:contain;object-position:center}.app-stories{display:grid;gap:18px;padding-bottom:42px}.app-stories article{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:center;min-height:245px;padding:30px 42px;border-radius:22px;background:linear-gradient(115deg,#eff9f6,#eaf3f8);overflow:hidden}.app-stories article:nth-child(even){grid-template-columns:310px minmax(0,1fr)}.app-stories article:nth-child(even)>div{grid-column:2}.app-stories article:nth-child(even)>img{grid-column:1;grid-row:1}.app-stories h2{font-size:28px}.app-stories p{max-width:600px}.app-stories img{width:290px;height:210px;object-fit:contain;justify-self:center}.app-final-panel{margin-bottom:48px;border-radius:20px}
+
+.info-page{width:min(1200px,calc(100% - 64px));margin:38px auto 62px;padding:34px 38px}.info-page-heading{max-width:850px}.info-page-heading h1{font-size:36px}.info-document{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.info-document section{position:relative;min-height:152px;padding:24px}.info-page-about .info-document section{grid-column:1/-1;padding:32px 38px;background:linear-gradient(115deg,var(--mint),var(--blue-gray))}.info-page-help .info-document section{padding-inline-start:72px}.info-step{position:absolute;inset-inline-start:22px;top:22px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--teal);font-weight:800}.info-accordion{display:grid;gap:12px;margin-block:24px}.info-accordion details{padding:0 22px;border:1px solid var(--line);border-radius:14px;background:#fff}.info-accordion summary{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-block:18px;cursor:pointer;font-size:17px;font-weight:750;list-style:none}.info-accordion summary::-webkit-details-marker{display:none}.info-accordion summary span{color:var(--teal);font-size:22px;transition:transform .2s ease}.info-accordion details[open] summary span{transform:rotate(45deg)}.info-accordion p{padding:0 0 20px;color:var(--muted)}
+
+.state,.empty-state{max-width:760px;min-height:250px;display:flex;flex-direction:column;justify-content:center}.store-footer{border-top:1px solid #ffffff14}.service-strip{padding-block:16px}.footer-grid{padding-block:24px}.footer-bottom{padding-block:10px}
+
+@media(max-width:1100px){.wrap,.page-section{width:calc(100% - 40px)}.header-main{gap:13px}.header-nav{gap:22px}.hero-carousel,.hero-carousel-content{min-height:350px}.hero-carousel-copy{width:52%}.product-rail{grid-template-columns:repeat(4,minmax(0,1fr))}.medicine-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.catalogue-layout{grid-template-columns:210px minmax(0,1fr)}.cart-row{grid-template-columns:78px minmax(150px,1fr) 105px auto}.cart-row>.danger-link{grid-column:2/-1;justify-self:start}.app-stories article,.app-stories article:nth-child(even){grid-template-columns:minmax(0,1fr) 250px}}
+@media(max-width:767px){.wrap,.page-section{width:calc(100% - 28px)}.header-main{min-height:auto;padding-block:7px;gap:7px}.store-header.is-compressed .header-main{min-height:auto;padding-block:5px}.header-search input{min-height:40px}.header-search button{min-width:48px}.hero-carousel,.hero-carousel-content{min-height:390px;max-height:none}.hero-carousel-media img{object-position:60% center}.hero-carousel-copy{width:100%;padding-block:24px 60px}.hero-carousel-copy h1{font-size:31px}.home-rx-strip{min-height:auto}.section{margin-block:26px}.category-section{padding:17px}.product-rail .product-card{flex-basis:160px}.product-photo,.medicine-grid .product-photo{height:138px}.product-info h2{min-height:34px}.page-heading{min-height:115px;padding-block:18px}.page-heading h1{font-size:28px}.catalogue-layout{grid-template-columns:1fr}.filters{position:static}.medicine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-app-promo{min-height:235px;padding:24px}.home-app-promo .home-app-phones{width:140px;height:150px}.product-detail{grid-template-columns:1fr;gap:22px}.detail-image{min-height:290px}.commerce-layout{grid-template-columns:1fr}.cart-row{grid-template-columns:68px minmax(0,1fr) auto;gap:10px;padding:13px}.cart-row>.quantity{grid-column:2}.cart-row>strong{grid-column:3;grid-row:2}.cart-row>.danger-link{grid-column:2/-1}.summary{position:static}.account-layout{grid-template-columns:1fr;gap:15px}.account-nav{position:static;scrollbar-width:none}.account-nav::-webkit-scrollbar{display:none}.account-content>.section-heading{min-height:auto}.account-content>.panel,.account-content form.panel{padding:17px}.app-hero-grid{grid-template-columns:1fr;padding-top:28px}.app-hero-copy h1{font-size:36px}.app-phones{height:290px}.app-phones img{height:285px}.app-benefits{padding-block:27px}.app-stories article,.app-stories article:nth-child(even){grid-template-columns:1fr;padding:24px;min-height:0}.app-stories article:nth-child(even)>div,.app-stories article:nth-child(even)>img{grid-column:auto;grid-row:auto}.app-stories img{width:230px;height:170px}.info-page{width:calc(100% - 28px);padding:24px 20px}.info-page-heading h1{font-size:29px}.info-document{grid-template-columns:1fr}.info-page-help .info-document section{padding-inline-start:65px}.state,.empty-state{min-height:220px;padding:30px 20px}}
+@media(max-width:380px){.product-rail .product-card{flex-basis:150px}.home-app-promo .home-app-phones{display:none}.medicine-grid{gap:8px}.product-info{padding-inline:9px}}
+
+/* Final customer polish: editorial hierarchy, asset-aware crops and compact utility pages. */
+body{font-weight:400;color:#0d3145;background:#fbfdfd}
+h1,h2,h3{letter-spacing:-.018em}h2{font-weight:650}.eyebrow{font-weight:650;letter-spacing:.07em}.muted{line-height:1.75}
+button,.button{min-height:42px;border-radius:10px;font-weight:650}.secondary,.button.secondary{background:#fff;border-color:#c6dcda;box-shadow:none}
+
+.header-main{min-height:68px}.brand{flex-basis:152px}.brand img{width:152px}.header-search input{border-color:#c9dddc;background:#fff;box-shadow:inset 0 1px 2px #0c2f4405}.header-search input::placeholder{color:#71818a}.header-search:focus-within input{border-color:#35aa9f;box-shadow:0 0 0 3px #28b7a919}.header-search button{min-width:56px;border-radius:12px 0 0 12px}[dir=ltr] .header-search button{border-radius:0 12px 12px 0}.header-search input{border-radius:0 12px 12px 0}[dir=ltr] .header-search input{border-radius:12px 0 0 12px}.language-switch select{min-height:40px;border-radius:10px}.header-action{min-height:40px;padding-inline:4px}.search-results{margin-top:7px;border:0;border-radius:14px;box-shadow:0 18px 48px #0c2f4422}.search-result:hover,.search-result.selected{background:#edf8f5}.search-result-image{overflow:hidden;border-radius:10px;background:#f5f9f8}.search-result-image img{object-fit:contain}.search-result-copy strong{font-weight:650}.search-result-copy em{font-style:normal;color:var(--teal);font-size:10px}
+
+.hero-carousel,.hero-carousel-content{min-height:388px;max-height:420px}.hero-carousel-shade{background:linear-gradient(90deg,#e8f6f1f4 4%,#e8f6f1c7 34%,#e8f6f10d 60%)}[dir=rtl] .hero-carousel-shade{background:linear-gradient(270deg,#e8f6f1f4 4%,#e8f6f1c7 34%,#e8f6f10d 60%)}.hero-carousel-copy{width:min(500px,42%)}.hero-carousel-copy h1{font-weight:670;line-height:1.17;text-wrap:balance}.hero-carousel-copy>p:not(.eyebrow){max-width:455px}
+.section-heading h2{font-size:24px;font-weight:650;line-height:1.4;text-wrap:balance}.section-heading>a{font-weight:600}.section{margin-block:34px}
+
+.product-card{border-color:#e1eceb;box-shadow:0 7px 22px #0c2f4408;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}.product-card:hover{transform:translateY(-3px);border-color:#c6dfdc;box-shadow:0 14px 30px #0c2f4412}.product-card:hover .product-photo img{transform:scale(1.025)}.product-photo{height:174px;margin:8px;border-radius:12px;background:#f6faf9;overflow:hidden}.medicine-grid .product-photo{height:190px}.product-photo img{object-fit:contain;padding:2px;transition:transform .18s ease}.product-info{padding:2px 13px 13px;gap:5px}.product-info h2{min-height:38px;font-size:13.5px;font-weight:650;line-height:1.45}.product-info p{color:#6b7b84}.product-info .product-variant{color:#405d6c}.product-info .product-generic,.product-info .product-form{font-weight:400}.product-info>strong{margin-top:2px;font-size:17px;font-weight:700;color:#075e57}.badge{align-self:flex-start;border-radius:999px;background:#fff0ed;color:#a44b40;font-weight:550}.stock{font-weight:500}.product-info button,.product-info .product-buy .button{min-height:35px;border-radius:10px;font-weight:650}.category-tile{overflow:hidden}.category-tile img{object-fit:cover;transition:transform .22s ease}.category-tile:hover img{transform:scale(1.025)}
+
+.editorial-mosaic{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.editorial-card{aspect-ratio:2.28/1;min-height:0;border-radius:20px;color:#0d3145;background:#eaf7f3}.editorial-card img{object-fit:cover;object-position:center}.editorial-card:after{background:linear-gradient(90deg,#eaf7f3fc 0,#eaf7f3e8 24%,#eaf7f338 43%,transparent 58%)}[dir=rtl] .editorial-card:after{background:linear-gradient(90deg,#eaf7f3fc 0,#eaf7f3e8 24%,#eaf7f338 43%,transparent 58%)}.editorial-card>span{position:absolute;left:0;bottom:0;z-index:1;width:39%;max-width:none;padding:24px 20px;text-align:start}.editorial-card strong{font-size:clamp(19px,1.55vw,25px);font-weight:670;line-height:1.35;text-wrap:balance}.editorial-card small{font-size:12px;line-height:1.65}.editorial-card:hover{color:#0d3145}
+.wide-campaign{aspect-ratio:5.8/1;min-height:214px;border-radius:22px;background:#edf7f5}.wide-campaign>img{object-fit:cover;object-position:center;filter:saturate(1.03) contrast(1.02)}.wide-campaign:after,[dir=rtl] .wide-campaign:after{background:linear-gradient(90deg,#edf7f5fc 0,#edf7f5e9 22%,#edf7f545 39%,transparent 55%)}.wide-campaign>span{position:absolute;left:0;z-index:1;width:32%;padding:28px 30px;text-align:start}.wide-campaign strong{font-size:clamp(24px,2vw,31px);font-weight:670;line-height:1.35;text-wrap:balance}.wide-campaign small{line-height:1.65}
+.home-app-promo{display:grid;grid-template-columns:minmax(0,3fr) minmax(310px,2fr);min-height:275px;padding:24px 38px;overflow:hidden}.home-app-promo>div{align-self:center;max-width:680px}.home-app-promo h2{font-size:30px;font-weight:650;line-height:1.35}.home-app-promo .home-app-phones{justify-self:center;align-self:end;width:min(100%,420px);height:auto;max-height:252px;margin-bottom:-24px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 18px 25px #001f2752)}.home-app-promo .actions{margin-top:18px}.home-app-promo .actions span{color:#c6eae5}
+
+.page-heading{position:relative;isolation:isolate;min-height:132px;padding-block:20px;margin-bottom:26px;overflow:hidden;border-bottom:1px solid #dcebea;background:linear-gradient(105deg,#f8fcfb 0,#edf8f6 62%,#f3f8fb 100%)}.page-heading:after{content:"";position:absolute;z-index:-1;width:180px;height:180px;inset-inline-end:9%;top:-104px;border:26px solid #fff8;border-radius:50%}.page-heading .wrap{position:relative}.page-heading .crumb{font-size:10.5px;margin-bottom:4px}.page-heading-eyebrow{margin:0 0 1px;color:#168f85;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.page-heading h1{margin:0;font-size:clamp(32px,2.7vw,40px);font-weight:660;line-height:1.25}.page-heading p:last-child{max-width:640px;margin:4px 0 0;color:#607783;font-size:12px}.page-heading-categories{background:linear-gradient(105deg,#fbfdfc,#edf8f3 62%,#fff8ed)}.page-heading-categories:after{border-color:#dff2eb88;top:-68px}.page-heading-manufacturers{background:linear-gradient(105deg,#fbfdfd,#eff7fb 64%,#edf8f5)}.page-heading-manufacturers:after{width:150px;height:150px;border-width:20px;border-color:#dcecf388}.page-section{margin-block:26px 52px}
+
+.catalogue-layout{gap:26px}.filters{border:0;padding:20px;border-radius:14px;background:#f6faf9;box-shadow:none}.filters>strong{font-size:17px;font-weight:650}.filters label{color:#385565;font-weight:520}.filters input,.filters select{border-color:#d7e5e4;background:#fff}.filters>button{border-radius:10px}.catalogue-top{padding-bottom:10px;border-bottom:1px solid #e2eceb}.catalogue-top>span{color:#536d79}.catalogue-top select{min-height:40px;background:#fff}.mobile-filter{border-radius:10px}.medicine-grid{gap:18px}
+.shopper-category-grid{gap:18px}.shopper-category-tile{border:0;background:#fff;box-shadow:0 7px 24px #0c2f440b}.shopper-category-tile img{height:auto;aspect-ratio:1.58/1;object-fit:cover}.shopper-category-tile strong{font-size:14px;font-weight:650}.health-need-grid{gap:12px}.health-need-card{min-height:86px;border-color:#e0ebea;border-radius:13px;background:#fff}.health-need-card strong{font-weight:600}.manufacturer-card{min-height:90px;border-color:#e1eceb!important;box-shadow:none!important;transition:transform .18s ease,border-color .18s ease,background .18s ease}.manufacturer-card:hover{transform:translateY(-2px);border-color:#bcdcd8!important;background:#f9fcfb}.manufacturer-card strong{display:block;font-weight:650;unicode-bidi:isolate}.manufacturer-card small{display:block;margin-top:3px;color:#74838b}
+
+.auth-shell{min-height:calc(100dvh - 140px);padding:28px 16px;background:radial-gradient(circle at 10% 20%,#e8f7f2 0 12%,transparent 12.2%),radial-gradient(circle at 90% 82%,#eef6fa 0 14%,transparent 14.2%)}.auth-card{width:min(430px,100%);padding:27px 30px;border:0;border-radius:18px;box-shadow:0 18px 55px #0c2f4412}.auth-card h1{font-size:28px;font-weight:660}.auth-card label>span{font-weight:520}.auth-card input{border-color:#d4e4e2;background:#f8fbfa;border-radius:10px}.auth-card .primary{min-height:46px}.auth-return-note{border-radius:9px}.google-button-wrap,.google-button-host,.google-button-host>div{width:100%!important}.google-entry-unavailable{display:grid;gap:5px}.google-entry-button{width:100%;min-height:44px;border:1px solid #d2dce2;border-radius:8px;background:#fff;color:#263238;font-weight:600}.google-entry-button:disabled{opacity:1;cursor:not-allowed}.google-entry-unavailable small{text-align:center;color:#78868d;font-size:10px}.google-unavailable{font-size:11px}.auth-switch{line-height:1.65}.auth-route-loading{min-height:45vh;display:grid;place-items:center}
+.forgot-password-page .info-page{width:min(680px,calc(100% - 32px));margin-block:50px;padding:30px 34px}.forgot-password-page .info-page-heading{margin-bottom:18px}.forgot-password-page .info-page-heading h1{font-size:31px}.forgot-password-page .info-document{grid-template-columns:1fr}.forgot-password-page .info-document section{min-height:0;padding:20px;border:0;border-radius:12px;background:#eff7fa}.forgot-password-page .button{margin-top:16px}
+.state,.empty-state{min-height:200px;padding:28px 24px;border-radius:18px;background:#f1f7fa}.state h2,.empty-state h2{font-weight:650}.state-symbol{margin-bottom:10px}.cart-empty-state{min-height:210px}.store-footer{margin-top:34px}.footer-grid nav{line-height:1.8}.service-strip>div{font-weight:520}.mobile-bottom{padding-bottom:max(8px,env(safe-area-inset-bottom))}.mobile-bottom a{display:grid;justify-items:center;gap:1px;min-width:48px;border-radius:8px;color:#60727b}.mobile-bottom a>span{font-size:16px;line-height:1}.mobile-bottom a[aria-current=page]{color:var(--teal);font-weight:650;background:#eef8f5}
+
+.app-hero-copy h1{font-weight:660;line-height:1.2;text-wrap:balance}.app-benefits h2,.app-stories h2{font-weight:650}.app-benefits article{border:0;background:#fff;box-shadow:0 8px 26px #0c2f4408}.app-stories article{background:linear-gradient(115deg,#f1f9f7,#edf5f9)}
+
+@media(max-width:1100px){.editorial-card{aspect-ratio:2/1}.editorial-card>span{width:43%;padding:20px 17px}.wide-campaign{aspect-ratio:4.5/1;min-height:0}.home-app-promo{grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr)}.medicine-grid .product-photo{height:176px}}
+@media(max-width:767px){
+  h1,h2,h3{text-wrap:balance}.header-main{grid-template-columns:38px minmax(78px,1fr) auto 38px 38px;gap:5px;padding-block:7px}.menu-toggle,.header-action{min-width:38px;min-height:38px}.brand img,.store-header.is-compressed .brand img{width:106px;height:auto}.language-switch select{min-height:38px;max-width:76px;padding:5px}.header-search{margin-top:2px}.header-search input{min-height:42px}.header-search button{min-width:50px}.search-results{margin-top:5px}.search-result{grid-template-columns:52px minmax(0,1fr)!important}.search-result-image{width:52px;height:52px}
+  .hero-carousel,.hero-carousel-content{min-height:355px}.hero-carousel-media img{object-position:64% center}.hero-carousel-shade,[dir=rtl] .hero-carousel-shade{background:linear-gradient(0deg,#e8f6f1f8 2%,#e8f6f1de 36%,#e8f6f119 68%)}.hero-carousel-copy{padding-block:20px 54px}.hero-carousel-copy h1{max-width:330px;font-size:clamp(27px,8vw,31px);line-height:1.18}.hero-carousel-copy>p:not(.eyebrow){max-width:315px;font-size:12.5px;line-height:1.65}.hero-carousel-copy .button{min-height:39px;padding:7px 15px}.section{margin-block:27px}.section-heading{align-items:flex-start}.section-heading h2{max-width:78%;font-size:20px;line-height:1.45}
+  .product-rail .product-card{flex-basis:158px}.product-photo,.medicine-grid .product-photo{height:148px;margin:6px}.product-info{padding:1px 9px 10px}.product-info h2{min-height:36px;font-size:11.5px;line-height:1.5}.product-info>strong{font-size:15px}.product-info button,.product-info .product-buy .button{min-height:36px;font-size:10px}
+  .editorial-mosaic{grid-template-columns:1fr;gap:13px}.editorial-card{aspect-ratio:auto;min-height:205px}.editorial-card img{object-position:58% center}.editorial-card:after,[dir=rtl] .editorial-card:after{background:linear-gradient(0deg,#0d3145d9 0,#0d31455c 43%,transparent 72%)}.editorial-card>span{inset:auto 0 0;width:100%;padding:22px;color:#fff}.editorial-card strong{font-size:21px;line-height:1.35}.editorial-card:hover{color:#fff}.editorial-card small{max-width:88%}
+  .wide-campaign{aspect-ratio:auto;min-height:220px}.wide-campaign>img{object-position:58% center}.wide-campaign:after,[dir=rtl] .wide-campaign:after{background:linear-gradient(0deg,#edf7f5f9 0,#edf7f5d5 34%,transparent 64%)}.wide-campaign>span{inset:auto 0 0;width:100%;padding:20px 22px}.wide-campaign strong{font-size:23px}.wide-campaign small{max-width:88%}
+  .home-app-promo{grid-template-columns:1fr;gap:8px;min-height:0;padding:25px 22px 0;text-align:start}.home-app-promo h2{font-size:23px}.home-app-promo .home-app-phones{grid-row:2;width:min(100%,300px);max-height:218px;margin:0 auto -1px}.home-app-promo .actions{margin-top:14px}.home-app-promo .actions span{font-size:11px}
+  .page-heading{min-height:110px;padding-block:15px;margin-bottom:20px}.page-heading:after{width:130px;height:130px;top:-76px;border-width:19px}.page-heading h1{font-size:clamp(27px,7.5vw,31px)}.page-heading p:last-child{max-width:85%;font-size:11px}.page-heading .crumb{font-size:9.5px}.page-section{margin-block:21px 38px}
+  .filters.is-open{grid-template-columns:1fr;padding:17px}.catalogue-top{align-items:center}.medicine-grid{gap:10px}.shopper-category-grid{gap:10px}.shopper-category-tile img{height:auto;aspect-ratio:1.36/1}.shopper-category-tile strong{font-size:11.5px}.health-need-card{min-height:78px}.manufacturer-grid{grid-template-columns:1fr}.manufacturer-card{min-height:76px}
+  .auth-shell{min-height:calc(100dvh - 120px);padding:20px 14px}.auth-card{padding:23px 20px;border-radius:15px}.auth-card h1{font-size:26px}.auth-card input{min-height:43px}.forgot-password-page .info-page{margin-block:28px 44px;padding:24px 20px}.forgot-password-page .info-page-heading h1{font-size:27px}
+  .state,.empty-state{min-height:180px;padding:25px 18px}.app-hero-copy h1{font-size:34px}.app-phones{height:275px}.app-phones img{height:275px}.app-benefits h2{line-height:1.45}.store-footer{margin-bottom:62px}.mobile-bottom{min-height:58px;padding-top:6px}.mobile-bottom a{font-size:9px;padding:4px 5px}
+}
+@media(max-width:380px){.header-main{grid-template-columns:36px minmax(68px,1fr) auto 36px 36px}.brand img,.store-header.is-compressed .brand img{width:94px}.language-switch select{max-width:68px}.hero-carousel,.hero-carousel-content{min-height:340px}.hero-carousel-copy h1{font-size:27px}.product-rail .product-card{flex-basis:150px}.home-app-promo .home-app-phones{display:block;width:250px;max-height:190px}.section-heading h2{font-size:19px}.editorial-card{min-height:195px}.wide-campaign{min-height:210px}.medicine-grid{gap:8px}.product-info{padding-inline:8px}}
+
+.wide-campaign{width:100%}
+.footer-grid>div img{width:140px;height:auto}
+@media(max-width:767px){.footer-grid>div img{width:110px;height:auto}}
+
+/* Acceptance refinement: clearer controls, editorial media rules and narrow-screen rhythm. */
+.media-editorial{object-fit:cover}
+.media-product,.media-logo{object-fit:contain}
+
+.hero-carousel-controls{position:absolute;inset:0;display:block;pointer-events:none}
+.carousel-arrow{position:absolute;top:50%;z-index:2;width:40px;min-width:40px;min-height:40px;padding:0;border:1px solid #ffffffb8;border-radius:50%;background:#ffffffd9;color:#0b625d;box-shadow:0 8px 24px #0c2f4420;font-size:25px;line-height:1;pointer-events:auto;transform:translateY(-50%);transition:background .18s ease,color .18s ease,transform .18s ease}
+.carousel-arrow-previous{inset-inline-start:clamp(14px,2.7vw,42px)}
+.carousel-arrow-next{inset-inline-end:clamp(14px,2.7vw,42px)}
+.carousel-arrow:hover{background:#0b756d;color:#fff;transform:translateY(-50%) scale(1.04)}
+.carousel-arrow:focus-visible,.carousel-dots button:focus-visible{outline:3px solid #0a7068;outline-offset:3px}
+.carousel-dots{position:absolute;bottom:15px;left:50%;display:flex;gap:7px;pointer-events:auto;transform:translateX(-50%)}
+.carousel-dots button{border:1px solid #0b625d66;background:#ffffffd9;box-shadow:0 2px 8px #0c2f4417}
+.carousel-dots button[aria-current=true]{background:#0b756d;border-color:#0b756d}
+
+.page-heading{width:min(var(--page-max),calc(100% - 64px));min-height:142px;margin:22px auto 28px;border:1px solid #deecea;border-radius:20px;box-shadow:0 10px 30px #0c2f4408}
+.page-heading:before{content:"";position:absolute;z-index:-1;width:34%;height:100%;inset-inline-end:0;top:0;background:linear-gradient(135deg,transparent 12%,#ffffff70);clip-path:polygon(30% 0,100% 0,100% 100%,0 100%)}
+.page-heading .wrap{width:calc(100% - 56px)}
+
+.product-info .product-variant,.product-info .product-generic,.product-info .product-form{min-height:16px}
+.product-info .is-placeholder{visibility:hidden}
+.badge-slot{display:flex;align-items:center;min-height:21px}
+.product-info>strong{min-height:26px;display:flex;align-items:center;line-height:1.35}
+
+.editorial-rx .media-editorial,.editorial-vitamins .media-editorial,.wide-campaign .media-editorial{object-position:center}
+.editorial-card>span,.wide-campaign>span{filter:drop-shadow(0 1px 0 #ffffff70)}
+.manufacturer-card{background:linear-gradient(135deg,#fff 0,#fbfdfd 100%)}
+.manufacturer-mark{box-shadow:inset 0 0 0 1px #c9e5e2}
+.health-need-card:hover,.manufacturer-card:hover{box-shadow:0 10px 26px #0c2f440c!important}
+.catalogue-layout>.state,.catalogue-layout>div>.state{max-width:620px;min-height:205px;margin-block:18px}
+
+.app-benefits article img{padding:7px;border-radius:14px;background:#eaf7f4}
+.app-benefits article h2{line-height:1.55}
+.app-stories article:nth-child(2){background:linear-gradient(115deg,#eef6fa,#f4f9f7)}
+.app-stories .eyebrow{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;color:#0b756d;letter-spacing:0}
+.app-final-panel>img{object-fit:contain}
+
+.store-footer{margin-top:28px}
+.service-strip{gap:12px;padding-block:13px}
+.service-strip>div{min-height:43px;padding:8px 12px}
+.footer-grid{gap:22px;padding-block:21px}
+.footer-grid nav{gap:5px;line-height:1.65}
+
+@media(max-width:1100px){
+  .page-heading{width:calc(100% - 40px)}
+}
+
+@media(max-width:860px){
+  .catalogue-layout{grid-template-columns:1fr;gap:14px}
+  .mobile-filter{display:inline-flex;width:max-content}
+  .filters{display:none;position:static}
+  .filters.is-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:17px}
+}
+
+@media(max-width:767px){
+  .hero-carousel,.hero-carousel-content{min-height:344px}
+  .hero-carousel-copy{padding-block:18px 50px}
+  .hero-carousel-copy h1{max-width:310px;font-size:clamp(25px,7.3vw,29px);line-height:1.2}
+  .hero-carousel-copy>p:not(.eyebrow){max-width:300px;font-size:12px;line-height:1.6}
+  .carousel-arrow{display:none}
+  .carousel-dots{bottom:12px;gap:6px}
+  .carousel-dots button{width:7px;min-width:7px;height:7px;min-height:7px}
+  .carousel-dots button[aria-current=true]{width:21px}
+
+  .page-heading{width:calc(100% - 28px);min-height:112px;margin:14px auto 20px;padding-block:14px;border-radius:16px}
+  .page-heading .wrap{width:calc(100% - 32px)}
+  .page-heading h1{font-size:clamp(25px,7vw,29px);line-height:1.3}
+  .page-heading p:last-child{margin-top:2px}
+
+  .section-heading h2{max-width:80%;font-size:clamp(18px,5.25vw,21px);line-height:1.42}
+  .product-info h2{font-size:clamp(11px,3.1vw,12px);line-height:1.45}
+  .product-info>strong{font-size:clamp(14px,4vw,16px)}
+  .badge-slot{min-height:19px}
+  .editorial-card{min-height:194px}
+  .editorial-card strong{font-size:clamp(18px,5.3vw,21px)}
+  .wide-campaign{min-height:205px}
+  .wide-campaign strong{font-size:clamp(20px,6vw,23px)}
+  .editorial-card>span,.wide-campaign>span{padding:18px}
+
+  .shopper-category-tile strong{min-height:40px;display:flex;align-items:center;line-height:1.45}
+  .health-need-card strong{font-size:12px;line-height:1.45}
+  .manufacturer-card strong{font-size:12.5px;line-height:1.45}
+  .manufacturer-card small{font-size:10px}
+
+  .app-hero-copy h1{font-size:clamp(31px,9vw,36px);line-height:1.18}
+  .app-benefits article{min-height:132px}
+  .app-stories article,.app-stories article:nth-child(even){gap:12px;padding:21px}
+  .app-stories h2{font-size:21px;line-height:1.4}
+
+  .service-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .service-strip>div{min-height:40px;padding:7px 9px}
+  .footer-grid{gap:15px;padding-block:18px}
+}
+
+@media(max-width:380px){
+  .hero-carousel,.hero-carousel-content{min-height:326px}
+  .hero-carousel-copy h1{max-width:275px;font-size:24px}
+  .hero-carousel-copy>p:not(.eyebrow){font-size:11.5px}
+  .page-heading{min-height:104px}
+  .page-heading h1{font-size:24px}
+  .page-heading-eyebrow{font-size:8.5px}
+  .section-heading h2{font-size:18px}
+  .product-info{gap:4px}
+  .product-info .product-variant,.product-info .product-generic,.product-info .product-form{min-height:15px}
+  .editorial-card{min-height:184px}
+  .wide-campaign{min-height:195px}
+  .app-benefits article{min-height:0}
+  .app-stories h2{font-size:19px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .carousel-arrow,.product-card,.product-photo img,.category-tile,.category-tile img,.health-need-card,.manufacturer-card{transition:none!important}
+}
+
+.customer-demo {padding:3px 12px;margin:0;background:#e7f3ef;color:#20594e;text-align:center;font-size:.7rem;line-height:1.5;}
+.recent-medicines {margin-block:20px;} .recent-medicines h2 {margin-block:0 10px;}
+.site-shell .filters {background:#fff;padding:18px;border:1px solid #d9e5e0;border-radius:12px;color:#23453c;}
+.site-shell .filters>strong {font-size:1rem;} .site-shell .filters label {font-size:.82rem;}
+.site-shell .filters input:not([type=checkbox]),.site-shell .filters select {background:#f9fbfa;border-radius:7px;}
+@media(max-width:767px) {
+.site-shell .catalogue-top {display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 0 8px;padding:3px;background:#f6f9f7;border:1px solid #dfebe4;border-radius:8px;}
+.site-shell .catalogue-top .mobile-filter {display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;padding:5px 8px;margin:0;color:#166852;background:#fff;}
+.site-shell .catalogue-top .mobile-filter::after {content:none;}
+.site-shell .catalogue-top span,.site-shell .catalogue-top label {font-size:.68rem;}
+.site-shell .catalogue-top select {max-width:27vw;min-height:44px;}
+.site-shell .filters.is-open {padding:12px;margin:0 0 8px;}
+}
+.pack-image-caption {position:absolute;inset-inline:0;bottom:4px;text-align:center;color:#48675b;font-size:.75rem;line-height:1.4;}
+.pack-purchase,.cart-authorization,.authorized-packs>div,.order-pack-line>div {display:grid;gap:4px;min-width:0;}
+.pack-purchase>p,.pack-quantity {margin:0 0 6px;}
+.pack-quantity {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.pack-quantity .quantity button {background:white;color:#155f4a;min-width:44px;}
+.cart-authorization {margin-block:7px;color:#205c47;}
+.authorized-packs>div {padding-block:10px;border-block-end:1px solid #dce8e2;}
+.order-pack-line {display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;padding-block:12px;border-block-end:1px solid #dce8e2;}
+.order-pack-line img,.order-card img {object-fit:contain;border-radius:7px;background:#f4f8f6;}
+.order-pack-line small,.authorized-packs small {color:#547164;}
+@media(max-width:767px) {
+  .pack-purchase,.order-title,.checkout-button {scroll-margin-bottom:calc(80px + env(safe-area-inset-bottom));}
+  .order-pack-line {grid-template-columns:48px minmax(0,1fr) auto;gap:7px;font-size:.8rem;}
+  .order-pack-line img {width:48px;height:48px;}
+}

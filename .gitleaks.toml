@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public preferences keys shared by the website and Flutter"
+regexes = ['''^darmalton_guest_prompt_seen_v1$''', '''^darmalton_favorite_skus_v1$''']

@@ -1,0 +1,19 @@
+/* Persian Shop's 2/3/4-column grid. Keep explicit category contexts on the same responsive track. */
+:global(.ps-store) .grid {
+  direction: rtl;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.55vw, 24px);
+  align-items: stretch;
+}
+@media (max-width: 1199px) {
+  :global(.ps-store) .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  :global(.ps-store) .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 309px) {
+  :global(.ps-store) .grid { grid-template-columns: minmax(0, 1fr); }
+}

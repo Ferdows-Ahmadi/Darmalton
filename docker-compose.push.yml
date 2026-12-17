@@ -1,0 +1,21 @@
+# Optional FCM worker. Requires an existing authorized sender identity.
+services:
+  push:
+    extends:
+      file: docker-compose.production.yml
+      service: scheduler
+    environment:
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:?FCM project required}
+      FCM_ANDROID_PACKAGE: ${FCM_ANDROID_PACKAGE:-com.darmalton.pharmacy}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/fcm-identity
+    entrypoint: ["python", "/app/manage.py"]
+    command: ["push_worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; exit(int(not 0 <= time.time() - os.stat('/tmp/darmalton-push.ok').st_mtime < 150))"]
+      interval: 45s
+      timeout: 5s
+      retries: 2
+    secrets: [fcm-identity]
+secrets:
+  fcm-identity:
+    file: ${DARMALTON_FCM_IDENTITY_SOURCE:?set the authorized service account file}

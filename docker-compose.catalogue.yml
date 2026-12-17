@@ -1,0 +1,16 @@
+# Apply with docker-compose.production.yml for the existing pharmacy only.
+# Keep this private, deployment-specific report outside the image and source tree.
+x-availability: &availability
+  type: bind
+  source: ${DARMALTON_PHARMACY_REPORT:?Select the preserved release report}
+  target: /app/catalog/pharmacy_report.json
+  read_only: true
+  bind:
+    create_host_path: false
+services:
+  backend:
+    volumes:
+      - *availability
+  scheduler:
+    volumes:
+      - *availability

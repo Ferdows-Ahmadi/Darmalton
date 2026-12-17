@@ -1,0 +1,1399 @@
+{
+  "TEST-DSLD-47368": {
+    "source_url": "https://dsld.od.nih.gov/label/47368",
+    "source_sha256": "726273e466d3d1564a893e9c3b3018d68a47f1abc58641c07f3f2ebca64cd6a4",
+    "ingredients": [
+      "Gentian root powder",
+      "Dandelion leaf powder",
+      "Ginger root powder",
+      "Fenugreek seed powder",
+      "Blessed Thistle powder",
+      "Eurycoma longifolia Jack powder",
+      "Juniper berry powder",
+      "Damiana powder",
+      "Marjoram leaf powder"
+    ]
+  },
+  "TEST-DSLD-249409": {
+    "source_url": "https://dsld.od.nih.gov/label/249409",
+    "source_sha256": "8b058780c24c39c9e2cf7a5dd8a81be55497f35643883f7e347aa2cad0f481b6",
+    "ingredients": [
+      "EATMOR proprietary blend",
+      "Gentiana lutea, Powder",
+      "Centaurium erythraea powder",
+      "Zingiber officinale root powder",
+      "Medicago sativa powder",
+      "Curcuma longa"
+    ]
+  },
+  "TEST-DSLD-252006": {
+    "source_url": "https://dsld.od.nih.gov/label/252006",
+    "source_sha256": "e2d058b7d6b7166c6b24062e0d47923d72975533ed01142dca1e309c7e3ffcae",
+    "ingredients": [
+      "Vitamin B1",
+      "Vitamin B3",
+      "Vitamin B5",
+      "Vitamin B6",
+      "Creatine Monohydrate",
+      "Maca root extract",
+      "Fenugreek extract",
+      "L-Lysine",
+      "Saw Palmetto extract",
+      "Epicatechin",
+      "Rose Hips",
+      "Blossom powder",
+      "Black Pepper extract"
+    ]
+  },
+  "TEST-DSLD-268319": {
+    "source_url": "https://dsld.od.nih.gov/label/268319",
+    "source_sha256": "bb9e8b9fc6a1428ea60f7ab6b3dc8e3615b2a8f89c6472e7a3f7e9d3ce3cec8f",
+    "ingredients": [
+      "Punarnava, Powder"
+    ]
+  },
+  "TEST-DSLD-331826": {
+    "source_url": "https://dsld.od.nih.gov/label/331826",
+    "source_sha256": "fd72c07f857f9f6bd87e809c1cad4a74242af6441054cae1e4b719f5bb1e8c45",
+    "ingredients": [
+      "Proprietary Formula",
+      "Amalaki",
+      "Ashwagandha",
+      "Fenugreek",
+      "Skullcap",
+      "Fennel",
+      "Ginger"
+    ]
+  },
+  "TEST-DSLD-313016": {
+    "source_url": "https://dsld.od.nih.gov/label/313016",
+    "source_sha256": "66eeeff7c07644ca8c44a75a21fd590413cea84e7eef045568a70ecea4413210",
+    "ingredients": [
+      "Calories",
+      "Total Fat",
+      "Cholesterol",
+      "Sodium",
+      "Total Carbohydrates",
+      "Dietary Fiber",
+      "Fiber, Soluble",
+      "Protein",
+      "Vitamin B3",
+      "Vitamin B5",
+      "Vitamin B1",
+      "Pyridoxal 5-Phosphate",
+      "Proprietary Blend",
+      "Creatine Monohydrate",
+      "Peruvian Maca, Powder",
+      "Fenugreek Seed Extract",
+      "Blessed Thistle, Powder",
+      "Chamomile Flower Extract",
+      "Saw Palmetto Berry Extract",
+      "L-Lysine Hydrochloride",
+      "Kudzu, Powder"
+    ]
+  },
+  "TEST-DSLD-257936": {
+    "source_url": "https://dsld.od.nih.gov/label/257936",
+    "source_sha256": "91b497f841970f38880f21c9a07e7c5696adf66a2cc750129682686505161207",
+    "ingredients": [
+      "Lemongrass"
+    ]
+  },
+  "TEST-DSLD-278912": {
+    "source_url": "https://dsld.od.nih.gov/label/278912",
+    "source_sha256": "d4dc1ed7ac46366d8fb3aba22b989ed98b3de23bf80b1c6bf4c1678bfb26293d",
+    "ingredients": [
+      "Wormwood Aerial Part Extract"
+    ]
+  },
+  "TEST-DSLD-305605": {
+    "source_url": "https://dsld.od.nih.gov/label/305605",
+    "source_sha256": "3c3c6867514a84cb508b770d36f1aa60c20509e7ae148445c56e7d802aca2f15",
+    "ingredients": [
+      "Cardamom"
+    ]
+  },
+  "TEST-DSLD-31994": {
+    "source_url": "https://dsld.od.nih.gov/label/31994",
+    "source_sha256": "e3d3c0491822c7f5a4e67bc5dbbd5d29394c6e207bf8e27de507caebdd23ad0e",
+    "ingredients": [
+      "Ginkgo biloba leaf extract"
+    ]
+  },
+  "TEST-DSLD-313332": {
+    "source_url": "https://dsld.od.nih.gov/label/313332",
+    "source_sha256": "083cf386fa0da3b1b10e2963849342b60d24763ee56d55d7574958c1faa58b2e",
+    "ingredients": [
+      "Bacopa Aerial Parts Extract",
+      "Rhodiola root extract",
+      "Holy Basil, Powder"
+    ]
+  },
+  "TEST-DSLD-282070": {
+    "source_url": "https://dsld.od.nih.gov/label/282070",
+    "source_sha256": "29e2e50956107e111286fd1179a5ebdf4f4e2530158b34ae206c2d3eb97700cb",
+    "ingredients": [
+      "Proprietary Blend",
+      "Ginkgo biloba Leaf Glycerite Liquid Extract",
+      "Periwinkle Glycerite Liquid Extract",
+      "Sage Glycerite Liquid Extract"
+    ]
+  },
+  "TEST-DSLD-338622": {
+    "source_url": "https://dsld.od.nih.gov/label/338622",
+    "source_sha256": "c1f51ed980acdcb56622a6e59b9d1d53619be4fda0ab371f1b683d55819d4733",
+    "ingredients": [
+      "Ginkgo",
+      "Gotu Kola",
+      "Fo-Ti",
+      "Club Moss",
+      "Omega-3 Fatty Acid",
+      "Dimethylaminoethanol",
+      "Vinpocetine",
+      "Rosemary"
+    ]
+  },
+  "TEST-DSLD-249419": {
+    "source_url": "https://dsld.od.nih.gov/label/249419",
+    "source_sha256": "d2186213cfe85eba79bd9c15b1f6f5d6172bf3f24e18d9c3330eb20d4cc0e1f5",
+    "ingredients": [
+      "Proprietary Blend",
+      "Ginkgo",
+      "Gotu Kola",
+      "Green Tea",
+      "Codonopsis",
+      "Licorice",
+      "Rhodiola"
+    ]
+  },
+  "TEST-DSLD-257083": {
+    "source_url": "https://dsld.od.nih.gov/label/257083",
+    "source_sha256": "62ae05845c4aa98b159123b9f21fb613ca0e8bf303bb0a046964021869975d94",
+    "ingredients": [
+      "Memory Support Blend",
+      "Ginkgo biloba (leaves) extract",
+      "Panax ginseng C.A. Meyer"
+    ]
+  },
+  "TEST-DSLD-30772": {
+    "source_url": "https://dsld.od.nih.gov/label/30772",
+    "source_sha256": "fc7cd1de7a6c598a807e28971e7c98eeb086dc944cb802b22da8e82d3ebf5de8",
+    "ingredients": [
+      "Calories",
+      "Calories from Fat",
+      "Total Fat",
+      "Vitamin A",
+      "Vitamin C",
+      "Vitamin D3",
+      "Vitamin E",
+      "Thiamine",
+      "Riboflavin",
+      "Niacin/Niacinamide",
+      "Vitamin B-6",
+      "Folic Acid",
+      "Vitamin B12",
+      "Biotin",
+      "Pantothenic Acid",
+      "Calcium",
+      "Iodine",
+      "Magnesium",
+      "Zinc",
+      "Selenium",
+      "Manganese",
+      "Chromium",
+      "Molybdenum",
+      "Potassium",
+      "Alpha-GPC",
+      "Choline",
+      "Inositol",
+      "Citrus Bioflavonoid Complex",
+      "PABA",
+      "Vanadium",
+      "Boron",
+      "Trace Elements",
+      "L-Cysteine/N-Acetyl-L-Cysteine",
+      "L-Methionine",
+      "Glutamic Acid",
+      "Betaine",
+      "Marine Lipid Triglycerides",
+      "Docosahexaenoic Acid",
+      "Eicosapentaenoic Acid",
+      "Huperzine A",
+      "Ginkgo biloba",
+      "Phosphatidylserine",
+      "Acetyl-L-Carnitine"
+    ]
+  },
+  "TEST-DSLD-335186": {
+    "source_url": "https://dsld.od.nih.gov/label/335186",
+    "source_sha256": "fe67cc18f8283d8362eecb8918ae565ecb13e824476d9668487184510ae17b30",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Magnesium",
+      "Magtein",
+      "Cognizine"
+    ]
+  },
+  "TEST-DSLD-233004": {
+    "source_url": "https://dsld.od.nih.gov/label/233004",
+    "source_sha256": "54e1e2d1839d87e552789dfd28c65d0dc4c35cd0532215ac35f2d1765cf76846",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Vitamin A",
+      "Vitamin C",
+      "Vitamin D3",
+      "Vitamin E",
+      "Thiamine",
+      "Riboflavin",
+      "Niacin",
+      "Vitamin B6",
+      "Biotin",
+      "Pantothenic Acid",
+      "Calcium",
+      "Iodine",
+      "Magnesium",
+      "Zinc",
+      "Manganese",
+      "Chromium",
+      "Fruit and Vegetable Powder Blend",
+      "Strawberry powder",
+      "Tart Cherry powder",
+      "Blackberry powder",
+      "Blueberry powder",
+      "Raspberry powder",
+      "Beet powder",
+      "Carrot powder",
+      "Spinach powder",
+      "Broccoli powder",
+      "Tomato powder",
+      "Kale powder",
+      "Cabbage powder",
+      "Parsley powder",
+      "Brussels Sprout powder",
+      "Green Bell Pepper powder",
+      "Cucumber powder",
+      "Celery powder",
+      "Garlic powder",
+      "Ginger powder",
+      "Green Onion powder",
+      "Cauliflower powder",
+      "Asparagus powder",
+      "Lutein",
+      "Boron Glycinate"
+    ]
+  },
+  "TEST-DSLD-73391": {
+    "source_url": "https://dsld.od.nih.gov/label/73391",
+    "source_sha256": "aa701ba513fa87513687f5fb48f2de1b56c06c0d2c4f827cd8693003dd1c7c65",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Sugar",
+      "Calcium",
+      "Proprietary Blend",
+      "Carrot aqueous extract",
+      "Hibiscus aqueous extract",
+      "Spinach aqueous extract",
+      "Rose Hip aqueous extract"
+    ]
+  },
+  "TEST-DSLD-337027": {
+    "source_url": "https://dsld.od.nih.gov/label/337027",
+    "source_sha256": "5ede9d7e54a8e3e985eb91d36c8da337bbd05e2ef19e96f4ad9345cd6f7f6a2b",
+    "ingredients": [
+      "Iron",
+      "Vitamin C",
+      "Calories",
+      "Total Fat",
+      "Sodium",
+      "Total Carbohydrates",
+      "Protein"
+    ]
+  },
+  "TEST-DSLD-74769": {
+    "source_url": "https://dsld.od.nih.gov/label/74769",
+    "source_sha256": "7aa296f4a78551725567437f91b5906d11a083da8b96cf71ff39b85a84e4ca43",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Sugar",
+      "Protein",
+      "Vitamin A",
+      "Vitamin C",
+      "Vitamin E",
+      "Vitamin K",
+      "Thiamine",
+      "Riboflavin",
+      "Niacin",
+      "Vitamin B6",
+      "Pantothenic Acid",
+      "Calcium",
+      "Iodine",
+      "Magnesium",
+      "Zinc",
+      "Selenium",
+      "Chromium",
+      "Molybdenum",
+      "Sodium",
+      "Potassium",
+      "Omega-3 Fatty Acids",
+      "Omega-6 Fatty Acids",
+      "Omega-9 Fatty Acids",
+      "Genesis Today's Organic Plant-Derived Vitamin & Mineral Blend",
+      "organic Carrot juice concentrate",
+      "organic Amla extract powder",
+      "organic Guava extract powder",
+      "organic Kelp powder",
+      "organic Annatto extract powder",
+      "organic Holy Basil extract powder",
+      "organic Lemon extract powder",
+      "organic Brussels Sprouts powder",
+      "organic Collard Greens powder",
+      "organic Dandelion Greens powder",
+      "organic Sesame Flour",
+      "organic Broccoli powder",
+      "organic Kale powder",
+      "organic Parsley powder",
+      "organic Shiitake Mushroom extract powder",
+      "organic Spinach powder",
+      "organic Cabbage Sprout powder",
+      "Genesis Today's Organic Amino Acid Blend",
+      "organic Brown Rice powder",
+      "organic Spirulina powder",
+      "organic Chlorella vulgaris powder",
+      "organic Blue Green Algae powder",
+      "organic Pea Protein concentrate",
+      "Genesis Today's Organic Superfoods Blend",
+      "organic Camu Camu powder",
+      "organic Maca powder",
+      "organic Sea Buckthorn juice powder",
+      "organic Acai juice powder",
+      "organic Goji juice powder",
+      "organic Mangosteen powder",
+      "organic Noni powder",
+      "organic Pomegranate powder"
+    ]
+  },
+  "TEST-DSLD-337040": {
+    "source_url": "https://dsld.od.nih.gov/label/337040",
+    "source_sha256": "495edf5e269950ebc8ebec968c00f91f4269b2c1276c19deb13b39f5e04475b3",
+    "ingredients": [
+      "Selenium",
+      "Calories",
+      "Total Fat",
+      "Total Carbohydrates",
+      "Protein"
+    ]
+  },
+  "TEST-DSLD-337026": {
+    "source_url": "https://dsld.od.nih.gov/label/337026",
+    "source_sha256": "fc234a50936f17597ec7114dafe622ec7217ab1c1ec41b0cafaf7bb658bca421",
+    "ingredients": [
+      "Iodine",
+      "Calories",
+      "Total Fat",
+      "Sodium",
+      "Total Carbohydrates",
+      "Protein"
+    ]
+  },
+  "TEST-DSLD-328097": {
+    "source_url": "https://dsld.od.nih.gov/label/328097",
+    "source_sha256": "6617ebecb38c8b4b90eb2eb1410c2638cea00de5c752d6048eb99afde7b7024b",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Total Sugars",
+      "Added Sugars",
+      "Sugar Alcohol",
+      "Vitamin A",
+      "Vitamin C",
+      "Vitamin D",
+      "Vitamin E",
+      "Vitamin K",
+      "Thiamine",
+      "Riboflavin",
+      "Niacin",
+      "Vitamin B6",
+      "Folate",
+      "Folic Acid",
+      "Vitamin B12",
+      "Biotin",
+      "Pantothenic Acid",
+      "Choline",
+      "Calcium",
+      "Iodine",
+      "Magnesium",
+      "Zinc",
+      "Selenium",
+      "Copper",
+      "Manganese",
+      "Molybdenum",
+      "Sodium",
+      "Daily Greens Blend",
+      "Spirulina",
+      "Barley",
+      "Dandelion",
+      "Lemon Balm",
+      "Wheat",
+      "Lemongrass",
+      "Nettle",
+      "Blessed Thistle",
+      "Chlorella",
+      "Plantain",
+      "Blue-Green Algae",
+      "Cilantro",
+      "Orchard Fruits & Garden Veggies Powder Blend",
+      "Orange, Powder",
+      "Blueberry, Powder",
+      "Carrot, Powder",
+      "Plum, Powder",
+      "Pomegranate, Powder",
+      "Strawberry, Powder",
+      "Pear, Powder",
+      "Apple, Powder",
+      "Beet, Powder",
+      "Raspberry, Powder",
+      "Pineapple, Powder",
+      "Pumpkin, Powder",
+      "Cherry, Powder",
+      "Cauliflower, Powder",
+      "Grape, Powder",
+      "Banana, Powder",
+      "Cabbage, Powder",
+      "Tomato, Powder",
+      "Acai, Powder",
+      "Asparagus, Powder",
+      "Brussels Sprout, Powder",
+      "Cranberry, Powder",
+      "Cucumber, Powder",
+      "Pea, Powder",
+      "Broccoli, Powder",
+      "Spinach, Powder",
+      "Mushroom Mycelial & Primordia Biomass Defense Blend",
+      "Reishi",
+      "Shiitake",
+      "Hiratake",
+      "Enokitake",
+      "Maitake",
+      "Yamabushitake",
+      "Agarikon Mushroom",
+      "Chaga Mushroom",
+      "Himematsutake Mushroom",
+      "Kawaratake",
+      "Mesima",
+      "Zhu Ling Mushroom",
+      "Omega 3/6/9 Fatty Acid Blend",
+      "Flax",
+      "Sunflower",
+      "Citrus Bioflavonoid Complex",
+      "Lemon",
+      "Orange",
+      "Grapefruit",
+      "Lime",
+      "Tangerine",
+      "Eleuthero",
+      "Inositol",
+      "Chlorophyllin",
+      "Betaine Hydrochloride",
+      "Rutin",
+      "Boron",
+      "Lutein"
+    ]
+  },
+  "TEST-DSLD-12457": {
+    "source_url": "https://dsld.od.nih.gov/label/12457",
+    "source_sha256": "767a13d6eb8063c15eaa592bbb09a033cf20fab43080538c26cd02ba3eb960ee",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Vitamin D3",
+      "Calcium",
+      "Phosphorus",
+      "Magnesium",
+      "Zinc",
+      "Potassium"
+    ]
+  },
+  "TEST-DSLD-337034": {
+    "source_url": "https://dsld.od.nih.gov/label/337034",
+    "source_sha256": "89eb063f0a7361b5f4b5a24f6f48135ba62d537e42e299872fbbe2016d780f30",
+    "ingredients": [
+      "Manganese",
+      "Calories",
+      "Total Fat",
+      "Sodium",
+      "Total Carbohydrates",
+      "Protein"
+    ]
+  },
+  "TEST-DSLD-232593": {
+    "source_url": "https://dsld.od.nih.gov/label/232593",
+    "source_sha256": "6dd05a2752f9c9295c33217d78312abe5a1f12e4ef623fd43e52101eafdedab3",
+    "ingredients": [
+      "Vitamin C",
+      "Vitamin E",
+      "Thiamine",
+      "Riboflavin",
+      "Niacinamide",
+      "Vitamin B6",
+      "Folate",
+      "Folic Acid",
+      "Vitamin B12",
+      "Pantothenic Acid",
+      "Choline",
+      "Iron",
+      "Glycine"
+    ]
+  },
+  "TEST-DSLD-246120": {
+    "source_url": "https://dsld.od.nih.gov/label/246120",
+    "source_sha256": "d862a1cc588901a82c6d514be5e17b92efa4751888ed004597be1c9e74e5c588",
+    "ingredients": [
+      "Vitamin C",
+      "Acerola Complex",
+      "Riboflavin",
+      "Iron",
+      "Copper"
+    ]
+  },
+  "TEST-DSLD-333192": {
+    "source_url": "https://dsld.od.nih.gov/label/333192",
+    "source_sha256": "d124306eb0f01b8b73e2ed6bf49bdb072e1fecd8c1ac40d4838119cd5e2a9896",
+    "ingredients": [
+      "Vitamin C",
+      "Folate",
+      "Folic Acid",
+      "Vitamin B12",
+      "Iron",
+      "Beet",
+      "Food Blend",
+      "Brown Rice",
+      "Orange",
+      "Broccoli"
+    ]
+  },
+  "TEST-DSLD-278513": {
+    "source_url": "https://dsld.od.nih.gov/label/278513",
+    "source_sha256": "f7a7f62e026fd81973852e1d25a30617196e7ee5289d0f431f30c9b6d0fb4f72",
+    "ingredients": [
+      "Vitamin C",
+      "Vitamin B12",
+      "Folic Acid",
+      "Ferrochel",
+      "L-Histidine"
+    ]
+  },
+  "TEST-DSLD-43388": {
+    "source_url": "https://dsld.od.nih.gov/label/43388",
+    "source_sha256": "9d89eb93265aa58bd4307cfe67f385c1fcb4633d4d70183f01fee301c6df36c7",
+    "ingredients": [
+      "Heme Iron Polypeptide",
+      "Folic Acid"
+    ]
+  },
+  "TEST-DSLD-304574": {
+    "source_url": "https://dsld.od.nih.gov/label/304574",
+    "source_sha256": "bc5e69b7e5adbf12d4ab481b98f8abf8af40da81feda27e401da94090a935fd2",
+    "ingredients": [
+      "Calories",
+      "Sodium",
+      "Total Carbohydrates",
+      "Sugar",
+      "added Sugar",
+      "Vitamin A",
+      "Vitamin C",
+      "Iron",
+      "Vitamin B3",
+      "Vitamin B6",
+      "Folic Acid",
+      "Vitamin B12",
+      "Biotin",
+      "Vitamin B5",
+      "Zinc"
+    ]
+  },
+  "TEST-DSLD-82219": {
+    "source_url": "https://dsld.od.nih.gov/label/82219",
+    "source_sha256": "e65462398d6f97f9dd47ce45630696ccfb49ee9d025d20a228c05b9b2908badd",
+    "ingredients": [
+      "Docusate Sodium",
+      "Folic Acid",
+      "Iron",
+      "Vitamin B12",
+      "Vitamin C"
+    ]
+  },
+  "TEST-DSLD-214846": {
+    "source_url": "https://dsld.od.nih.gov/label/214846",
+    "source_sha256": "e434e9b8394a7f32c4465aae2d496e80b959956ff1e2ed141081332ab3c07ca6",
+    "ingredients": [
+      "Vitamin C",
+      "Vitamin B6",
+      "Folate",
+      "Folic Acid",
+      "Vitamin B12",
+      "Iron",
+      "Copper",
+      "Lactoferrin"
+    ]
+  },
+  "TEST-DSLD-6096": {
+    "source_url": "https://dsld.od.nih.gov/label/6096",
+    "source_sha256": "11113fbed568dfae7324bcb3559face0c64637f04b2974bd664b6fa41d4cab4b",
+    "ingredients": [
+      "Vitamin C",
+      "Folic Acid",
+      "Vitamin B12",
+      "Iron"
+    ]
+  },
+  "TEST-DSLD-206720": {
+    "source_url": "https://dsld.od.nih.gov/label/206720",
+    "source_sha256": "51a3c1486a281e7c533d2bd876a597388456b4b50af16d7652cbbc0feb2a1f71",
+    "ingredients": [
+      "Iron",
+      "Ferrochel Iron Bisglycinate",
+      "Vitamin C",
+      "Vitamin B12",
+      "Folate",
+      "Dong Quai",
+      "Red Raspberry"
+    ]
+  },
+  "TEST-DSLD-323200": {
+    "source_url": "https://dsld.od.nih.gov/label/323200",
+    "source_sha256": "b819993c7f6c0bad2192520395e2d9984c9d34bcffef0fcadd6cfc9519d37f72",
+    "ingredients": [
+      "Ashwagandha"
+    ]
+  },
+  "TEST-DSLD-24372": {
+    "source_url": "https://dsld.od.nih.gov/label/24372",
+    "source_sha256": "dc12fa5f61e51336d9013e3de513749f59a10ada7d83797886dd7ae458683a4f",
+    "ingredients": [
+      "Elderberry",
+      "Raspberry"
+    ]
+  },
+  "TEST-DSLD-261407": {
+    "source_url": "https://dsld.od.nih.gov/label/261407",
+    "source_sha256": "adb7ededdfa7a668c50a60c267495a076227f47a8cc926bb8bd8cb138d50f4c4",
+    "ingredients": [
+      "Turmeric",
+      "BioPerine"
+    ]
+  },
+  "TEST-DSLD-208216": {
+    "source_url": "https://dsld.od.nih.gov/label/208216",
+    "source_sha256": "f7709b0f2f85b7b499b693390f6e5b6e423844fd2e109944a17e8ac76442b396",
+    "ingredients": [
+      "Valerian",
+      "Valerian (Valeriana officinalis) extract"
+    ]
+  },
+  "TEST-DSLD-71374": {
+    "source_url": "https://dsld.od.nih.gov/label/71374",
+    "source_sha256": "e2f926d35ac16f9d64c776175e6e99501cad48c1fcd493db14ecf1186f4e22d9",
+    "ingredients": [
+      "Saw Palmetto",
+      "Saw Palmetto berries extract"
+    ]
+  },
+  "TEST-DSLD-276607": {
+    "source_url": "https://dsld.od.nih.gov/label/276607",
+    "source_sha256": "e2010698961c3c38d10ca0306c0d3fd8cc71ea34f812c54fc701141a01266372",
+    "ingredients": [
+      "Peppermint"
+    ]
+  },
+  "TEST-DSLD-306214": {
+    "source_url": "https://dsld.od.nih.gov/label/306214",
+    "source_sha256": "ec1da79092601a7972d28d65789325612bd0b438f6b85dcde786c76a49da9762",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Total Sugars",
+      "added Sugars",
+      "Vitamin C",
+      "Zinc",
+      "Elderberry Fruit Extract",
+      "Elderberry"
+    ]
+  },
+  "TEST-DSLD-299878": {
+    "source_url": "https://dsld.od.nih.gov/label/299878",
+    "source_sha256": "33a5f8a3a63b6c50fc3f2c48e82097fac39d4f9e2ea27b48a7d2660071ea5ea9",
+    "ingredients": [
+      "Calories",
+      "Total Carbohydrates",
+      "Total Sugars",
+      "Added Sugars",
+      "Echinacea purpurea",
+      "Elderberry",
+      "Mullein"
+    ]
+  },
+  "TEST-DSLD-65059": {
+    "source_url": "https://dsld.od.nih.gov/label/65059",
+    "source_sha256": "2519838fafac6154bbd9e98aaf6b3ae9ba583cf365f164c9da6d7f7b1e4c3075",
+    "ingredients": [
+      "Vitamin D"
+    ]
+  },
+  "TEST-DSLD-179947": {
+    "source_url": "https://dsld.od.nih.gov/label/179947",
+    "source_sha256": "ff672a740754875edb8c433c109020943c379053e50c024cfdcf92430ee22751",
+    "ingredients": [
+      "Calories",
+      "Calories from Fat",
+      "Total Fat",
+      "Saturated Fat",
+      "Total Carbohydrates",
+      "Protein",
+      "Magnesium"
+    ]
+  },
+  "TEST-DSLD-3254": {
+    "source_url": "https://dsld.od.nih.gov/label/3254",
+    "source_sha256": "d17bb7fb8933e891d138fce11f5bff8fd790fe23e6915fae97f32c56730ccee8",
+    "ingredients": [
+      "Vitamin C",
+      "Proprietary Flavonoid Blend",
+      "Quercetin",
+      "Rutin",
+      "Grapefruit seed extract",
+      "Kiwi",
+      "Guava",
+      "Mango",
+      "Grapefruit"
+    ]
+  },
+  "TEST-DSLD-23720": {
+    "source_url": "https://dsld.od.nih.gov/label/23720",
+    "source_sha256": "5c8cc1c21e40f83cf2a20fd72cb9ffde723c033d1b26f1b6964379dc688b9edd",
+    "ingredients": [
+      "Vitamin C",
+      "Zinc"
+    ]
+  },
+  "TEST-DSLD-228526": {
+    "source_url": "https://dsld.od.nih.gov/label/228526",
+    "source_sha256": "ea87f012cfa99e5c365f6912eeae7ca505ac5aea5c2d0d57c69755b71d3cb074",
+    "ingredients": [
+      "Selenium"
+    ]
+  },
+  "TEST-DSLD-7109": {
+    "source_url": "https://dsld.od.nih.gov/label/7109",
+    "source_sha256": "0f049dac01cde8a6ade17fa9933347f4c6fac4d6196a1f54c5d90cd138ff9077",
+    "ingredients": [
+      "Calories",
+      "Calories from Fat",
+      "Total Carbohydrates",
+      "Sugar",
+      "Calcium",
+      "Vitamin D3",
+      "Magnesium",
+      "Phosphorus",
+      "Manganese",
+      "Boron",
+      "L-Lysine",
+      "Silica"
+    ]
+  },
+  "TEST-DSLD-216988": {
+    "source_url": "https://dsld.od.nih.gov/label/216988",
+    "source_sha256": "6e27c6897036668dbe653722ba13d083d6798b66ed8ca94ade04fac891c131e7",
+    "ingredients": [
+      "Vitamin K2"
+    ]
+  },
+  "TEST-DSLD-247302": {
+    "source_url": "https://dsld.od.nih.gov/label/247302",
+    "source_sha256": "6bb8820b05510fdd1c908e313d04ab6380b78a055fdf0d21f66cbf1ffae1daee",
+    "ingredients": [
+      "Vitamin E",
+      "natural Mixed Tocopherols"
+    ]
+  },
+  "TEST-DSLD-184894": {
+    "source_url": "https://dsld.od.nih.gov/label/184894",
+    "source_sha256": "eac3da375667fb13704bc20a537ea0a30daee34a807f41f0c1ca4e71070bd0d4",
+    "ingredients": [
+      "Folate",
+      "L-5-MTHF"
+    ]
+  },
+  "TEST-DSLD-211102": {
+    "source_url": "https://dsld.od.nih.gov/label/211102",
+    "source_sha256": "1527e9af3a8d3d96d1b38254ec4c72900aebd52d0339488f1d61ca49ee920960",
+    "ingredients": [
+      "Riboflavin"
+    ]
+  },
+  "TEST-DSLD-258717": {
+    "source_url": "https://dsld.od.nih.gov/label/258717",
+    "source_sha256": "398cf07b6da80d2a65731c40485064e40c9000e3c63e2536b61723dff97928f2",
+    "ingredients": [
+      "Biotin"
+    ]
+  },
+  "TEST-DSLD-211106": {
+    "source_url": "https://dsld.od.nih.gov/label/211106",
+    "source_sha256": "dd65ef7162a0af848096037cd85e034ba02cd630b9c743f896d5927cb3b49ead",
+    "ingredients": [
+      "Thiamine"
+    ]
+  },
+  "TEST-DSLD-79943": {
+    "source_url": "https://dsld.od.nih.gov/label/79943",
+    "source_sha256": "0d3d1c5c87cc7c6e6c926e239d6330cd861f44ad863d777e80ae17668ec94d7c",
+    "ingredients": [
+      "Niacin",
+      "Chromium",
+      "Policosanol",
+      "Fo Ti"
+    ]
+  },
+  "TEST-DSLD-206326": {
+    "source_url": "https://dsld.od.nih.gov/label/206326",
+    "source_sha256": "4727a12015bc79a0b22de22568e0e16eece9e7a1f1fa684e7bed2cbda9b01c7f",
+    "ingredients": [
+      "Choline"
+    ]
+  },
+  "TEST-DSLD-237161": {
+    "source_url": "https://dsld.od.nih.gov/label/237161",
+    "source_sha256": "b9562af8ce31253a937c8375ee979b8e1b98e91390c34320812e464f44573b05",
+    "ingredients": [
+      "Vitamin A"
+    ]
+  },
+  "TEST-DSLD-256372": {
+    "source_url": "https://dsld.od.nih.gov/label/256372",
+    "source_sha256": "afc24b4814d473eb75faec98d2297499e26329d2c5728d462713e3cba5a64c8a",
+    "ingredients": [
+      "Iodine"
+    ]
+  },
+  "TEST-NDC-0178-0610-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=72cdea1b-2240-41db-987d-86d5c6aaa978",
+    "source_sha256": "73cd5f37825214de8ba1b390cf10aef78f4b07b022999b31ec777d1f433e918e",
+    "ingredients": [
+      "potassium citrate"
+    ]
+  },
+  "TEST-NDC-0093-7909-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8dee6eff-0ec1-4fe7-8d27-18cdc6cf54b9",
+    "source_sha256": "c91308cfc4ea659af25f4169e9b42fea2fad629c36519d094bc1d89e0b86a3c0",
+    "ingredients": [
+      "Tiopronin"
+    ]
+  },
+  "TEST-NDC-0037-4401-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=38f8ae60-b354-11de-8a39-0800200c9a66",
+    "source_sha256": "d8eca25fd885a5fe8fa3677cd84d4069e965ea634522944dd51ea08446d97ee0",
+    "ingredients": [
+      "Penicillamine"
+    ]
+  },
+  "TEST-NDC-0378-0137-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=bdbf5ad4-86f2-4e9c-a51a-fb0c7220c480",
+    "source_sha256": "5c84d4a3f1f6ba7bee75ef2eab03f90ea77f0f314a37a0e81e5c076c9293640c",
+    "ingredients": [
+      "allopurinol"
+    ]
+  },
+  "TEST-NDC-25021-199-20": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=39bd4d41-36f8-4826-a733-a5ad1a531c02",
+    "source_sha256": "6e910dadc351914901dd32aab7c02415d0ec8d8a3dda06b034b9722e2795aa63",
+    "ingredients": [
+      "Ertapenem Sodium"
+    ]
+  },
+  "TEST-NDC-63323-322-25": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6ab0ca9e-9a79-4cab-9f09-470eda06952e",
+    "source_sha256": "496cbb249d9ce50d4d101e6a477552b58459abe4ead65eb72c0a3c9b3a7c15e6",
+    "ingredients": [
+      "Imipenem and Cilastatin Sodium"
+    ]
+  },
+  "TEST-NDC-0143-9430-10": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d54fdbad-ca93-467c-92d7-c1bd88f3bbe3",
+    "source_sha256": "fabe72c83c3093b6d1cb112978a9dedf671d300e3112186b51bf8759f0ee3d72",
+    "ingredients": [
+      "Meropenem"
+    ]
+  },
+  "TEST-NDC-63323-341-29": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=2a9d1e7b-96ee-4e6c-a1e8-47b76b924422",
+    "source_sha256": "feac1b3332b409999de4a069bd752d4b324e9e29c79940739fa805ab5e1401ca",
+    "ingredients": [
+      "Cefoxitin Sodium"
+    ]
+  },
+  "TEST-NDC-63323-385-10": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=bd22c66b-8a1c-44c8-b5b6-3ab0ce5c800e",
+    "source_sha256": "3cf06e3eae4d5313179b0d472ba404d65163039a690c0bde291253e2c8515c79",
+    "ingredients": [
+      "CEFOTETAN DISODIUM"
+    ]
+  },
+  "TEST-NDC-71872-7284-1": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dc8b8a09-3eed-1998-e053-2995a90a2f60",
+    "source_sha256": "0df0d41a881c19ec2566ecadc317c6b9908c6b300cf58c761d6450d0edd6fe4d",
+    "ingredients": [
+      "Clindamycin Phosphate"
+    ]
+  },
+  "TEST-NDC-55150-473-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=80f4bdb8-131e-4485-b7a2-accd596d4cde",
+    "source_sha256": "c7d4cd475b1f846b27097daa95f08d4179d24bbd7c29f06eb838905401524640",
+    "ingredients": [
+      "Piperacillin Sodium and Tazobactam Sodium"
+    ]
+  },
+  "TEST-NDC-63323-236-10": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c47c8d14-1eef-40f9-9d11-f0c300b1d4be",
+    "source_sha256": "bd2ecf268a1e16de5bcf4df0734ce17e46fb28bf72ee91cce3a017f35f58beaf",
+    "ingredients": [
+      "CEFAZOLIN SODIUM"
+    ]
+  },
+  "TEST-NDC-0121-0853-20": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=777da85a-a776-4681-976d-326ec421cfc9",
+    "source_sha256": "244e9a4773e8eead580e190439719fa90a2c0c403ba53d95e68c244b7d932c40",
+    "ingredients": [
+      "Sulfamethoxazole and Trimethoprim"
+    ]
+  },
+  "TEST-NDC-16571-888-06": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=89095f4d-e142-465e-b378-da24f6eeaf2b",
+    "source_sha256": "fa527ad43e141dfc7808911e8e165e7ddf68eed0133a8e3696d6171ae2e4cc86",
+    "ingredients": [
+      "Nitrofurantoin"
+    ]
+  },
+  "TEST-NDC-0009-7807-02": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3e5e9975-6f36-42e4-ab46-0e75dda83592",
+    "source_sha256": "5193195c288eac3883dd28ed3614daabfde92f39489980057b02f9961fd4a599",
+    "ingredients": [
+      "linezolid"
+    ]
+  },
+  "TEST-NDC-59651-976-30": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6a935846-3c97-4517-bc4e-2377f673285e",
+    "source_sha256": "a3248fef4fde6d0a06e6d95e9f34ac566dbd81beb0727cebdbcc18b72c536762",
+    "ingredients": [
+      "Ciprofloxacin Hydrochloride"
+    ]
+  },
+  "TEST-NDC-0143-9567-25": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=19902965-d2d6-433f-982d-0095014df4e8",
+    "source_sha256": "73d3b5835f7630bed1a98a26a0f318620f90a48b58ed1f40df400c691151e5b1",
+    "ingredients": [
+      "Cefuroxime"
+    ]
+  },
+  "TEST-NDC-42571-408-92": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9d8b7b6c-3072-48e9-87c8-51160b9df9bc",
+    "source_sha256": "c381855b4715d815a8ecdce4fc3bea29b241864e147f816ac621a1d8d0647ea6",
+    "ingredients": [
+      "Tobramycin solution"
+    ]
+  },
+  "TEST-NDC-63323-010-96": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=84f5c763-1cd3-4d85-9afb-934db8666fbf",
+    "source_sha256": "2d887236d27a542cc966e06f209cff35645cf46d56e144c44d2fabe4ac46d3f6",
+    "ingredients": [
+      "GENTAMICIN SULFATE"
+    ]
+  },
+  "TEST-NDC-65162-724-03": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=951caefe-6e18-48ff-9567-beb545b09c25",
+    "source_sha256": "c252d7fa3607ee19f758e9d819072763b85379ba16762ea80f168d2fd9e05664",
+    "ingredients": [
+      "Rabeprazole"
+    ]
+  },
+  "TEST-NDC-0378-2085-93": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3f9699b5-7614-41cb-bd1d-ff02930e98f3",
+    "source_sha256": "c715a885eaeeddce094a8ad88d8e30ef9e497ca42ea7bc65ddf2cf0fb18c2949",
+    "ingredients": [
+      "dexlansoprazole"
+    ]
+  },
+  "TEST-NDC-27241-202-60": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7ca657dc-4376-4693-8568-99351fac8186",
+    "source_sha256": "660da7892371d77d0d6b05acb69d374806afe62e022c7785d1408a3091a6cd55",
+    "ingredients": [
+      "Naproxen and esomeprazole magnesium"
+    ]
+  },
+  "TEST-NDC-57841-1150-2": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=68c4e9dc-dbcf-4151-b6f7-5e4b9922b76f",
+    "source_sha256": "a044d455d7a45a8e4ce33b4152b709975f246e1196883cc2f0ccb2cfda5cad1d",
+    "ingredients": [
+      "omeprazole magnesium, amoxicillin and rifabutin"
+    ]
+  },
+  "TEST-NDC-0113-1114-02": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=91d69826-df5c-47a2-b852-3083629d1893",
+    "source_sha256": "12330afee28fe2e4f69f25f57525d5cde9313491ee6d27a30420bae29ad35eac",
+    "ingredients": [
+      "Lansoprazole"
+    ]
+  },
+  "TEST-NDC-31722-712-90": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9daa1483-5a36-44db-9e0d-904d100da262",
+    "source_sha256": "24e8d702d74c8c661a9ebaf0d32d0aad07204676476c7e44d1105c32829405ec",
+    "ingredients": [
+      "PANTOPRAZOLE"
+    ]
+  },
+  "TEST-NDC-0363-0732-03": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8753a131-f8b1-48e1-993b-73c1ee635fef",
+    "source_sha256": "eba750e4848d0e76192a82299269cd28e32f4d9147104b1152026c73bc55aa52",
+    "ingredients": [
+      "Omeprazole, sodium bicarbonate"
+    ]
+  },
+  "TEST-NDC-0187-0771-47": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f3e7ecef-f360-4987-a4f5-933214130ab2",
+    "source_sha256": "530897bf45a9b43d0f6371842941ab8ea2de727479c77028cadea2fb509bd5c3",
+    "ingredients": [
+      "Diltiazem Hydrochloride"
+    ]
+  },
+  "TEST-NDC-0069-2650-66": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=8ebcb33c-f43b-4b36-9f94-9774b2a59e06",
+    "source_sha256": "27c42232d54155801c191bfc8acfd7f2216941cd8871a693ec64ec2e062ef297",
+    "ingredients": [
+      "nifedipine"
+    ]
+  },
+  "TEST-NDC-0378-6320-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=c86084bc-33aa-eece-5a96-6c0dad2d1a32",
+    "source_sha256": "d808c55b1d8bb5ce0d1d18f985be1b182855c327f16257eb2da637ad9cf89d27",
+    "ingredients": [
+      "verapamil hydrochloride"
+    ]
+  },
+  "TEST-NDC-24338-230-12": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e660fa26-b5c4-4d6d-8887-9e22b6666a10",
+    "source_sha256": "6fccfbc80c9ca418f41726923f68944846ef7eb6dc8d9e9f23085aa9efdf1787",
+    "ingredients": [
+      "nimodipine"
+    ]
+  },
+  "TEST-NDC-16252-539-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=bf3425e0-428d-4bdb-ac9a-3b9d483df83a",
+    "source_sha256": "dc8be42739b18137ba7c943b337aa7f623de97b3efa9abb7306774b81dbe7d9a",
+    "ingredients": [
+      "Isradipine"
+    ]
+  },
+  "TEST-NDC-23155-976-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a52b773a-44f9-442f-a4be-39f79a558bd2",
+    "source_sha256": "1dfa6910ca513c06964ef9404713e021cf4be36f87dfb116102922251d971178",
+    "ingredients": [
+      "nisoldipine"
+    ]
+  },
+  "TEST-NDC-57237-142-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=03b175fc-d430-490d-b7ac-9f7a2cb1dd8b",
+    "source_sha256": "4009b297a57f0e526984cbd5f5705ed81fcf747a4ae0c3aec018a9ff85445285",
+    "ingredients": [
+      "Amlodipine and Benazepril Hydrochloride"
+    ]
+  },
+  "TEST-NDC-0378-1721-93": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=aa7e7d95-520a-461c-b1b3-e588aeb6a613",
+    "source_sha256": "5adaa5d296c5b0a2d27d55045f610d957c83f0c83869c2eb2aef32a92134761c",
+    "ingredients": [
+      "AMLODIPINE AND VALSARTAN"
+    ]
+  },
+  "TEST-NDC-69238-2691-1": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=79304b0f-53d3-4065-8c81-7031d1141694",
+    "source_sha256": "685264f2369a2b577ed8b5db08f7f5181fa059fa4b250ce23afb3f525ec177ae",
+    "ingredients": [
+      "Nicardipine"
+    ]
+  },
+  "TEST-NDC-46122-562-71": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4023f2a0-896b-45f9-9f62-6c12d318ec66",
+    "source_sha256": "02ca471225487360e701cf017b0315682b2e6adcfe5fc7c1d41917b341bb53b1",
+    "ingredients": [
+      "Naproxen Sodium"
+    ]
+  },
+  "TEST-NDC-16571-688-09": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4aa38cca-9f8f-4ab6-8103-4f1f48801a43",
+    "source_sha256": "0a581920ca88b321c08fcfee32b61033f8d03d58e7e921293753b29d51b9fb8b",
+    "ingredients": [
+      "FENOPROFEN CALCIUM"
+    ]
+  },
+  "TEST-NDC-23155-963-06": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4bc96d0c-b484-3cee-e063-6294a90a9193",
+    "source_sha256": "4b584d64d2d19e45051f154ae2cadc3f9341b491cb5e48374027a7a9c48aa20a",
+    "ingredients": [
+      "Celecoxib"
+    ]
+  },
+  "TEST-NDC-0093-3301-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=561f00e5-f69c-4369-ae4d-5eff86c4499f",
+    "source_sha256": "f4d41dbc04999c082f5b7c98689d67bdca67400f8a03a4f53bc7687e97499179",
+    "ingredients": [
+      "Tramadol Hydrochloride"
+    ]
+  },
+  "TEST-NDC-46122-555-28": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7d898e33-ded7-c9b9-e053-2a91aa0adf7c",
+    "source_sha256": "d1c647553e5a7d8e709c42fdd9fbdd6f103e11a7f5322835c19dfa3ae7cf1bc6",
+    "ingredients": [
+      "Lidocaine"
+    ]
+  },
+  "TEST-NDC-0363-0837-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=da818dd5-bf64-46c2-a3ad-440b2874edbb",
+    "source_sha256": "9a58af6b9e7abcf96e6623ee92046c6a40767fde21909ebf9d03d7fef262394e",
+    "ingredients": [
+      "Capsaicin"
+    ]
+  },
+  "TEST-IE-PA0074-009-001": {
+    "source_url": "https://assets.hpra.ie/products/Human/14463/2197981.PA0074_009_001.61ba0f3f-3594-468a-a5f8-b1bcbdd07539.000001ProductLeafletApproved.180315.pdf",
+    "source_sha256": "fd77c2180711858891304d953e69a463b13b3abffdc76a4049afbf04e5b8e7da",
+    "ingredients": [
+      "α-pinene, β-pinene, camphene, borneol, anethol, fenchone, cineole"
+    ]
+  },
+  "TEST-DE-PZN-03817227": {
+    "source_url": "https://www.patienteninfo-service.de/a-z-liste/uv/uralyt-uR-granulat-zur-herstellung-einer-loesung-zum-einnehmen",
+    "source_sha256": "f7ea9b81aad8c69a4da946551eea255e3d3faa4df92b372db062b65e69114c4d",
+    "ingredients": [
+      "Potassium sodium hydrogen citrate"
+    ]
+  },
+  "TEST-ES-90834": {
+    "source_url": "https://cima.aemps.es/cima/dochtml/ft/90834/FT_90834.html",
+    "source_sha256": "fa0604ae531413a9031f5f572e8043462e0c23c9d4cf128ec92d6bea58511f21",
+    "ingredients": [
+      "Hydrochlorothiazide"
+    ]
+  },
+  "TEST-NZ-HYGROTON-25": {
+    "source_url": "https://www.medsafe.govt.nz/profs/datasheet/h/Hygrotontab.pdf",
+    "source_sha256": "a8c3964d243e76fa229f52617facc31d3646f0d33876a2d1f513e28f71f3291c",
+    "ingredients": [
+      "Chlorthalidone"
+    ]
+  },
+  "TEST-UK-VOLTAROL-75": {
+    "source_url": "https://www.medicines.org.uk/emc/product/1043/smpc",
+    "source_sha256": "185634511eb98b34d9a1d511244ffac8f3e089d4e2be0ccca412fdaf9f0fe2f1",
+    "ingredients": [
+      "Diclofenac sodium"
+    ]
+  },
+  "TEST-NDC-82198-0018-1": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f34ad1c1-9b4d-4efa-b824-7b7ff5350974",
+    "source_sha256": "6ebbd42951642d12881322ea1a76f4c4f984af10a385a16b6150c5d1050de18e",
+    "ingredients": [
+      "Menthol, Unspecified Form, Methyl Salicylate"
+    ]
+  },
+  "TEST-NDC-63044-030-60": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5dd4fefc-b70a-4850-819c-1cca6f28aa97",
+    "source_sha256": "c961f3beacc766242084d2a683d649de719398e82dfe874d716043d55b805355",
+    "ingredients": [
+      "Methyl Salicylate, Menthol, Capsaicin"
+    ]
+  },
+  "TEST-NDC-0093-4177-73": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=5858b90a-a80d-40b4-9275-b89e9121ea42",
+    "source_sha256": "2445f8cc461f55c66cee8ef55d2b844a7d5aff4f81d4c905a05c958c31fdd2f7",
+    "ingredients": [
+      "Cephalexin"
+    ]
+  },
+  "TEST-NDC-0093-5571-56": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=75a0bd5a-d09f-483b-bfd8-f8343b149eb2",
+    "source_sha256": "f4472bd497d1ea3e0be36bffb4a78eb980286c942d44e38f8634c06514be3cf6",
+    "ingredients": [
+      "Erythromycin"
+    ]
+  },
+  "TEST-NDC-0527-1535-01": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4999bbd9-44ed-4749-9730-be2337bdf490",
+    "source_sha256": "36e7b87c869016003b12f3807f3d7d7f46a9fced8968d8a434002a66b666baee",
+    "ingredients": [
+      "Doxycycline"
+    ]
+  },
+  "TEST-NDC-0143-9466-06": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=72e9c5e2-07cc-4a8b-ba64-b2e7619ea560",
+    "source_sha256": "7f9a1d46940d97c9af5995f69b3226599c9028bb0ab064be58e785c2b90901cd",
+    "ingredients": [
+      "Vancomycin"
+    ]
+  },
+  "TEST-NDC-63323-850-04": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a4e28b09-714b-46e7-b4e6-0163cad78fc5",
+    "source_sha256": "61af03cffe62e9afb6d7e5fddde0ed1274cf79031304cdfef6ceefca69488db1",
+    "ingredients": [
+      "MOXIFLOXACIN HYDROCHLORIDE"
+    ]
+  },
+  "TEST-NDC-55150-116-20": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=adc92303-b62b-41c8-becf-9c3a4e8c3a6b",
+    "source_sha256": "9e2460bda204282821226a631c90d033c2cc6f89db731eb6a6b56a110406c389",
+    "ingredients": [
+      "Ampicillin Sodium and Sulbactam Sodium"
+    ]
+  },
+  "TEST-NDC-0008-4990-20": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=2ccdb48e-c14a-4eeb-348c-4920ccfd7465",
+    "source_sha256": "f909b0b77ae32067246ad45ff20d715e4b66e6c547a7efaa4c13ecf2747af02d",
+    "ingredients": [
+      "TIGECYCLINE"
+    ]
+  },
+  "TEST-NDC-0363-9611-05": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=76f4cc25-a77e-6245-e053-2a91aa0af7ae",
+    "source_sha256": "4b0921b5a4f106a9ec7197acb94ad86c2e282fd59ac994eeb6497eca7b623f9c",
+    "ingredients": [
+      "IBUPROFEN"
+    ]
+  },
+  "TEST-NDC-57237-001-14": {
+    "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=40adc1d3-7ce7-4698-aa7f-b5dbaaecec00",
+    "source_sha256": "f44d4a2dc27bdca33e1ce6f20af589b77f0d148e5aa034add6482ab86e279bfd",
+    "ingredients": [
+      "Lansoprazole, amoxicillin and clarithromycin"
+    ]
+  },
+  "TEST-DSLD-302461": {
+    "source_url": "https://dsld.od.nih.gov/label/302461",
+    "source_sha256": "4486ee8cbe79441ba1c6886c8d2c98898e516083d86e71b9f7bcf65f3afe17e7",
+    "ingredients": [
+      "Iron",
+      "CranBlue Proprietary blend",
+      "Cranberry Fruit Extract",
+      "Blueberry Fruit Extract, Wild"
+    ]
+  },
+  "TEST-DSLD-51697": {
+    "source_url": "https://dsld.od.nih.gov/label/51697",
+    "source_sha256": "e78bad4a272dee620c784cba9969791b32ffd6ae038beb4ce815eda8e9aa467e",
+    "ingredients": [
+      "Iron",
+      "Magnesium",
+      "Zinc",
+      "Copper"
+    ]
+  },
+  "TEST-DSLD-212633": {
+    "source_url": "https://dsld.od.nih.gov/label/212633",
+    "source_sha256": "644e1e0c345bd4be56f02ef4e9f07e41f4d75da58723ac00a6bb475d7f84130d",
+    "ingredients": [
+      "Calories",
+      "Total Fat",
+      "Vitamin B12",
+      "Iron",
+      "Liquid Liver Fractions",
+      "Eleuthero (root) extract"
+    ]
+  },
+  "TEST-DSLD-320037": {
+    "source_url": "https://dsld.od.nih.gov/label/320037",
+    "source_sha256": "bd053889808ea3da671af4f1e7ad8533e5b647f87dfa987bea7d5d55e61d129f",
+    "ingredients": [
+      "Iron",
+      "Tocotriene Complex"
+    ]
+  },
+  "TEST-DSLD-304146": {
+    "source_url": "https://dsld.od.nih.gov/label/304146",
+    "source_sha256": "8ec526c92a1a5fbc647ca4d432cbd5ed324efbdb65c67e89fb12734022c16457",
+    "ingredients": [
+      "Calories",
+      "Protein",
+      "Folate",
+      "Vitamin B12",
+      "Iron",
+      "Liver Fractions"
+    ]
+  },
+  "TEST-DSLD-2683": {
+    "source_url": "https://dsld.od.nih.gov/label/2683",
+    "source_sha256": "e6591bdbe62604e04e777132bf8f1c82db7312e71098e2c257c59c885efdaaed",
+    "ingredients": [
+      "Vitamin C",
+      "Vitamin B6",
+      "Folic Acid",
+      "Vitamin B12",
+      "Calcium",
+      "Iron",
+      "Copper"
+    ]
+  },
+  "TEST-DSLD-241198": {
+    "source_url": "https://dsld.od.nih.gov/label/241198",
+    "source_sha256": "d9eb08dc4aa117650ca6a0ba7337d5251dea66fd36a1dbbae8f280d3147f40f7",
+    "ingredients": [
+      "fermented Wheat Germ extract-super concentrate"
+    ]
+  },
+  "TEST-DSLD-234787": {
+    "source_url": "https://dsld.od.nih.gov/label/234787",
+    "source_sha256": "a6df5b30d46abdc2f7aa70db3efeb4f75bfb63680ce0d3d5c21159c5719c0db3",
+    "ingredients": [
+      "Copper"
+    ]
+  },
+  "TEST-DSLD-19850": {
+    "source_url": "https://dsld.od.nih.gov/label/19850",
+    "source_sha256": "8ef2ff585340bc9b51bab2167b2aa77aa1277a95b440c21a56afe6f6b301dc2b",
+    "ingredients": [
+      "Vitamin A",
+      "Vitamin C",
+      "Vitamin D3",
+      "Vitamin E",
+      "Vitamin K",
+      "Thiamine",
+      "Riboflavin",
+      "Niacin",
+      "Vitamin B6",
+      "Folic Acid",
+      "Vitamin B12",
+      "Biotin",
+      "Pantothenic Acid",
+      "Calcium",
+      "Iron",
+      "Iodine",
+      "Magnesium",
+      "Zinc",
+      "Selenium",
+      "Copper",
+      "Manganese",
+      "Chromium",
+      "Molybdenum",
+      "Potassium",
+      "Choline Bitartrate",
+      "Inositol",
+      "Mixed Tocopherols",
+      "Lipoic Acid",
+      "Rutin",
+      "Lutein",
+      "Boron",
+      "Lycopene",
+      "Vanadyl Sulfate Hydrate"
+    ]
+  }
+}

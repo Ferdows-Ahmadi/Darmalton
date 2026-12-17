@@ -1,0 +1,169 @@
+:global(.ps-store) .shop {
+  direction: rtl;
+  width: min(1280px, calc(100% - 72px));
+  margin-inline: auto;
+  padding-block: 34px 64px;
+  color: var(--ps-ink);
+}
+:global(.ps-store) .shop .crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: .8rem;
+  margin-block-end: 24px;
+  color: var(--ps-muted);
+  overflow-wrap: anywhere;
+}
+:global(.ps-store) .shop .crumb a:hover { color: var(--ps-primary); }
+:global(.ps-store) .shop .search {
+  display: flex;
+  align-items: center;
+  max-width: 448px;
+  margin-block-end: 30px;
+  border: 1px solid var(--ps-line);
+  border-radius: 12px;
+  background: var(--ps-surface);
+}
+:global(.ps-store) .shop .search input {
+  order: 2;
+  padding: 10px 0;
+  padding-inline-end: 12px;
+  font-size: .92rem;
+  color: var(--ps-ink);
+  border: none;
+  background: none;
+}
+:global(.ps-store) .shop .search button,
+:global(.ps-store) .shop .filterTitle button {
+  padding: 8px 12px;
+  min-width: 42px;
+  min-height: 42px;
+  border: none;
+  background: transparent;
+  color: var(--ps-muted);
+}
+:global(.ps-store) .shop .search button:hover,
+:global(.ps-store) .shop .filterTitle button:hover { color: var(--ps-primary); }
+:global(.ps-store) .shop .search input::placeholder { color: var(--ps-muted); }
+
+:global(.ps-store) .shop .toolbar,
+:global(.ps-store) .shop .controls,
+:global(.ps-store) .shop .filterTitle,
+:global(.ps-store) .shop .controls label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+:global(.ps-store) .shop .toolbar { margin-block-end: 28px; }
+:global(.ps-store) .shop .toolbar h1 { letter-spacing: normal; margin: 0; font-weight: 750; font-family: inherit; font-size: 1.55rem; line-height: 1.5; overflow-wrap: anywhere; }
+:global(.ps-store) .shop .toolbar p { margin: 5px 0 0; font-size: .86rem; color: var(--ps-muted); }
+:global(.ps-store) .shop .controls { gap: 8px; }
+:global(.ps-store) .shop .controls label { font-size: .84rem; color: var(--ps-muted); }
+:global(.ps-store) .shop .controls select,
+:global(.ps-store) .shop .controls .mobileFilters,
+:global(.ps-store) .shop .range input {
+  border: 1px solid var(--ps-line);
+  border-radius: 11px;
+  background: var(--ps-surface);
+  color: var(--ps-ink);
+  min-height: 42px;
+  font-size: .86rem;
+  padding: 8px 12px;
+}
+:global(.ps-store) .shop .controls .mobileFilters,
+:global(.ps-store) .shop .filterTitle { display: none; }
+:global(.ps-store) .shop .layout {
+  display: grid;
+  gap: clamp(20px, 2.8vw, 40px);
+  grid-template-columns: 240px minmax(0,1fr);
+  align-items: start;
+}
+
+:global(.ps-store) .shop .filters { color: var(--ps-ink); }
+:global(.ps-store) .shop .filters form { display: grid; gap: 21px; }
+:global(.ps-store) .shop .filters fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border-bottom: 1px solid var(--ps-line);
+  padding-block-end: 20px;
+}
+:global(.ps-store) .shop .filters legend { display: block; margin-block-end: 12px; font-size: 1rem; padding: 0; font-weight: 650; }
+:global(.ps-store) .shop .categories,
+:global(.ps-store) .shop .checks { display: grid; gap: 3px; }
+:global(.ps-store) .shop .categories { max-height: 290px; overflow-y: auto; scrollbar-color: var(--ps-line) transparent; scrollbar-width: thin; padding: 3px; }
+:global(.ps-store) .shop .categories label,
+:global(.ps-store) .shop .checks label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  cursor: pointer;
+  color: var(--ps-muted);
+  font-size: .89rem;
+  overflow-wrap: anywhere;
+}
+:global(.ps-store) .shop .categories label:has(input:checked),
+:global(.ps-store) .shop .categories label:hover,
+:global(.ps-store) .shop .checks label:has(input:checked) { color: var(--ps-primary); font-weight: 650; }
+:global(.ps-store) .shop .filters input:is([type=radio],[type=checkbox]) {
+  accent-color: var(--ps-action);
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+:global(.ps-store) .shop .range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+:global(.ps-store) .shop .range label { display:grid; min-width: 0; gap: 5px; color: var(--ps-muted); font-size: .76rem; }
+:global(.ps-store) .shop .apply, :global(.ps-store) .shop .pagination a {
+  color: white;
+  background: var(--ps-action);
+  border: 0;
+  border-radius: 11px;
+  padding: 10px 16px;
+  font-weight: 650;
+}
+:global(.ps-store) .shop .apply:hover, :global(.ps-store) .shop .pagination a:hover { filter: brightness(.9); }
+:global(.ps-store) .shop .filters form > a {
+  display: block;
+  text-align: center;
+  margin-block-start: -11px;
+  padding: 6px;
+  font-size: .86rem;
+  color: var(--ps-primary);
+}
+:global(.ps-store) .shop .results { min-width: 0; }
+:global(.ps-store) .shop .pagination { display: flex; justify-content: center; gap: 12px; margin-block-start: 30px; }
+@media (max-width: 1023px) {
+  :global(.ps-store) .shop { width: calc(100% - 40px); }
+  :global(.ps-store) .shop .layout { grid-template-columns: minmax(0,1fr); }
+  :global(.ps-store) .shop .filters { display: none; }
+  :global(.ps-store) .shop .filters[data-open=true] {
+    display: block;
+    border: 1px solid var(--ps-line);
+    border-radius: 16px;
+    padding: 12px 18px 18px;
+    background: var(--ps-surface);
+  }
+  :global(.ps-store) .shop .controls .mobileFilters,
+  :global(.ps-store) .shop .filterTitle { display: flex; }
+  :global(.ps-store) .shop .filterTitle { margin-block-end: 12px; }
+  :global(.ps-store) .shop .filterTitle button { font-size: 1.4rem; padding: 0; }
+  :global(.ps-store) .shop .controls .mobileFilters[aria-expanded=true] { background: var(--ps-soft); color: var(--ps-primary); }
+}
+@media (max-width: 639px) {
+  :global(.ps-store) .shop { width: calc(100% - 28px); padding-block: 22px 36px; }
+  :global(.ps-store) .shop .search { max-width: none; margin-block-end: 20px; }
+  :global(.ps-store) .shop .search input, :global(.ps-store) .shop .range input { font-size: 1rem; }
+  :global(.ps-store) .shop .toolbar { margin-block-end: 18px; }
+  :global(.ps-store) .shop .toolbar h1 { font-size: 1.32rem; }
+  :global(.ps-store) .shop .controls { width: 100%; flex-wrap: nowrap; }
+  :global(.ps-store) .shop .controls label { justify-content: flex-end; min-width: 0; }
+  :global(.ps-store) .shop .controls label span { display: none; }
+  :global(.ps-store) .shop .controls select { width: 100%; }
+}
+
+:global(.ps-store) .shop:lang(en) :is(input, select, .filters form, .toolbar > div, button, p, h1, .crumb) { direction: ltr; }

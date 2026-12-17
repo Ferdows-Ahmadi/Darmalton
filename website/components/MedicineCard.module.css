@@ -1,0 +1,196 @@
+/* Persian Shop product cards, mapped to Darmalton colors and exact-pack states. */
+:global(.ps-store) .card {
+  direction: rtl;
+  --card-pad: clamp(11px, 1.2vw, 16px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  padding: var(--card-pad);
+  border: 1px solid var(--ps-line);
+  border-radius: 16px;
+  color: var(--ps-ink);
+  background: var(--ps-surface);
+  box-shadow: 0 2px 4px rgb(65 40 24 / 4%);
+  transition: transform .3s, box-shadow .3s, border-color .3s;
+}
+
+:global(.ps-store) .product {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+:global(.ps-store) .photo {
+  direction: rtl;
+  position: relative;
+  height: clamp(144px, 14vw, 176px);
+  width: 100%;
+  margin-block-end: 13px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb,var(--ps-soft) 45%,var(--ps-surface));
+}
+
+:global(.ps-store) .photo img {
+  object-fit: contain;
+  padding: 14px;
+  transition: transform .5s;
+}
+
+:global(.ps-store) .photo img[data-image-fallback] { opacity: .85; padding: 24px; }
+:global(.ps-store) .photo img[data-pack-illustration] { opacity: 1; padding: 6px; }
+
+:global(.ps-store) .favorite {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(var(--card-pad, 8px) + 7px);
+  inset-inline-end: calc(var(--card-pad, 8px) + 7px);
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  background: color-mix(in srgb,var(--ps-surface) 92%,transparent);
+  color: var(--ps-muted);
+  backdrop-filter: blur(5px);
+  border: 1px solid var(--ps-line);
+  border-radius: 50%;
+  transition: transform .2s;
+}
+:global(.ps-store) .favorite:is(:hover,[aria-pressed=true]) { color: var(--ps-primary); background: var(--ps-surface); }
+:global(.ps-store) .favorite[aria-pressed=true] svg { fill: currentColor; }
+:global(.ps-store) .failure { color: var(--ps-ink); background: var(--ps-soft); border-radius: 9px; padding: 8px; }
+:global(.ps-store) .offer {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 9px;
+  padding: 4px 8px;
+  color: #fff;
+  background: var(--ps-action);
+  font-size: .78rem;
+  font-weight: 700;
+  border-radius: 9px;
+}
+
+:global(.ps-store) .product .category {
+  color: var(--ps-muted);
+  margin: 0 0 4px;
+  font-size: .75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:global(.ps-store) .product h3 {
+  margin: 0;
+  color: var(--ps-ink);
+  font-weight: 700;
+  font-size: .96rem;
+  line-height: 1.55;
+}
+:global(.ps-store) .product .variant {
+  margin: 4px 0 0;
+  color: var(--ps-muted);
+  line-height: 1.65;
+  font-size: .82rem;
+}
+:global(.ps-store) .product .status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  color: var(--ps-muted);
+  font-size: .75rem;
+}
+:global(.ps-store) .product .status span[data-available]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 5px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--ps-muted);
+}
+:global(.ps-store) .product .status span[data-available=true] { font-size: .6875rem; }
+:global(.ps-store) .product .status span[data-available=true]::before { background: #469260; }
+:global(.ps-store) .price {
+  margin-block-start: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 8px;
+  min-height: 24px;
+  font-size: 1.04rem;
+  line-height: 1.45;
+}
+:global(.ps-store) .price del,
+:global(.ps-store) .price[data-missing=true] strong { font-weight: 500; font-size: .8rem; color: var(--ps-muted); }
+
+:global(.ps-store) .add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+:global(.ps-store) .card .add, :global(.ps-store) .details { margin-block-start: 13px; }
+:global(.ps-store) .submit, :global(.ps-store) .details {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: .86rem;
+  line-height: 1.5;
+  font-weight: 650;
+  border: none;
+  border-radius: 11px;
+}
+:global(.ps-store) .submit { flex: 1 1 auto; background: var(--ps-action); color: white; }
+:global(.ps-store) .details { color: var(--ps-primary); background: var(--ps-soft); }
+:global(.ps-store) .details:hover, :global(.ps-store) .submit:enabled:hover { background: var(--ps-action); color: white; }
+:global(.ps-store) .submit:enabled:hover { filter: brightness(.91); }
+
+:global(.ps-store) .quantity {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  border: 1px solid var(--ps-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+:global(.ps-store) .quantity button {
+  width: 38px;
+  height: 100%;
+  min-height: 0;
+  background: var(--ps-surface);
+  border: 0;
+  border-radius: 0;
+  color: var(--ps-ink);
+  padding: 0;
+  font-size: 18px;
+}
+:global(.ps-store) .quantity button:enabled:hover { color: var(--ps-primary); background: var(--ps-soft); }
+:global(.ps-store) .quantity button:focus-visible { outline-offset: -3px; }
+:global(.ps-store) .quantity output { flex: 1; text-align: center; min-width: 36px; font-size: .9rem; }
+:global(.ps-store) .card .quantity { width: 100%; height: 38px; }
+:global(.ps-store) .card .quantity button { width: 35%; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global(.ps-store) .card:hover { transform: translateY(-4px); box-shadow: var(--ps-shadow); }
+  :global(.ps-store) .card:hover .photo img { transform: scale(1.05); }
+  :global(.ps-store) .favorite:hover { transform: scale(1.08); }
+}
+
+@media (max-width: 639px) {
+  :global(.ps-store) .card { --card-pad: 9px; }
+  :global(.ps-store) .card .photo { height: clamp(116px, 34vw, 170px); margin-block-end: 10px; }
+  :global(.ps-store) .card .favorite { width: 34px; min-height: 34px; }
+  :global(.ps-store) .card .product h3 { font-size: .91rem; }
+  :global(.ps-store) .card .price { font-size: .95rem; }
+  :global(.ps-store) .card .product .status { display: grid; }
+  :global(.ps-store) .card .product .variant { font-size: .77rem; }
+  :global(.ps-store) .card .photo img { padding: 8px; }
+}
+
+:global(.ps-store) .card:lang(en) > .product { direction: ltr; }

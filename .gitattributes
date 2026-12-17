@@ -1,0 +1,7 @@
+*.sh text eol=lf
+docs/remediation/MASTER_PLAN.md -text
+docs/remediation/WEBSITE_BRIEF.md -text
+scripts/production/verify_storefront.mjs text eol=lf
+infrastructure/website.Dockerfile text eol=lf
+docs/operational/BRIEF.md -text
+docs/customer-quality/BRIEF.md -text

@@ -1,0 +1,1002 @@
+{
+  "TEST-DSLD-47368": {
+    "source_sha256": "726273e466d3d1564a893e9c3b3018d68a47f1abc58641c07f3f2ebca64cd6a4",
+    "title_fa": "اپتایت ستیمیولنت",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-249409": {
+    "source_sha256": "8b058780c24c39c9e2cf7a5dd8a81be55497f35643883f7e347aa2cad0f481b6",
+    "title_fa": "ایت‌مور",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 4,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-252006": {
+    "source_sha256": "e2d058b7d6b7166c6b24062e0d47923d72975533ed01142dca1e309c7e3ffcae",
+    "title_fa": "تیک",
+    "serving": {
+      "minQuantity": 3,
+      "maxQuantity": 3,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-268319": {
+    "source_sha256": "bb9e8b9fc6a1428ea60f7ab6b3dc8e3615b2a8f89c6472e7a3f7e9d3ce3cec8f",
+    "title_fa": "پونارناوا",
+    "serving": {
+      "minQuantity": 3,
+      "maxQuantity": 3,
+      "unit": "Gram(s)"
+    },
+    "display_strength": "",
+    "basis": "Ingredient serving quantities are available on original label. No single pack concentration projected."
+  },
+  "TEST-DSLD-331826": {
+    "source_sha256": "fd72c07f857f9f6bd87e809c1cad4a74242af6441054cae1e4b719f5bb1e8c45",
+    "title_fa": "کیدی فلوریش",
+    "serving": {
+      "minQuantity": 0.25,
+      "maxQuantity": 0.25,
+      "unit": "mL"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-313016": {
+    "source_sha256": "66eeeff7c07644ca8c44a75a21fd590413cea84e7eef045568a70ecea4413210",
+    "title_fa": "گین پلاس",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-257936": {
+    "source_sha256": "91b497f841970f38880f21c9a07e7c5696adf66a2cc750129682686505161207",
+    "title_fa": "علف لیموی ارگانیک",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-278912": {
+    "source_sha256": "d4dc1ed7ac46366d8fb3aba22b989ed98b3de23bf80b1c6bf4c1678bfb26293d",
+    "title_fa": "گرین جینجر",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "mL"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-305605": {
+    "source_sha256": "3c3c6867514a84cb508b770d36f1aa60c20509e7ae148445c56e7d802aca2f15",
+    "title_fa": "پودر هیل",
+    "serving": {
+      "minQuantity": 0.25,
+      "maxQuantity": 0.5,
+      "unit": "Teaspoon(s)"
+    },
+    "generic_en": "Cardamom",
+    "generic_fa": "هیل",
+    "display_strength": "",
+    "basis": "Pure cardamom powder; teaspoon quantity is a serving measure, not concentration."
+  },
+  "TEST-DSLD-31994": {
+    "source_sha256": "e3d3c0491822c7f5a4e67bc5dbbd5d29394c6e207bf8e27de507caebdd23ad0e",
+    "title_fa": "برین هلت",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-313332": {
+    "source_sha256": "083cf386fa0da3b1b10e2963849342b60d24763ee56d55d7574958c1faa58b2e",
+    "title_fa": "کاگنیتیو سپورت",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-282070": {
+    "source_sha256": "29e2e50956107e111286fd1179a5ebdf4f4e2530158b34ae206c2d3eb97700cb",
+    "title_fa": "مموری سپورت",
+    "serving": {
+      "minQuantity": 25,
+      "maxQuantity": 40,
+      "unit": "Drop(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-338622": {
+    "source_sha256": "c1f51ed980acdcb56622a6e59b9d1d53619be4fda0ab371f1b683d55819d4733",
+    "title_fa": "برین هلت",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-249419": {
+    "source_sha256": "d2186213cfe85eba79bd9c15b1f6f5d6172bf3f24e18d9c3330eb20d4cc0e1f5",
+    "title_fa": "کاگنیتیو سپورت",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "mL"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-257083": {
+    "source_sha256": "62ae05845c4aa98b159123b9f21fb613ca0e8bf303bb0a046964021869975d94",
+    "title_fa": "مموری سپورت",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-30772": {
+    "source_sha256": "fc7cd1de7a6c598a807e28971e7c98eeb086dc944cb802b22da8e82d3ebf5de8",
+    "title_fa": "بستهٔ کاگنیتیو سپورت",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Packet(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-335186": {
+    "source_sha256": "fe67cc18f8283d8362eecb8918ae565ecb13e824476d9668487184510ae17b30",
+    "title_fa": "برین هلت",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Tablet(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-233004": {
+    "source_sha256": "54e1e2d1839d87e552789dfd28c65d0dc4c35cd0532215ac35f2d1765cf76846",
+    "title_fa": "مولتی‌ویتامین مایع",
+    "serving": {
+      "minQuantity": 10,
+      "maxQuantity": 10,
+      "unit": "mL"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-73391": {
+    "source_sha256": "aa701ba513fa87513687f5fb48f2de1b56c06c0d2c4f827cd8693003dd1c7c65",
+    "title_fa": "کلسیم",
+    "serving": {
+      "minQuantity": 20,
+      "maxQuantity": 20,
+      "unit": "mL"
+    }
+  },
+  "TEST-DSLD-337027": {
+    "source_sha256": "5ede9d7e54a8e3e985eb91d36c8da337bbd05e2ef19e96f4ad9345cd6f7f6a2b",
+    "title_fa": "آهن یونی و ویتامین سی",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Teaspoon(s)"
+    }
+  },
+  "TEST-DSLD-74769": {
+    "source_sha256": "7aa296f4a78551725567437f91b5906d11a083da8b96cf71ff39b85a84e4ca43",
+    "title_fa": "مولتی‌ویتامین مایع توتال نوتریشن",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "fl. Oz."
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-337040": {
+    "source_sha256": "495edf5e269950ebc8ebec968c00f91f4269b2c1276c19deb13b39f5e04475b3",
+    "title_fa": "سلنیوم یونی",
+    "serving": {
+      "minQuantity": 0.5,
+      "maxQuantity": 1,
+      "unit": "Teaspoon(s)"
+    }
+  },
+  "TEST-DSLD-337026": {
+    "source_sha256": "fc234a50936f17597ec7114dafe622ec7217ab1c1ec41b0cafaf7bb658bca421",
+    "title_fa": "آیودین یونی",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1.5,
+      "unit": "Teaspoon(s)"
+    }
+  },
+  "TEST-DSLD-328097": {
+    "source_sha256": "6617ebecb38c8b4b90eb2eb1410c2638cea00de5c752d6048eb99afde7b7024b",
+    "title_fa": "مولتی‌ویتامین مایع الایو",
+    "serving": {
+      "minQuantity": 30,
+      "maxQuantity": 30,
+      "unit": "mL"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-12457": {
+    "source_sha256": "767a13d6eb8063c15eaa592bbb09a033cf20fab43080538c26cd02ba3eb960ee",
+    "title_fa": "کل‌مگ مایع",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Tbsp"
+    },
+    "generic_en": "Calcium and magnesium with other nutrients",
+    "generic_fa": "کلسیم و مگنیزیم با مواد مغذی دیگر",
+    "display_strength": "Calcium 600 mg + magnesium 300 mg / 1 tbsp",
+    "basis": "NIH exact label. Named nutrients per tablespoon; vitamin D is also present."
+  },
+  "TEST-DSLD-337034": {
+    "source_sha256": "89eb063f0a7361b5f4b5a24f6f48135ba62d537e42e299872fbbe2016d780f30",
+    "title_fa": "منگنیز یونی",
+    "serving": {
+      "minQuantity": 0.5,
+      "maxQuantity": 1,
+      "unit": "Teaspoon(s)"
+    }
+  },
+  "TEST-DSLD-232593": {
+    "source_sha256": "6dd05a2752f9c9295c33217d78312abe5a1f12e4ef623fd43e52101eafdedab3",
+    "title_fa": "آهن فیرونیل",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-246120": {
+    "source_sha256": "d862a1cc588901a82c6d514be5e17b92efa4751888ed004597be1c9e74e5c588",
+    "title_fa": "جنتل آیرن کامپلکس",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-333192": {
+    "source_sha256": "d124306eb0f01b8b73e2ed6bf49bdb072e1fecd8c1ac40d4838119cd5e2a9896",
+    "title_fa": "بلاد بیلدر",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-278513": {
+    "source_sha256": "f7a7f62e026fd81973852e1d25a30617196e7ee5289d0f431f30c9b6d0fb4f72",
+    "title_fa": "مکمل ترکیبی آهن",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-43388": {
+    "source_sha256": "9d89eb93265aa58bd4307cfe67f385c1fcb4633d4d70183f01fee301c6df36c7",
+    "title_fa": "آهن هیم کورال",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-304574": {
+    "source_sha256": "bc5e69b7e5adbf12d4ab481b98f8abf8af40da81feda27e401da94090a935fd2",
+    "title_fa": "آهن جویدنی با طعم انگور",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Gummy(ies)"
+    }
+  },
+  "TEST-DSLD-82219": {
+    "source_sha256": "e65462398d6f97f9dd47ce45630696ccfb49ee9d025d20a228c05b9b2908badd",
+    "title_fa": "فیراپلاس ۹۰",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-214846": {
+    "source_sha256": "e434e9b8394a7f32c4465aae2d496e80b959956ff1e2ed141081332ab3c07ca6",
+    "title_fa": "اورتو آیرن",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Vegetarian Capsule(s)"
+    }
+  },
+  "TEST-DSLD-6096": {
+    "source_sha256": "11113fbed568dfae7324bcb3559face0c64637f04b2974bd664b6fa41d4cab4b",
+    "title_fa": "جنتل آیرن ۲۸ ملی‌گرام",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-206720": {
+    "source_sha256": "51a3c1486a281e7c533d2bd876a597388456b4b50af16d7652cbbc0feb2a1f71",
+    "title_fa": "مکمل ترکیبی آهن گیاهی",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-323200": {
+    "source_sha256": "b819993c7f6c0bad2192520395e2d9984c9d34bcffef0fcadd6cfc9519d37f72",
+    "title_fa": "اشواگاندا",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-24372": {
+    "source_sha256": "dc12fa5f61e51336d9013e3de513749f59a10ada7d83797886dd7ae458683a4f",
+    "title_fa": "الدر‌بری",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "unit": "Teaspoon(s)"
+    }
+  },
+  "TEST-DSLD-261407": {
+    "source_sha256": "adb7ededdfa7a668c50a60c267495a076227f47a8cc926bb8bd8cb138d50f4c4",
+    "title_fa": "زردچوبه",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Veggie Capsule(s)"
+    }
+  },
+  "TEST-DSLD-208216": {
+    "source_sha256": "f7709b0f2f85b7b499b693390f6e5b6e423844fd2e109944a17e8ac76442b396",
+    "title_fa": "سنبل‌الطیب ۵۰۰ ملی‌گرام",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Vegetarian Capsule(s)"
+    },
+    "display_strength": "",
+    "basis": "Ingredient serving quantities are available on original label. No single pack concentration projected."
+  },
+  "TEST-DSLD-71374": {
+    "source_sha256": "e2f926d35ac16f9d64c776175e6e99501cad48c1fcd493db14ecf1186f4e22d9",
+    "title_fa": "ساو پالمتو",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-276607": {
+    "source_sha256": "e2010698961c3c38d10ca0306c0d3fd8cc71ea34f812c54fc701141a01266372",
+    "title_fa": "نعناع فلفلی",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Drop(s)"
+    }
+  },
+  "TEST-DSLD-306214": {
+    "source_sha256": "ec1da79092601a7972d28d65789325612bd0b438f6b85dcde786c76a49da9762",
+    "title_fa": "الدربری جویدنی",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Gummy(ies)"
+    }
+  },
+  "TEST-DSLD-299878": {
+    "source_sha256": "33a5f8a3a63b6c50fc3f2c48e82097fac39d4f9e2ea27b48a7d2660071ea5ea9",
+    "title_fa": "الدربری پلاس",
+    "serving": {
+      "minQuantity": 5,
+      "maxQuantity": 5,
+      "unit": "mL"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-65059": {
+    "source_sha256": "2519838fafac6154bbd9e98aaf6b3ae9ba583cf365f164c9da6d7f7b1e4c3075",
+    "title_fa": "ویتامین دی ۳",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-179947": {
+    "source_sha256": "ff672a740754875edb8c433c109020943c379053e50c024cfdcf92430ee22751",
+    "title_fa": "سیترات مگنیزیم",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Softgel(s)"
+    }
+  },
+  "TEST-DSLD-3254": {
+    "source_sha256": "d17bb7fb8933e891d138fce11f5bff8fd790fe23e6915fae97f32c56730ccee8",
+    "title_fa": "کمپلکس ویتامین سی",
+    "serving": {
+      "minQuantity": 3,
+      "maxQuantity": 3,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-23720": {
+    "source_sha256": "5c8cc1c21e40f83cf2a20fd72cb9ffde723c033d1b26f1b6964379dc688b9edd",
+    "title_fa": "پیکولینات زینک",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Zinc with vitamin C",
+    "generic_fa": "زینک با ویتامین سی",
+    "display_strength": "Zinc 15 mg / 1 capsule",
+    "strength_ingredient_en": "Zinc",
+    "strength_ingredient_fa": "زینک",
+    "basis": "NIH exact label. Zinc 15 mg and vitamin C 100 mg per capsule."
+  },
+  "TEST-DSLD-228526": {
+    "source_sha256": "ea87f012cfa99e5c365f6912eeae7ca505ac5aea5c2d0d57c69755b71d3cb074",
+    "title_fa": "سلنیوم",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-7109": {
+    "source_sha256": "0f049dac01cde8a6ade17fa9933347f4c6fac4d6196a1f54c5d90cd138ff9077",
+    "title_fa": "کلسیم",
+    "serving": {
+      "minQuantity": 0.5,
+      "maxQuantity": 0.5,
+      "unit": "fl. Oz."
+    }
+  },
+  "TEST-DSLD-216988": {
+    "source_sha256": "6e27c6897036668dbe653722ba13d083d6798b66ed8ca94ade04fac891c131e7",
+    "title_fa": "ویتامین کا ۲",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-247302": {
+    "source_sha256": "6bb8820b05510fdd1c908e313d04ab6380b78a055fdf0d21f66cbf1ffae1daee",
+    "title_fa": "ویتامین ای",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Softgel(s)"
+    }
+  },
+  "TEST-DSLD-184894": {
+    "source_sha256": "eac3da375667fb13704bc20a537ea0a30daee34a807f41f0c1ca4e71070bd0d4",
+    "title_fa": "فولات ۱٬۰۰۰",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-211102": {
+    "source_sha256": "1527e9af3a8d3d96d1b38254ec4c72900aebd52d0339488f1d61ca49ee920960",
+    "title_fa": "ریبوفلاوین ۴۰۰ ملی‌گرام",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-258717": {
+    "source_sha256": "398cf07b6da80d2a65731c40485064e40c9000e3c63e2536b61723dff97928f2",
+    "title_fa": "بیوتین",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Liquid Veggie Softgel"
+    }
+  },
+  "TEST-DSLD-211106": {
+    "source_sha256": "dd65ef7162a0af848096037cd85e034ba02cd630b9c743f896d5927cb3b49ead",
+    "title_fa": "تیامین ۵۰ ملی‌گرام",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-79943": {
+    "source_sha256": "0d3d1c5c87cc7c6e6c926e239d6330cd861f44ad863d777e80ae17668ec94d7c",
+    "title_fa": "نیاسین پلاس",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "unit": "Vegetarian Tablet(s)"
+    }
+  },
+  "TEST-DSLD-206326": {
+    "source_sha256": "4727a12015bc79a0b22de22568e0e16eece9e7a1f1fa684e7bed2cbda9b01c7f",
+    "title_fa": "کولین",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-237161": {
+    "source_sha256": "b9562af8ce31253a937c8375ee979b8e1b98e91390c34320812e464f44573b05",
+    "title_fa": "ویتامین آ",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Softgel(s)"
+    }
+  },
+  "TEST-DSLD-256372": {
+    "source_sha256": "afc24b4814d473eb75faec98d2297499e26329d2c5728d462713e3cba5a64c8a",
+    "title_fa": "آیودین",
+    "serving": {
+      "minQuantity": 3,
+      "maxQuantity": 3,
+      "unit": "Drop(s)"
+    }
+  },
+  "TEST-NDC-0178-0610-01": {
+    "source_sha256": "73cd5f37825214de8ba1b390cf10aef78f4b07b022999b31ec777d1f433e918e",
+    "title_fa": "یوروسیت کا",
+    "generic_fa": "سیترات پوتاشیم"
+  },
+  "TEST-NDC-0093-7909-01": {
+    "source_sha256": "c91308cfc4ea659af25f4169e9b42fea2fad629c36519d094bc1d89e0b86a3c0",
+    "title_fa": "تیوپرونین",
+    "generic_fa": "تیوپرونین"
+  },
+  "TEST-NDC-0037-4401-01": {
+    "source_sha256": "d8eca25fd885a5fe8fa3677cd84d4069e965ea634522944dd51ea08446d97ee0",
+    "title_fa": "دیپن",
+    "generic_fa": "پنی‌سیلامین"
+  },
+  "TEST-NDC-0378-0137-01": {
+    "source_sha256": "5c84d4a3f1f6ba7bee75ef2eab03f90ea77f0f314a37a0e81e5c076c9293640c",
+    "title_fa": "الوپورینول",
+    "generic_fa": "الوپورینول"
+  },
+  "TEST-NDC-25021-199-20": {
+    "source_sha256": "6e910dadc351914901dd32aab7c02415d0ec8d8a3dda06b034b9722e2795aa63",
+    "title_fa": "ارتاپنم",
+    "generic_fa": "ارتاپنم سودیم"
+  },
+  "TEST-NDC-63323-322-25": {
+    "source_sha256": "496cbb249d9ce50d4d101e6a477552b58459abe4ead65eb72c0a3c9b3a7c15e6",
+    "title_fa": "ایمی‌پنم و سیلاستاتین",
+    "generic_fa": "ایمی‌پنم و سیلاستاتین سودیم"
+  },
+  "TEST-NDC-0143-9430-10": {
+    "source_sha256": "fabe72c83c3093b6d1cb112978a9dedf671d300e3112186b51bf8759f0ee3d72",
+    "title_fa": "مروپنم",
+    "generic_fa": "مروپنم"
+  },
+  "TEST-NDC-63323-341-29": {
+    "source_sha256": "feac1b3332b409999de4a069bd752d4b324e9e29c79940739fa805ab5e1401ca",
+    "title_fa": "سفوکسیتین",
+    "generic_fa": "سفوکسیتین سودیم"
+  },
+  "TEST-NDC-63323-385-10": {
+    "source_sha256": "3cf06e3eae4d5313179b0d472ba404d65163039a690c0bde291253e2c8515c79",
+    "title_fa": "سفوتتان",
+    "generic_fa": "سفوتتان دی‌سودیم"
+  },
+  "TEST-NDC-71872-7284-1": {
+    "source_sha256": "0df0d41a881c19ec2566ecadc317c6b9908c6b300cf58c761d6450d0edd6fe4d",
+    "title_fa": "کلیندامایسین",
+    "generic_fa": "کلیندامایسین فاسفات"
+  },
+  "TEST-NDC-55150-473-01": {
+    "source_sha256": "c7d4cd475b1f846b27097daa95f08d4179d24bbd7c29f06eb838905401524640",
+    "title_fa": "پیپراسیلین و تازوباکتام",
+    "generic_fa": "پیپراسیلین سودیم و تازوباکتام سودیم"
+  },
+  "TEST-NDC-63323-236-10": {
+    "source_sha256": "bd2ecf268a1e16de5bcf4df0734ce17e46fb28bf72ee91cce3a017f35f58beaf",
+    "title_fa": "سفازولین",
+    "generic_fa": "سفازولین سودیم"
+  },
+  "TEST-NDC-0121-0853-20": {
+    "source_sha256": "244e9a4773e8eead580e190439719fa90a2c0c403ba53d95e68c244b7d932c40",
+    "title_fa": "سلفامتوکسازول و تریمتوپریم",
+    "generic_fa": "سلفامتوکسازول و تریمتوپریم"
+  },
+  "TEST-NDC-16571-888-06": {
+    "source_sha256": "fa527ad43e141dfc7808911e8e165e7ddf68eed0133a8e3696d6171ae2e4cc86",
+    "title_fa": "نیتروفورانتوئین",
+    "generic_fa": "نیتروفورانتوئین"
+  },
+  "TEST-NDC-0009-7807-02": {
+    "source_sha256": "5193195c288eac3883dd28ed3614daabfde92f39489980057b02f9961fd4a599",
+    "title_fa": "زایوکس",
+    "generic_fa": "لینزولید"
+  },
+  "TEST-NDC-59651-976-30": {
+    "source_sha256": "a3248fef4fde6d0a06e6d95e9f34ac566dbd81beb0727cebdbcc18b72c536762",
+    "title_fa": "سیپروفلوکساسین",
+    "generic_fa": "سیپروفلوکساسین هایدروکلوراید"
+  },
+  "TEST-NDC-0143-9567-25": {
+    "source_sha256": "73d3b5835f7630bed1a98a26a0f318620f90a48b58ed1f40df400c691151e5b1",
+    "title_fa": "سفوروکسیم",
+    "generic_fa": "سفوروکسیم"
+  },
+  "TEST-NDC-42571-408-92": {
+    "source_sha256": "c381855b4715d815a8ecdce4fc3bea29b241864e147f816ac621a1d8d0647ea6",
+    "title_fa": "توبرامایسین",
+    "generic_fa": "محلول توبرامایسین"
+  },
+  "TEST-NDC-63323-010-96": {
+    "source_sha256": "2d887236d27a542cc966e06f209cff35645cf46d56e144c44d2fabe4ac46d3f6",
+    "title_fa": "جنتامایسین",
+    "generic_fa": "جنتامایسین سلفات"
+  },
+  "TEST-NDC-65162-724-03": {
+    "source_sha256": "c252d7fa3607ee19f758e9d819072763b85379ba16762ea80f168d2fd9e05664",
+    "title_fa": "رابیپرازول سودیم",
+    "generic_fa": "رابیپرازول"
+  },
+  "TEST-NDC-0378-2085-93": {
+    "source_sha256": "c715a885eaeeddce094a8ad88d8e30ef9e497ca42ea7bc65ddf2cf0fb18c2949",
+    "title_fa": "دکسلانسوپرازول",
+    "generic_fa": "دکسلانسوپرازول"
+  },
+  "TEST-NDC-27241-202-60": {
+    "source_sha256": "660da7892371d77d0d6b05acb69d374806afe62e022c7785d1408a3091a6cd55",
+    "title_fa": "ناپروکسن و ازومپرازول مگنیزیم",
+    "generic_fa": "ناپروکسن و ازومپرازول مگنیزیم"
+  },
+  "TEST-NDC-57841-1150-2": {
+    "source_sha256": "a044d455d7a45a8e4ce33b4152b709975f246e1196883cc2f0ccb2cfda5cad1d",
+    "title_fa": "تالیسیا",
+    "generic_fa": "اومپرازول مگنیزیم، اموکسی‌سیلین و ریفابوتین"
+  },
+  "TEST-NDC-0113-1114-02": {
+    "source_sha256": "12330afee28fe2e4f69f25f57525d5cde9313491ee6d27a30420bae29ad35eac",
+    "title_fa": "لانسوپرازول گود سنس",
+    "generic_fa": "لانسوپرازول"
+  },
+  "TEST-NDC-31722-712-90": {
+    "source_sha256": "24e8d702d74c8c661a9ebaf0d32d0aad07204676476c7e44d1105c32829405ec",
+    "title_fa": "پنتوپرازول سودیم",
+    "generic_fa": "پنتوپرازول"
+  },
+  "TEST-NDC-0363-0732-03": {
+    "source_sha256": "eba750e4848d0e76192a82299269cd28e32f4d9147104b1152026c73bc55aa52",
+    "title_fa": "اومپرازول و بای‌کاربونیت سودیم",
+    "generic_fa": "اومپرازول و بای‌کاربونیت سودیم"
+  },
+  "TEST-NDC-0187-0771-47": {
+    "source_sha256": "530897bf45a9b43d0f6371842941ab8ea2de727479c77028cadea2fb509bd5c3",
+    "title_fa": "کاردیزم",
+    "generic_fa": "دیلتیازم هایدروکلوراید"
+  },
+  "TEST-NDC-0069-2650-66": {
+    "source_sha256": "27c42232d54155801c191bfc8acfd7f2216941cd8871a693ec64ec2e062ef297",
+    "title_fa": "پروکاردیا ایکس‌ال",
+    "generic_fa": "نیفیدیپین"
+  },
+  "TEST-NDC-0378-6320-01": {
+    "source_sha256": "d808c55b1d8bb5ce0d1d18f985be1b182855c327f16257eb2da637ad9cf89d27",
+    "title_fa": "وراپامیل هایدروکلوراید",
+    "generic_fa": "وراپامیل هایدروکلوراید"
+  },
+  "TEST-NDC-24338-230-12": {
+    "source_sha256": "6fccfbc80c9ca418f41726923f68944846ef7eb6dc8d9e9f23085aa9efdf1787",
+    "title_fa": "نایمالایز",
+    "generic_fa": "نیمودیپین"
+  },
+  "TEST-NDC-16252-539-01": {
+    "source_sha256": "dc8be42739b18137ba7c943b337aa7f623de97b3efa9abb7306774b81dbe7d9a",
+    "title_fa": "ایسرادیپین",
+    "generic_fa": "ایسرادیپین"
+  },
+  "TEST-NDC-23155-976-01": {
+    "source_sha256": "1dfa6910ca513c06964ef9404713e021cf4be36f87dfb116102922251d971178",
+    "title_fa": "نیزولدیپین",
+    "generic_fa": "نیزولدیپین"
+  },
+  "TEST-NDC-57237-142-01": {
+    "source_sha256": "4009b297a57f0e526984cbd5f5705ed81fcf747a4ae0c3aec018a9ff85445285",
+    "title_fa": "املودیپین و بنازپریل هایدروکلوراید",
+    "generic_fa": "املودیپین و بنازپریل هایدروکلوراید"
+  },
+  "TEST-NDC-0378-1721-93": {
+    "source_sha256": "5adaa5d296c5b0a2d27d55045f610d957c83f0c83869c2eb2aef32a92134761c",
+    "title_fa": "املودیپین و والسارتان",
+    "generic_fa": "املودیپین و والسارتان"
+  },
+  "TEST-NDC-69238-2691-1": {
+    "source_sha256": "685264f2369a2b577ed8b5db08f7f5181fa059fa4b250ce23afb3f525ec177ae",
+    "title_fa": "نیکاردیپین هایدروکلوراید",
+    "generic_fa": "نیکاردیپین"
+  },
+  "TEST-NDC-46122-562-71": {
+    "source_sha256": "02ca471225487360e701cf017b0315682b2e6adcfe5fc7c1d41917b341bb53b1",
+    "title_fa": "ناپروکسن",
+    "generic_fa": "ناپروکسن سودیم"
+  },
+  "TEST-NDC-16571-688-09": {
+    "source_sha256": "0a581920ca88b321c08fcfee32b61033f8d03d58e7e921293753b29d51b9fb8b",
+    "title_fa": "فنوپروفن کلسیم",
+    "generic_fa": "فنوپروفن کلسیم"
+  },
+  "TEST-NDC-23155-963-06": {
+    "source_sha256": "4b584d64d2d19e45051f154ae2cadc3f9341b491cb5e48374027a7a9c48aa20a",
+    "title_fa": "سلکوکسیب",
+    "generic_fa": "سلکوکسیب"
+  },
+  "TEST-NDC-0093-3301-01": {
+    "source_sha256": "f4d41dbc04999c082f5b7c98689d67bdca67400f8a03a4f53bc7687e97499179",
+    "title_fa": "ترامادول هایدروکلوراید",
+    "generic_fa": "ترامادول هایدروکلوراید"
+  },
+  "TEST-NDC-46122-555-28": {
+    "source_sha256": "d1c647553e5a7d8e709c42fdd9fbdd6f103e11a7f5322835c19dfa3ae7cf1bc6",
+    "title_fa": "برن ریلیف",
+    "generic_fa": "لیدوکائین"
+  },
+  "TEST-NDC-0363-0837-01": {
+    "source_sha256": "9a58af6b9e7abcf96e6623ee92046c6a40767fde21909ebf9d03d7fef262394e",
+    "title_fa": "کپسایسین والگرینز",
+    "generic_fa": "کپسایسین"
+  },
+  "TEST-IE-PA0074-009-001": {
+    "source_sha256": "fd77c2180711858891304d953e69a463b13b3abffdc76a4049afbf04e5b8e7da",
+    "title_fa": "رواتینکس",
+    "generic_fa": "آلفا پینن، بیتا پینن، کامفن، بورنئول، انتول، فنچون و سینئول"
+  },
+  "TEST-DE-PZN-03817227": {
+    "source_sha256": "f7ea9b81aad8c69a4da946551eea255e3d3faa4df92b372db062b65e69114c4d",
+    "title_fa": "یورالیت یو",
+    "generic_fa": "هایدروجن سیترات پوتاشیم و سودیم"
+  },
+  "TEST-ES-90834": {
+    "source_sha256": "fa0604ae531413a9031f5f572e8043462e0c23c9d4cf128ec92d6bea58511f21",
+    "title_fa": "هایدروکلوروتیازید نورمون",
+    "generic_fa": "هایدروکلوروتیازید"
+  },
+  "TEST-NZ-HYGROTON-25": {
+    "source_sha256": "a8c3964d243e76fa229f52617facc31d3646f0d33876a2d1f513e28f71f3291c",
+    "title_fa": "هایگروتون",
+    "generic_fa": "کلورتالیدون"
+  },
+  "TEST-UK-VOLTAROL-75": {
+    "source_sha256": "185634511eb98b34d9a1d511244ffac8f3e089d4e2be0ccca412fdaf9f0fe2f1",
+    "title_fa": "امپول ولتارول",
+    "generic_fa": "دیکلوفناک سودیم"
+  },
+  "TEST-NDC-82198-0018-1": {
+    "source_sha256": "6ebbd42951642d12881322ea1a76f4c4f984af10a385a16b6150c5d1050de18e",
+    "title_fa": "اس‌سی هربل",
+    "generic_fa": "منتول و میتیل سالیسیلات"
+  },
+  "TEST-NDC-63044-030-60": {
+    "source_sha256": "c961f3beacc766242084d2a683d649de719398e82dfe874d716043d55b805355",
+    "title_fa": "زیکس",
+    "generic_fa": "میتیل سالیسیلات، منتول و کپسایسین"
+  },
+  "TEST-NDC-0093-4177-73": {
+    "source_sha256": "2445f8cc461f55c66cee8ef55d2b844a7d5aff4f81d4c905a05c958c31fdd2f7",
+    "title_fa": "سفالکسین",
+    "generic_fa": "سفالکسین"
+  },
+  "TEST-NDC-0093-5571-56": {
+    "source_sha256": "f4472bd497d1ea3e0be36bffb4a78eb980286c942d44e38f8634c06514be3cf6",
+    "title_fa": "اریترومایسین",
+    "generic_fa": "اریترومایسین"
+  },
+  "TEST-NDC-0527-1535-01": {
+    "source_sha256": "36e7b87c869016003b12f3807f3d7d7f46a9fced8968d8a434002a66b666baee",
+    "title_fa": "داکسی‌سایکلین",
+    "generic_fa": "داکسی‌سایکلین"
+  },
+  "TEST-NDC-0143-9466-06": {
+    "source_sha256": "7f9a1d46940d97c9af5995f69b3226599c9028bb0ab064be58e785c2b90901cd",
+    "title_fa": "تایزاوان",
+    "generic_fa": "وانکومایسین"
+  },
+  "TEST-NDC-63323-850-04": {
+    "source_sha256": "61af03cffe62e9afb6d7e5fddde0ed1274cf79031304cdfef6ceefca69488db1",
+    "title_fa": "موکسی‌فلوکساسین",
+    "generic_fa": "موکسی‌فلوکساسین هایدروکلوراید"
+  },
+  "TEST-NDC-55150-116-20": {
+    "source_sha256": "9e2460bda204282821226a631c90d033c2cc6f89db731eb6a6b56a110406c389",
+    "title_fa": "امپی‌سیلین و سلباکتام",
+    "generic_fa": "امپی‌سیلین سودیم و سلباکتام سودیم"
+  },
+  "TEST-NDC-0008-4990-20": {
+    "source_sha256": "f909b0b77ae32067246ad45ff20d715e4b66e6c547a7efaa4c13ecf2747af02d",
+    "title_fa": "تایگاسیل",
+    "generic_fa": "تایگسایکلین"
+  },
+  "TEST-NDC-0363-9611-05": {
+    "source_sha256": "4b0921b5a4f106a9ec7197acb94ad86c2e282fd59ac994eeb6497eca7b623f9c",
+    "title_fa": "ایبوپروفن",
+    "generic_fa": "ایبوپروفن"
+  },
+  "TEST-NDC-57237-001-14": {
+    "source_sha256": "f44d4a2dc27bdca33e1ce6f20af589b77f0d148e5aa034add6482ab86e279bfd",
+    "title_fa": "بستهٔ سه‌دوایی رایزینگ",
+    "generic_fa": "لانسوپرازول، اموکسی‌سیلین و کلاریترومایسین"
+  },
+  "TEST-DSLD-302461": {
+    "source_sha256": "4486ee8cbe79441ba1c6886c8d2c98898e516083d86e71b9f7bcf65f3afe17e7",
+    "title_fa": "آهن مایع",
+    "serving": {
+      "minQuantity": 5,
+      "maxQuantity": 5,
+      "unit": "mL"
+    }
+  },
+  "TEST-DSLD-51697": {
+    "source_sha256": "e78bad4a272dee620c784cba9969791b32ffd6ae038beb4ce815eda8e9aa467e",
+    "title_fa": "کلینیکل آیرن",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-212633": {
+    "source_sha256": "644e1e0c345bd4be56f02ef4e9f07e41f4d75da58723ac00a6bb475d7f84130d",
+    "title_fa": "انرجایزینگ آیرن با الوترو",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Softgel(s)"
+    }
+  },
+  "TEST-DSLD-320037": {
+    "source_sha256": "bd053889808ea3da671af4f1e7ad8533e5b647f87dfa987bea7d5d55e61d129f",
+    "title_fa": "جنتل آیرن آلبیون ۲۵ ملی‌گرام",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-304146": {
+    "source_sha256": "8ec526c92a1a5fbc647ca4d432cbd5ed324efbdb65c67e89fb12734022c16457",
+    "title_fa": "مکمل ترکیبی آهن هیم",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-2683": {
+    "source_sha256": "e6591bdbe62604e04e777132bf8f1c82db7312e71098e2c257c59c885efdaaed",
+    "title_fa": "سوپر آیرن کامپلکس ۵۰",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Tablet(s)"
+    }
+  },
+  "TEST-DSLD-241198": {
+    "source_sha256": "d9eb08dc4aa117650ca6a0ba7337d5251dea66fd36a1dbbae8f280d3147f40f7",
+    "title_fa": "متاترول",
+    "serving": {
+      "minQuantity": 2,
+      "maxQuantity": 2,
+      "unit": "Capsule(s)"
+    },
+    "generic_en": "Combination supplement",
+    "generic_fa": "مکمل ترکیبی",
+    "display_strength": "",
+    "basis": "Multiple source nutrients; no single product strength."
+  },
+  "TEST-DSLD-234787": {
+    "source_sha256": "a6df5b30d46abdc2f7aa70db3efeb4f75bfb63680ce0d3d5c21159c5719c0db3",
+    "title_fa": "سباکات مس",
+    "serving": {
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "unit": "Capsule(s)"
+    }
+  },
+  "TEST-DSLD-19850": {
+    "source_sha256": "8ef2ff585340bc9b51bab2167b2aa77aa1277a95b440c21a56afe6f6b301dc2b",
+    "title_fa": "مولتی‌پلکس با آهن",
+    "serving": {
+      "minQuantity": 4,
+      "maxQuantity": 8,
+      "unit": "Capsule(s)"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+*.sqlite3
+.env
+.env.*
+media
+private_media
+staticfiles
+*.log
