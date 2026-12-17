@@ -64,4 +64,49 @@ def test_operations_staff_can_list_customer_summary(api_client, user, branch):
     assert response.status_code == 200
     assert response.data["results"][0]["email"] == user.email
     assert response.data["results"][0]["order_count"] == 1
-    assert response.data["results"][0]["total_spent"] == "120.00"
+    assert "total_spent" not in response.data["results"][0]
+    assert response.data["results"][0]["last_order"]
+
+
+def test_finance_spending_counts_only_verified_payments(api_client, user, branch):
+    from django.utils import timezone
+
+    from operations.models import DeliveryMembership
+
+    staff = User.objects.create_user(email="desk@example.test", role=User.Role.ADMIN)
+    api_client.force_authenticate(staff)
+    order = make_order(customer=user, branch=branch)
+    path = "/api/v1/auth/staff/customers/?search=buyer"
+    assert "total_spent" not in api_client.get(path).data["results"][0]
+    access = api_client.get("/api/v1/staff/access/").data
+    assert not access["finance"] and not access["payments"] and not access["pharmacy"]
+    assert "finance" not in api_client.get("/api/v1/staff/today/").data
+    DeliveryMembership.objects.create(user=staff, branch=branch, duty="FINANCE")
+    assert api_client.get(path).data["results"][0]["total_spent"] == "0.00"
+    order.payment_verified_at = timezone.now()
+    order.payment_status = "PAID"
+    order.save()
+    assert api_client.get(path).data["results"][0]["total_spent"] == "120.00"
+    assert (
+        api_client.get("/api/v1/staff/orders/?scope=today&customer=" + str(user.pk)).data["count"]
+        == 1
+    )
+    assert api_client.get("/api/v1/staff/orders/?scope=progress").data["count"] == 0
+    assert api_client.get("/api/v1/staff/orders/?customer=bad").status_code == 400
+
+
+@pytest.mark.parametrize("role", ["CONTENT", "COURIER"])
+def test_other_workspaces_exclude_customer_and_finance_records(api_client, role):
+    actor = User.objects.create_user(email="other@example.test", role=role)
+    api_client.force_authenticate(actor)
+    rights = api_client.get("/api/v1/staff/access/").data
+    assert rights["content"] == (role == "CONTENT")
+    assert not any(rights[k] for k in ("finance", "payments", "manager", "products", "pharmacy"))
+    for path in (
+        "staff/orders/",
+        "staff/today/",
+        "auth/staff/customers/",
+        "staff/products/",
+        "staff/finance/",
+    ):
+        assert api_client.get("/api/v1/" + path).status_code == 403

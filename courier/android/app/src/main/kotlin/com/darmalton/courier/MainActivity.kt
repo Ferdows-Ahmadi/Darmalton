@@ -111,15 +111,30 @@ class MainActivity : FlutterActivity() {
                     getSharedPreferences("ui", MODE_PRIVATE).edit().putString("language", code).apply()
                     result.success(null)
                 }
-                "begin" -> {
+                "begin", "resume" -> {
                     val root = call.argument<String>("root")!!
                     val uri = URI(root)
                     require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
                         uri.path == "/api/v1/" && uri.rawQuery == null && uri.rawFragment == null)
-                    halt()
-                    Session.active = Session(root,call.argument<String>("access")!!,call.argument<String>("refresh")!!)
-                    if (current != null) worker.execute { current.revoke() }
-                    result.success(null)
+                    val saved = RefreshVault(applicationContext)
+                    if (call.method == "begin") halt()
+                    Session.changes.execute {
+                        try {
+                            if (call.method == "resume") {
+                                val found = Session.resume(root, saved)
+                                runOnUiThread { result.success(found) }
+                            } else {
+                                val previous = Session.begin(
+                                    root, call.argument<String>("access")!!,
+                                    call.argument<String>("refresh")!!, saved
+                                )
+                                runOnUiThread { result.success(null) }
+                                if (previous != null) Thread { previous.revoke() }.start()
+                            }
+                        } catch (_: Exception) {
+                            runOnUiThread { result.error("storage", null, null) }
+                        }
+                    }
                 }
                 "token" -> worker.execute {
                     try {
@@ -132,10 +147,17 @@ class MainActivity : FlutterActivity() {
                 }
                 "logout" -> {
                     halt()
-                    Session.active = null
                     getSystemService(NotificationManager::class.java).cancel(608)
-                    if (current != null) worker.execute { current.revoke() }
-                    result.success(null)
+                    val saved = RefreshVault(applicationContext)
+                    Session.changes.execute {
+                        try {
+                            val previous = Session.forget(saved)
+                            runOnUiThread { result.success(null) }
+                            if (previous != null) Thread { previous.revoke() }.start()
+                        } catch (_: Exception) {
+                            runOnUiThread { result.error("storage", null, null) }
+                        }
+                    }
                 }
                 "permission" -> {
                     require(current != null && pending == null)

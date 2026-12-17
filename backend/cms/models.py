@@ -1,8 +1,9 @@
+from functools import partial
 from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 from django.utils import timezone
 
@@ -135,7 +136,8 @@ class PublishableContent(TimeStampedUUIDModel):
         for field_name, old_image in old_images.items():
             new_image = getattr(getattr(self, field_name, None), "name", "")
             if old_image and old_image != new_image:
-                self._meta.get_field(field_name).storage.delete(old_image)
+                storage = self._meta.get_field(field_name).storage
+                transaction.on_commit(partial(storage.delete, old_image), robust=True)
 
     def delete(self, *args, **kwargs):
         images = []
@@ -147,11 +149,18 @@ class PublishableContent(TimeStampedUUIDModel):
                 images.append((storage, image_name))
         result = super().delete(*args, **kwargs)
         for storage, image_name in images:
-            storage.delete(image_name)
+            transaction.on_commit(partial(storage.delete, image_name), robust=True)
         return result
 
 
 class PromotionalBanner(PublishableContent):
+    class Audience(models.TextChoices):
+        BOTH = "BOTH", "Website and app"
+        WEB = "WEB", "Website only"
+        APP = "APP", "App only"
+
+    audience = models.CharField(max_length=8, choices=Audience.choices, default=Audience.BOTH)
+
     class Placement(models.TextChoices):
         HOME_HERO = "HOME_HERO", "Home hero"
         HOME_SECONDARY = "HOME_SECONDARY", "Home secondary"
@@ -221,6 +230,10 @@ class PromotionalBanner(PublishableContent):
 
 
 class Announcement(PublishableContent):
+    title_pashto = models.CharField(max_length=180, blank=True)
+    body_pashto = models.TextField(blank=True)
+    action_label_pashto = models.CharField(max_length=80, blank=True)
+
     class Level(models.TextChoices):
         INFO = "INFO", "Information"
         SUCCESS = "SUCCESS", "Success"
@@ -251,6 +264,11 @@ class Announcement(PublishableContent):
 
 
 class ContentPage(PublishableContent):
+    title_pashto = models.CharField(max_length=180, blank=True)
+    summary_pashto = models.TextField(blank=True)
+    body_pashto = models.TextField(blank=True)
+    alt_text_pashto = models.CharField(max_length=180, blank=True)
+
     class ContentType(models.TextChoices):
         INFORMATIONAL = "INFORMATIONAL", "Informational page"
         HEALTH_ARTICLE = "HEALTH_ARTICLE", "Health article"

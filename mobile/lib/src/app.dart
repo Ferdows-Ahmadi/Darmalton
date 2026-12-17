@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'presentation/v2/theme.dart';
 import 'presentation/v2/hero_carousel.dart' show homeCarouselRouteObserver;
 import 'core/auth_gate.dart';
+import 'core/home_back.dart';
 import 'core/app_settings.dart';
 import 'core/models.dart';
 import 'core/strings.dart';
@@ -399,47 +400,66 @@ class PharmacyApp extends ConsumerWidget {
     }
     final settings = saved.value ?? const AppSettings();
     DariStrings.configure(settings.languageCode);
-    return MaterialApp.router(
-      scaffoldMessengerKey: notificationMessengerKey,
-      title: DariStrings.appName,
-      restorationScopeId: 'darmalton-customer',
-      debugShowCheckedModeBanner: false,
-      locale: Locale(
+    final router = ref.watch(routerProvider);
+    return AndroidHomeBack(
+      navigator: router.routerDelegate.navigatorKey,
+      messenger: notificationMessengerKey,
+      atHome: () =>
+          !router.canPop() &&
+          router.routerDelegate.currentConfiguration.uri.path == '/catalogue',
+      goHome: () => router.go('/catalogue'),
+      prompt: DariStrings.tForLanguage(
         settings.languageCode,
-        settings.languageCode == 'en' ? null : 'AF',
+        'برای خروج، دکمه برگشت را دوباره فشار دهید.',
+        'Press Back again to close the app.',
+        pashto: 'د وتلو لپاره د شاتګ تڼۍ بیا کېکاږئ.',
       ),
-      supportedLocales: const [
-        Locale('fa', 'AF'),
-        Locale('ps', 'AF'),
-        Locale('en'),
-      ],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        PashtoControlsDelegate(),
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      theme: buildV2Theme(),
-      darkTheme: buildV2Theme(brightness: Brightness.dark),
-      themeMode: settings.themeMode,
-      themeAnimationDuration: Duration.zero,
-      builder: (context, child) {
-        final media = MediaQuery.of(context);
-        return MediaQuery(
-          data: media.copyWith(
-            disableAnimations: media.disableAnimations || settings.reduceMotion,
-          ),
-          child: Directionality(
-            // Navigation and physical controls stay in the approved positions.
-            // Text and editors use the active locale independently.
-            textDirection: TextDirection.rtl,
-            child: NotificationRuntime(
-              child: OfflineNotice(child: child ?? const SizedBox.shrink()),
+      child: MaterialApp.router(
+        onNavigationNotification: AndroidHomeBack.enabled
+            ? AndroidHomeBack.handleNavigation
+            : null,
+        scaffoldMessengerKey: notificationMessengerKey,
+        title: DariStrings.appName,
+        restorationScopeId: 'darmalton-customer',
+        debugShowCheckedModeBanner: false,
+        locale: Locale(
+          settings.languageCode,
+          settings.languageCode == 'en' ? null : 'AF',
+        ),
+        supportedLocales: const [
+          Locale('fa', 'AF'),
+          Locale('ps', 'AF'),
+          Locale('en'),
+        ],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          PashtoControlsDelegate(),
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: buildV2Theme(),
+        darkTheme: buildV2Theme(brightness: Brightness.dark),
+        themeMode: settings.themeMode,
+        themeAnimationDuration: Duration.zero,
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              disableAnimations:
+                  media.disableAnimations || settings.reduceMotion,
             ),
-          ),
-        );
-      },
-      routerConfig: ref.watch(routerProvider),
+            child: Directionality(
+              // Navigation and physical controls stay in the approved positions.
+              // Text and editors use the active locale independently.
+              textDirection: TextDirection.rtl,
+              child: NotificationRuntime(
+                child: OfflineNotice(child: child ?? const SizedBox.shrink()),
+              ),
+            ),
+          );
+        },
+        routerConfig: router,
+      ),
     );
   }
 }

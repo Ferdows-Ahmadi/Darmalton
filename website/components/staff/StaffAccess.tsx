@@ -32,13 +32,13 @@ type Props = {
 
 const duties: Record<string, Duty[]> = {
   PHARMACIST: ["PHARMACY"], COURIER: ["COURIER"],
-  STAFF: ["DISPATCH", "FINANCE"], ADMIN: ["DISPATCH", "FINANCE"]
+  CONTENT: [], STAFF: ["DISPATCH", "FINANCE"], ADMIN: ["DISPATCH", "FINANCE"]
 };
 
 function useLabels() {
   const t = useStaffText();
   const dutyNames = {
-    PHARMACY: t("Pharmacy", "فارمسی", "درملتون"),
+    PHARMACY: t("Pharmacy", "دواخانه", "درملتون"),
     DISPATCH: t("Dispatch", "توزیع", "لېږنه"),
     FINANCE: t("Finance", "مالی", "مالي"),
     COURIER: t("Courier", "پیک", "لېږدوونکی")

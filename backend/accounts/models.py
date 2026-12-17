@@ -41,6 +41,7 @@ class User(AbstractUser):
         CUSTOMER = "CUSTOMER", "Customer"
         PHARMACIST = "PHARMACIST", "Pharmacist"
         STAFF = "STAFF", "Staff"
+        CONTENT = "CONTENT", "Content manager"
         ADMIN = "ADMIN", "Administrator"
         COURIER = "COURIER", "Courier"
 

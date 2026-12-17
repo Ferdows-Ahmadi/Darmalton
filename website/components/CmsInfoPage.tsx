@@ -19,23 +19,21 @@ export function CmsInfoPage({
   utility?: boolean;
   className?: string;
 }) {
-  const localized = (english: string, dari: string) =>
-    cmsText(english, dari, locale);
-  const summary = localized(page.summary, page.summary_dari);
-  const body = localized(page.body, page.body_dari);
+  const summary = cmsText(page.summary, page.summary_dari, locale, page.summary_pashto);
+  const body = cmsText(page.body, page.body_dari, locale, page.body_pashto);
   return (
     <InfoPage
       utility={utility}
       className={className}
       eyebrow={eyebrow}
-      title={localized(page.title, page.title_dari)}
+      title={cmsText(page.title, page.title_dari, locale, page.title_pashto)}
       intro={summary === body ? "" : summary}
     >
       {page.image_url && (
         <div className="cms-info-image">
           <CmsImage
             src={page.image_url}
-            alt={localized(page.alt_text, page.alt_text_dari) || localized(page.title, page.title_dari)}
+            alt={cmsText(page.alt_text, page.alt_text_dari, locale, page.alt_text_pashto) || cmsText(page.title, page.title_dari, locale, page.title_pashto)}
           />
         </div>
       )}

@@ -477,6 +477,12 @@ class StaffOrderSerializer(OrderSerializer):
     branch_id = serializers.UUIDField(read_only=True)
     assigned_delivery = serializers.SerializerMethodField()
 
+    courier_name = serializers.SerializerMethodField()
+
+    def get_courier_name(self, obj) -> str:
+        courier = getattr(getattr(obj, "delivery", None), "courier", None)
+        return courier.get_full_name() if courier else ""
+
     def get_assigned_delivery(self, obj) -> bool:
         return hasattr(obj, "delivery")
 
@@ -488,6 +494,7 @@ class StaffOrderSerializer(OrderSerializer):
     class Meta(OrderSerializer.Meta):
         fields = OrderSerializer.Meta.fields + (
             "assigned_delivery",
+            "courier_name",
             "branch_id",
             "customer_id",
             "customer_email",

@@ -86,6 +86,24 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('replacing a banner invalidates the previous image', (
+    tester,
+  ) async {
+    for (final revision in ['123', '456']) {
+      final item = banner(
+        1,
+      ).copyWith(imageUrl: 'https://example.test/mobile-image/?v=$revision');
+      await tester.pumpWidget(
+        MaterialApp(home: PromotionCarousel(banners: [item])),
+      );
+      await tester.pump();
+      final image = tester.widget<Image>(find.byType(Image));
+      final provider = image.image as CachedNetworkImageProvider;
+      expect(provider.cacheKey, 'cms-banner-banner-1-$revision');
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('broken banner reaches a stable retry fallback', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: PromotionCarousel(banners: [banner(404)])),

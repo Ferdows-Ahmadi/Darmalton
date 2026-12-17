@@ -1,644 +1,895 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-
-import { ApiError, apiFetch } from "@/lib/api";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { apiFetch, ApiError, backendProxyPath } from "@/lib/api";
 import {
   cmsRecordTitle,
   cmsResourceConfigs,
   cmsVisibility,
-  cmsVisibilityLabels,
   toApiDateTime,
   toLocalDateTime,
   validateCmsSchedule,
   type CmsRecord,
-  type CmsResource
+  type CmsResource,
 } from "@/lib/staff-cms";
+import { staffNavigation } from "@/lib/staff-navigation";
 import type { Medicine, PageResult } from "@/lib/types";
+import { StaffIcon } from "./StaffIcon";
+import { useStaffProfile } from "./StaffShell";
+import { Pages, useStaffText, useWorklist } from "./worklist";
+import css from "./StaffCmsManager.module.css";
 
-type ModalMode = "create" | "edit" | "view";
-type MutationAction = "archive" | "toggle" | "delete";
-type FieldErrors = Record<string, string[] | string>;
+type Translate = ReturnType<typeof useStaffText>;
+type Mode = "edit" | "preview" | "publish" | "archive" | "unpublish";
+type Editor = { mode: Mode; row?: CmsRecord };
+type Options = Record<string, string>;
 
-type CmsFormValues = {
-  code: string;
-  slug: string;
-  placement: string;
-  level: string;
-  title: string;
-  title_dari: string;
-  title_pashto: string;
-  body: string;
-  body_dari: string;
-  body_pashto: string;
-  summary: string;
-  summary_dari: string;
-  alt_text: string;
-  alt_text_dari: string;
-  alt_text_pashto: string;
-  author_source: string;
-  action_label: string;
-  action_label_dari: string;
-  action_label_pashto: string;
-  action_url: string;
-  text_alignment: string;
-  overlay_style: string;
-  medicine_id: string;
-  label: string;
-  label_dari: string;
-  display_order: string;
-  is_active: boolean;
-};
-
-const initialForm: CmsFormValues = {
-  code: "",
-  slug: "",
-  placement: "",
-  level: "INFO",
-  title: "",
-  title_dari: "",
-  title_pashto: "",
-  body: "",
-  body_dari: "",
-  body_pashto: "",
-  summary: "",
-  summary_dari: "",
-  alt_text: "",
-  alt_text_dari: "",
-  alt_text_pashto: "",
-  author_source: "",
-  action_label: "",
-  action_label_dari: "",
-  action_label_pashto: "",
-  action_url: "",
-  text_alignment: "START",
-  overlay_style: "DARK",
-  medicine_id: "",
-  label: "",
-  label_dari: "",
-  display_order: "0",
-  is_active: true
-};
-
-function recordToForm(record: CmsRecord): CmsFormValues {
+function words(t: Translate) {
+  const places: Options = {
+    HOME_HERO: t("Main home banner", "بنر اصلی خانه", "د کور اصلي بینر"),
+    HOME_SECONDARY: t("Second home banner", "بنر دوم خانه", "د کور دویم بینر"),
+    CATALOGUE: t("Shop", "فروشگاه", "پلورنځی"),
+    GLOBAL: t("Across the site", "سراسر سایت", "ټول سایټ"),
+    HOME: t("Home", "خانه", "کور"),
+    CHECKOUT: t("Checkout", "تسویه حساب", "تادیه"),
+    HOME_FEATURED: t("Home · Featured", "خانه · ویژه", "کور · ځانګړي"),
+    HOME_RECOMMENDED: t("Home · Recommended", "خانه · پیشنهادی", "کور · وړاندیز شوي"),
+    CATALOGUE_FEATURED: t("Shop · Featured", "فروشگاه · ویژه", "پلورنځی · ځانګړي"),
+  };
+  const states: Options = {
+    DRAFT: t("Draft", "پیش‌نویس", "مسوده"),
+    ARCHIVED: t("Archived", "آرشیف", "آرشیف"),
+    INACTIVE: t("Disabled", "غیرفعال", "غیر فعال"),
+    SCHEDULED: t("Scheduled", "زمان‌بندی شده", "مهالوېش شوی"),
+    EXPIRED: t("Expired", "منقضی", "پای ته رسېدلی"),
+    PUBLISHED: t("Published", "نشر شده", "خپور شوی"),
+  };
+  const audience: Options = {
+    BOTH: t("Website and app", "سایت و اپلیکیشن", "وېبپاڼه او اپلېکېشن"),
+    WEB: t("Website only", "فقط سایت", "یوازې وېبپاڼه"),
+    APP: t("App only", "فقط اپلیکیشن", "یوازې اپلېکېشن"),
+  };
+  const pages: Options = {
+    about: t("About us", "دربارۀ ما", "زموږ په اړه"),
+    contact: t("Contact", "تماس", "اړیکه"),
+    privacy: t("Privacy", "حریم خصوصی", "محرمیت"),
+    terms: t("Terms", "شرایط", "شرایط"),
+    "delivery-policy": t("Delivery policy", "پالیسی تحویل", "د سپارلو تګلاره"),
+  };
   return {
-    ...initialForm,
-    code: record.code || "",
-    slug: record.slug || "",
-    placement: record.placement || "",
-    level: record.level || "INFO",
-    title: record.title || "",
-    title_dari: record.title_dari || "",
-    title_pashto: record.title_pashto || "",
-    body: record.body || "",
-    body_dari: record.body_dari || "",
-    body_pashto: record.body_pashto || "",
-    summary: record.summary || "",
-    summary_dari: record.summary_dari || "",
-    alt_text: record.alt_text || "",
-    alt_text_dari: record.alt_text_dari || "",
-    alt_text_pashto: record.alt_text_pashto || "",
-    author_source: record.author_source || "",
-    action_label: record.action_label || "",
-    action_label_dari: record.action_label_dari || "",
-    action_label_pashto: record.action_label_pashto || "",
-    action_url: record.action_url || "",
-    text_alignment: record.text_alignment || "START",
-    overlay_style: record.overlay_style || "DARK",
-    medicine_id: record.medicine_id || "",
-    label: record.label || "",
-    label_dari: record.label_dari || "",
-    display_order: String(record.display_order),
-    is_active: record.is_active
+    places,
+    states,
+    audience,
+    pages,
+    edit: t("Edit", "ویرایش", "سمول"),
+    preview: t("Preview", "پیش‌نمایش", "مخکتنه"),
+    publish: t("Publish", "نشر", "خپرول"),
+    unpublish: t("Unpublish", "توقف نشر", "خپرول بند کړئ"),
+    archive: t("Archive", "آرشیف", "آرشیف"),
+    close: t("Close", "بستن", "تړل"),
+    placement: t("Placement", "جایگاه", "ځای"),
+    order: t("Display order", "ترتیب نمایش", "د ښودلو ترتیب"),
+    title: t("Title", "عنوان", "سرلیک"),
+    body: t("Text", "متن", "متن"),
+    label: t("Label", "برچسب", "نښه"),
+    summary: t("Summary", "خلاصه", "لنډیز"),
+    alt: t("Image description", "توضیح تصویر", "د انځور تشریح"),
+    action: t("Link text", "متن لینک", "د تړوني متن"),
+    source: t("Author or source", "نویسنده یا منبع", "لیکوال یا سرچینه"),
+    activate: t("Enable", "فعال کردن", "فعالول"),
+    deactivate: t("Disable", "غیرفعال کردن", "غیر فعالول"),
+    search: t("Search", "جستجو", "لټون"),
+    empty: t("No matching content", "محتوای مطابق یافت نشد", "اړونده منځپانګه ونه موندل شوه"),
+    loading: t("Loading…", "در حال دریافت…", "بارېږي…"),
+    save: t("Save changes", "ذخیره تغییرات", "بدلونونه ثبت کړئ"),
+    draft: t("Save draft", "ذخیرۀ پیش‌نویس", "مسوده ثبت کړئ"),
+    clinical: t(
+      "Health articles need a source and a pharmacist’s review. Editing returns the article to draft.",
+      "مقالۀ صحی به منبع و بررسی فارمسست نیاز دارد. ویرایش آن را به پیش‌نویس برمی‌گرداند.",
+      "روغتیایي مقاله سرچینې او د درمل جوړونکي کتنې ته اړتیا لري. تر سمون وروسته بیا مسوده کېږي.",
+    ),
+    reload: t("Refresh", "تازه‌سازی", "تازه کول"),
   };
 }
 
-function fieldMessage(errors: FieldErrors, name: string) {
-  const value = errors[name];
-  return Array.isArray(value) ? value.join(" ") : value || "";
+function options(choices: Options) {
+  return Object.entries(choices).map(([code, label]) => (
+    <option value={code} key={code}>
+      {label}
+    </option>
+  ));
 }
 
-function localDate(value: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? "—" : date.toLocaleString("fa-AF");
+function imageURL(resource: CmsResource, row?: CmsRecord, mobile = false) {
+  return row && (mobile ? row.mobile_image_url : row.image_url)
+    ? backendProxyPath(
+        "cms/" +
+          resource +
+          "/" +
+          row.id +
+          "/" +
+          (mobile ? "mobile-image" : "image") +
+          "?v=" +
+          encodeURIComponent(row.updated_at),
+      )
+    : "";
+}
+
+function useImage(file?: File) {
+  const [url, setURL] = useState("");
+  useEffect(() => {
+    const path = file ? URL.createObjectURL(file) : "";
+    setURL(path);
+    return () => {
+      if (path) URL.revokeObjectURL(path);
+    };
+  }, [file]);
+  return url;
+}
+
+function toTitle(row: CmsRecord, t: Translate) {
+  const fallback = cmsRecordTitle(row);
+  return t(row.title || row.medicine_name || fallback, fallback, row.title_pashto || fallback);
+}
+
+function describe(error: unknown, t: Translate) {
+  if (!(error instanceof ApiError) || error.status >= 500)
+    return t(
+      "Connection interrupted. Check the list before retrying.",
+      "ارتباط قطع شد. پیش از کوشش دوباره، فهرست را بررسی کنید.",
+      "اړیکه پرې شوه. تر بیا هڅې مخکې لړلیک وګورئ.",
+    );
+  if (error.status === 403)
+    return t(
+      "This action requires additional permissions.",
+      "این کار به صلاحیت بیشتر نیاز دارد.",
+      "دې کار ته نورې اجازې پکار دي.",
+    );
+  const invalid = Object.keys(error.fields);
+  if (invalid.includes("slug"))
+    return t(
+      "Choose a different page address. It must be unique.",
+      "نشانی دیگری برای صفحه انتخاب کنید. نشانی باید یکتا باشد.",
+      "بله ځانګړې پته وټاکئ.",
+    );
+  if (invalid.includes("reviewed_version"))
+    return t(
+      "The article has changed. Refresh and review it again.",
+      "مقاله تغییر کرده است. تازه و دوباره بررسی کنید.",
+      "مقاله بدله شوې. بیا یې وګورئ.",
+    );
+  if (invalid.includes("author_source"))
+    return t(
+      "Add an author or source first.",
+      "نخست نویسنده یا منبع را اضافه کنید.",
+      "لومړی لیکوال یا سرچینه ولیکئ.",
+    );
+  if (invalid.some((key) => key.startsWith("action_")))
+    return t(
+      "Enter both the link text and a valid URL.",
+      "آدرس معتبر و متن لینک را وارد کنید.",
+      "د تړوني متن او سمه پته ولیکئ.",
+    );
+  if (invalid.some((key) => key.includes("image")))
+    return t(
+      "Use a JPEG, PNG or WebP image, 128–6000 px per side, up to 5 MB.",
+      "تصویر JPG، PNG یا WebP با ابعاد ۱۲۸ تا ۶۰۰۰ پیکسل و حداکثر ۵ مگابایت انتخاب کنید.",
+      "انځور JPG، PNG یا WebP، له ۱۲۸ تر ۶۰۰۰ پکسله او تر ۵ مېګابایټه وټاکئ.",
+    );
+  return t(
+    "Check the fields, dates and any duplicate placements.",
+    "معلومات، تاریخ‌ها و جایگاه‌های تکراری را بررسی کنید.",
+    "معلومات، نېټې او تکراري ځایونه وګورئ.",
+  );
 }
 
 export function StaffCmsManager({ resource }: { resource: CmsResource }) {
-  const config = cmsResourceConfigs[resource];
-  const [records, setRecords] = useState<CmsRecord[]>([]);
-  const [count, setCount] = useState(0);
-  const [page, setPage] = useState(1);
-  const [hasNext, setHasNext] = useState(false);
-  const [hasPrevious, setHasPrevious] = useState(false);
-  const [query, setQuery] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
-  const [status, setStatus] = useState("");
-  const [active, setActive] = useState("");
-  const [placement, setPlacement] = useState("");
-  const [ordering, setOrdering] = useState("display_order");
-  const [busy, setBusy] = useState(true);
-  const [listError, setListError] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [modalMode, setModalMode] = useState<ModalMode | null>(null);
-  const [selected, setSelected] = useState<CmsRecord | null>(null);
-  const [form, setForm] = useState<CmsFormValues>(initialForm);
-  const [file, setFile] = useState<File | null>(null);
-  const [localPreview, setLocalPreview] = useState("");
-  const [mobileFile, setMobileFile] = useState<File | null>(null);
-  const [mobileLocalPreview, setMobileLocalPreview] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [publishOpen, setPublishOpen] = useState(false);
-  const [publishFrom, setPublishFrom] = useState("");
-  const [publishUntil, setPublishUntil] = useState("");
-  const [pendingMutation, setPendingMutation] = useState<{
-    record: CmsRecord;
-    action: MutationAction;
-  } | null>(null);
-  const [medicineQuery, setMedicineQuery] = useState("");
-  const [medicines, setMedicines] = useState<Medicine[]>([]);
-  const [medicineBusy, setMedicineBusy] = useState(false);
-
-  const load = useCallback(async () => {
+  const t = useStaffText(),
+    w = words(t),
+    profile = useStaffProfile(),
+    conf = cmsResourceConfigs[resource];
+  const [modal, setModal] = useState<Editor>(),
+    [page, setPage] = useState(1),
+    [revision, reload] = useState(0);
+  const [search, setSearch] = useState(""),
+    [state, setState] = useState(""),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false);
+  const path =
+    conf.endpoint +
+    "?" +
+    new URLSearchParams({
+      status: state,
+      search,
+      ordering: "display_order,-updated_at",
+      page: String(page),
+      page_size: "15",
+    });
+  const result = useWorklist<PageResult<CmsRecord>>(profile.access.content ? path : "", revision);
+  const label = staffNavigation.find(([href]) => href === "/staff/cms/" + resource)![1];
+  const clinical = resource === "health-articles",
+    reviewer = !!profile.can_review_prescriptions;
+  const create = t("Add new", "افزودن", "زیاتول");
+  if (!profile.access.content) return null;
+  const refreshed = () => reload((v) => v + 1);
+  function done(saved?: CmsRecord) {
+    setModal(undefined);
+    if (saved) {
+      setSearch("");
+      setState("");
+      setPage(1);
+      setMessage(toTitle(saved, t) + " · " + w.states[cmsVisibility(saved)]);
+      refreshed();
+    }
+  }
+  async function toggle(row: CmsRecord) {
+    if (busy) return;
     setBusy(true);
-    setListError("");
-    const params = new URLSearchParams({ page: String(page), ordering });
-    if (appliedQuery) params.set("search", appliedQuery);
-    if (status) params.set("status", status);
-    if (active) params.set("is_active", active);
-    if (placement) params.set("placement", placement);
     try {
-      const payload = await apiFetch<PageResult<CmsRecord>>(`${config.endpoint}?${params}`);
-      setRecords(payload.results);
-      setCount(payload.count);
-      setHasNext(Boolean(payload.next));
-      setHasPrevious(Boolean(payload.previous));
-    } catch (reason) {
-      setListError(
-        reason instanceof ApiError
-          ? reason.message
-          : "اطلاعات CMS دریافت نشد. اتصال را بررسی کنید."
-      );
+      await apiFetch(conf.endpoint + row.id + "/", {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !row.is_active }),
+      });
+      setMessage(toTitle(row, t) + " · " + (row.is_active ? w.deactivate : w.activate));
+      refreshed();
+    } catch (e) {
+      setMessage(describe(e, t));
     } finally {
       setBusy(false);
     }
-  }, [active, appliedQuery, config.endpoint, ordering, page, placement, status]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    const requested = new URLSearchParams(window.location.search).get("status");
-    if (requested && ["DRAFT", "PUBLISHED", "ARCHIVED"].includes(requested)) {
-      setStatus(requested);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!localPreview) return;
-    return () => URL.revokeObjectURL(localPreview);
-  }, [localPreview]);
-
-  useEffect(() => {
-    if (!mobileLocalPreview) return;
-    return () => URL.revokeObjectURL(mobileLocalPreview);
-  }, [mobileLocalPreview]);
-
-  useEffect(() => {
-    if (!modalMode) return;
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && !saving) {
-        setModalMode(null);
-        setSelected(null);
-        setFile(null);
-        setLocalPreview("");
-        setMobileFile(null);
-        setMobileLocalPreview("");
-        setFieldErrors({});
-      }
-    }
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [modalMode, saving]);
-
-  const selectedImage = useMemo(() => {
-    if (localPreview) return localPreview;
-    if (!selected?.image_url) return "";
-    return `/api/backend/${config.endpoint}${selected.id}/image/`;
-  }, [config.endpoint, localPreview, selected]);
-
-  const selectedMobileImage = useMemo(() => {
-    if (mobileLocalPreview) return mobileLocalPreview;
-    if (!selected?.mobile_image_url) return "";
-    return `/api/backend/${config.endpoint}${selected.id}/mobile-image/`;
-  }, [config.endpoint, mobileLocalPreview, selected]);
-
-  function setValue<K extends keyof CmsFormValues>(key: K, value: CmsFormValues[K]) {
-    setForm((current) => ({ ...current, [key]: value }));
-    setFieldErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
   }
-
-  function openCreate() {
-    setSelected(null);
-    setForm({
-      ...initialForm,
-      placement: config.placements[0]?.[0] || ""
-    });
-    setFile(null);
-    setLocalPreview("");
-    setMobileFile(null);
-    setMobileLocalPreview("");
-    setFieldErrors({});
-    setError("");
-    setModalMode("create");
-  }
-
-  function openRecord(record: CmsRecord, mode: ModalMode) {
-    setSelected(record);
-    setForm(recordToForm(record));
-    setFile(null);
-    setLocalPreview("");
-    setMobileFile(null);
-    setMobileLocalPreview("");
-    setFieldErrors({});
-    setError("");
-    setModalMode(mode);
-  }
-
-  function closeModal() {
-    if (saving) return;
-    setModalMode(null);
-    setSelected(null);
-    setFile(null);
-    setLocalPreview("");
-    setMobileFile(null);
-    setMobileLocalPreview("");
-    setFieldErrors({});
-  }
-
-  function showNotice(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 3500);
-  }
-
-  function handleFile(nextFile?: File) {
-    if (!nextFile) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(nextFile.type)) {
-      setFieldErrors({ image: "فقط JPEG، PNG یا WebP قابل قبول است." });
-      return;
-    }
-    if (nextFile.size > 5 * 1024 * 1024) {
-      setFieldErrors({ image: "حجم تصویر باید ۵ مگابایت یا کمتر باشد." });
-      return;
-    }
-    setFile(nextFile);
-    setLocalPreview(URL.createObjectURL(nextFile));
-    setFieldErrors((current) => {
-      const next = { ...current };
-      delete next.image;
-      return next;
-    });
-  }
-
-  function handleMobileFile(nextFile?: File) {
-    if (!nextFile) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(nextFile.type)) {
-      setFieldErrors({ mobile_image: "فقط JPEG، PNG یا WebP قابل قبول است." });
-      return;
-    }
-    if (nextFile.size > 5 * 1024 * 1024) {
-      setFieldErrors({ mobile_image: "حجم تصویر باید ۵ مگابایت یا کمتر باشد." });
-      return;
-    }
-    setMobileFile(nextFile);
-    setMobileLocalPreview(URL.createObjectURL(nextFile));
-    setFieldErrors((current) => {
-      const next = { ...current };
-      delete next.mobile_image;
-      return next;
-    });
-  }
-
-  function formFields() {
-    const common = ["display_order", "is_active"];
-    if (resource === "banners") {
-      return [
-        "code", "placement", "title", "title_dari", "title_pashto", "body", "body_dari",
-        "body_pashto", "alt_text", "alt_text_dari", "alt_text_pashto",
-        "action_label", "action_label_dari", "action_label_pashto", "action_url",
-        "text_alignment", "overlay_style", ...common
-      ];
-    }
-    if (resource === "announcements") {
-      return [
-        "level", "placement", "title", "title_dari", "body", "body_dari",
-        "action_label", "action_label_dari", "action_url", ...common
-      ];
-    }
-    if (resource === "pages" || resource === "health-articles") {
-      return [
-        "slug", "title", "title_dari", "summary", "summary_dari", "body",
-        "body_dari", "alt_text", "alt_text_dari", "author_source", ...common
-      ];
-    }
-    return ["medicine_id", "placement", "label", "label_dari", ...common];
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setSaving(true);
-    setError("");
-    setFieldErrors({});
-    try {
-      const fields = formFields();
-      let body: BodyInit;
-      let headers: HeadersInit | undefined;
-      if (config.hasImage) {
-        const data = new FormData();
-        for (const key of fields) data.append(key, String(form[key as keyof CmsFormValues]));
-        if (file) data.append("image", file);
-        if (mobileFile && resource === "banners") data.append("mobile_image", mobileFile);
-        body = data;
-      } else {
-        body = JSON.stringify(
-          Object.fromEntries(fields.map((key) => [key, form[key as keyof CmsFormValues]]))
-        );
-        headers = { "Content-Type": "application/json" };
-      }
-      const editing = modalMode === "edit" && selected;
-      await apiFetch<CmsRecord>(
-        editing ? `${config.endpoint}${selected.id}/` : config.endpoint,
-        { method: editing ? "PATCH" : "POST", body, headers }
-      );
-      setModalMode(null);
-      setSelected(null);
-      setFile(null);
-      setLocalPreview("");
-      setMobileFile(null);
-      setMobileLocalPreview("");
-      setFieldErrors({});
-      showNotice(`${config.singular} ${editing ? "ویرایش" : "ایجاد"} شد.`);
-      await load();
-    } catch (reason) {
-      if (reason instanceof ApiError) {
-        setError(reason.message);
-        setFieldErrors(reason.fields);
-      } else {
-        setError("ذخیره محتوا ناموفق بود. دوباره کوشش کنید.");
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function mutate(record: CmsRecord, action: MutationAction) {
-    setSaving(true);
-    setError("");
-    try {
-      if (action === "archive") {
-        await apiFetch(`${config.endpoint}${record.id}/archive/`, { method: "POST" });
-      } else if (action === "toggle") {
-        await apiFetch(`${config.endpoint}${record.id}/`, {
-          method: "PATCH",
-          body: JSON.stringify({ is_active: !record.is_active })
-        });
-      } else {
-        await apiFetch(`${config.endpoint}${record.id}/`, { method: "DELETE" });
-      }
-      showNotice(
-        action === "archive" ? "محتوا آرشیف شد." : action === "delete" ? "محتوا حذف شد." : "وضعیت فعالیت تغییر کرد."
-      );
-      setPendingMutation(null);
-      await load();
-    } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "عملیات انجام نشد.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function openPublish(record: CmsRecord) {
-    setSelected(record);
-    setPublishFrom(toLocalDateTime(record.publish_from));
-    setPublishUntil(toLocalDateTime(record.publish_until));
-    setFieldErrors({});
-    setPublishOpen(true);
-  }
-
-  async function publish(event: FormEvent) {
-    event.preventDefault();
-    if (!selected) return;
-    const scheduleError = validateCmsSchedule(publishFrom, publishUntil);
-    if (scheduleError) {
-      setFieldErrors({ publish_until: scheduleError });
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      const payload: Record<string, string | null> = {};
-      if (publishFrom) payload.publish_from = toApiDateTime(publishFrom);
-      if (publishUntil) payload.publish_until = toApiDateTime(publishUntil);
-      await apiFetch(`${config.endpoint}${selected.id}/publish/`, {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      setPublishOpen(false);
-      setSelected(null);
-      showNotice(publishFrom ? "زمان‌بندی نشر ذخیره شد." : "محتوا منتشر شد.");
-      await load();
-    } catch (reason) {
-      if (reason instanceof ApiError) {
-        setError(reason.message);
-        setFieldErrors(reason.fields);
-      } else {
-        setError("نشر محتوا ناموفق بود.");
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function searchMedicines() {
-    setMedicineBusy(true);
-    try {
-      const params = new URLSearchParams({ ordering: "name" });
-      if (medicineQuery.trim()) params.set("search", medicineQuery.trim());
-      const payload = await apiFetch<PageResult<Medicine>>(`medicines/?${params}`);
-      setMedicines(payload.results);
-    } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : "فهرست دارو دریافت نشد.");
-    } finally {
-      setMedicineBusy(false);
-    }
-  }
-
-  useEffect(() => {
-    if (resource === "featured-medicines" && modalMode && modalMode !== "view") {
-      void searchMedicines();
-    }
-    // The initial medicine list is refreshed whenever the editor opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modalMode, resource]);
-
-  function search(event: FormEvent) {
-    event.preventDefault();
-    setPage(1);
-    setAppliedQuery(query.trim());
-  }
-
   return (
-    <section className="staff-page">
-      <header className="staff-page-heading">
-        <div>
-          <span className="staff-eyebrow"><Link href="/staff/cms">مدیریت محتوا</Link> / CMS</span>
-          <h1>{config.title}</h1>
-          <p>{config.description}</p>
-        </div>
-        <button className="staff-primary-action" onClick={openCreate}>ایجاد {config.singular}</button>
-      </header>
-
-      {notice && <div className="staff-cms-notice" role="status">{notice}</div>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-
-      <div className="staff-toolbar staff-cms-toolbar">
-        <form onSubmit={search} role="search">
-          <label className="sr-only" htmlFor="cms-search">جستجوی محتوا</label>
-          <input id="cms-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جستجو در محتوا…" />
-          <button>جستجو</button>
-        </form>
-        <select aria-label="فیلتر وضعیت نشر" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }}>
-          <option value="">همه وضعیت‌ها</option>
-          <option value="DRAFT">پیش‌نویس</option>
-          <option value="PUBLISHED">منتشرشده</option>
-          <option value="ARCHIVED">آرشیف‌شده</option>
-        </select>
-        <select aria-label="فیلتر فعالیت" value={active} onChange={(event) => { setPage(1); setActive(event.target.value); }}>
-          <option value="">فعال و غیرفعال</option>
-          <option value="true">فقط فعال</option>
-          <option value="false">فقط غیرفعال</option>
-        </select>
-        {config.placements.length > 0 && (
-          <select aria-label="فیلتر جایگاه" value={placement} onChange={(event) => { setPage(1); setPlacement(event.target.value); }}>
-            <option value="">همه جایگاه‌ها</option>
-            {config.placements.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-          </select>
-        )}
-        <select aria-label="ترتیب محتوا" value={ordering} onChange={(event) => { setPage(1); setOrdering(event.target.value); }}>
-          <option value="display_order">ترتیب نمایش</option>
-          <option value="-display_order">ترتیب نمایش، نزولی</option>
-          <option value="-updated_at">آخرین ویرایش</option>
-          <option value="-created_at">تازه‌ترین ایجاد</option>
-          <option value="publish_from">زمان آغاز نشر</option>
-        </select>
-        <button className="staff-refresh" onClick={() => void load()} disabled={busy}>تازه‌سازی</button>
-        <span className="staff-result-count">{count.toLocaleString("fa-AF")} مورد</span>
+    <section className={"ops-page " + css.cms}>
+      <div className="ops-heading">
+        <h1>{t(...label)}</h1>
+        <button className="ops-btn primary" onClick={() => setModal({ mode: "edit" })}>
+          <StaffIcon name="plus" />
+          {create}
+        </button>
       </div>
-
-      <div className="staff-table-card">
-        {busy ? (
-          <div className="staff-table-state"><span className="staff-loader" />در حال دریافت محتوا…</div>
-        ) : listError && records.length === 0 ? (
-          <div className="staff-table-state error"><strong>دریافت اطلاعات ناموفق بود</strong><button onClick={() => void load()}>تلاش دوباره</button></div>
-        ) : records.length === 0 ? (
-          <div className="staff-table-state"><strong>محتوایی پیدا نشد</strong><span>فیلترها را تغییر دهید یا نخستین {config.singular} را بسازید.</span><button onClick={openCreate}>ایجاد {config.singular}</button></div>
-        ) : (
-          <div className="staff-table-scroll">
-            <table>
-              <thead><tr><th>عنوان</th><th>جایگاه / نوع</th><th>نمایش</th><th>ترتیب</th><th>آغاز</th><th>پایان</th><th>عملیات</th></tr></thead>
-              <tbody>
-                {records.map((record) => {
-                  const visibility = cmsVisibility(record);
-                  return (
-                    <tr key={record.id}>
-                      <td><strong>{cmsRecordTitle(record)}</strong><small className="staff-cms-latin">{record.code || record.slug || record.medicine_name || ""}</small></td>
-                      <td>{record.placement?.replaceAll("_", " ") || record.level || "—"}</td>
-                      <td><span className={`staff-status status-${visibility}`}>{cmsVisibilityLabels[visibility]}</span></td>
-                      <td>{record.display_order.toLocaleString("fa-AF")}</td>
-                      <td>{localDate(record.publish_from)}</td>
-                      <td>{localDate(record.publish_until)}</td>
-                      <td>
-                        <div className="staff-row-actions">
-                          <button onClick={() => openRecord(record, "view")}>جزئیات</button>
-                          <button onClick={() => openRecord(record, "edit")}>ویرایش</button>
-                          <button onClick={() => openPublish(record)}>نشر</button>
-                          <button onClick={() => setPendingMutation({ record, action: "toggle" })}>{record.is_active ? "غیرفعال" : "فعال"}</button>
-                          {record.status !== "ARCHIVED" && <button onClick={() => setPendingMutation({ record, action: "archive" })}>آرشیف</button>}
-                          <button className="danger" onClick={() => setPendingMutation({ record, action: "delete" })}>حذف</button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+      {clinical && <p className={css.note}>{w.clinical}</p>}
+      <div className={css.bar}>
+        <input
+          type="search"
+          aria-label={w.search}
+          placeholder={w.search}
+          value={search}
+          onChange={(e) => {
+            setPage(1);
+            setSearch(e.target.value);
+          }}
+        />
+        <select
+          aria-label={t("Status", "وضعیت", "حالت")}
+          value={state}
+          onChange={(e) => {
+            setPage(1);
+            setState(e.target.value);
+          }}
+        >
+          <option value="">{t("All statuses", "همه وضعیت‌ها", "ټول حالتونه")}</option>
+          {["DRAFT", "PUBLISHED", "ARCHIVED"].map((key) => (
+            <option value={key} key={key}>
+              {w.states[key]}
+            </option>
+          ))}
+        </select>
+        <button className="ops-btn" onClick={refreshed}>
+          {w.reload}
+        </button>
       </div>
-
-      {(hasPrevious || hasNext) && <nav className="staff-pagination" aria-label="صفحه‌بندی محتوا"><button disabled={!hasPrevious || busy} onClick={() => setPage((value) => Math.max(1, value - 1))}>صفحه پیش</button><span>صفحه {page.toLocaleString("fa-AF")}</span><button disabled={!hasNext || busy} onClick={() => setPage((value) => value + 1)}>صفحه بعد</button></nav>}
-
-      {modalMode && (
-        <div className="staff-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeModal(); }}>
-          <section className="staff-modal" role="dialog" aria-modal="true" aria-labelledby="cms-modal-title">
-            <header><div><span className="staff-eyebrow">{modalMode === "view" ? "پیش‌نمایش و جزئیات" : modalMode === "edit" ? "ویرایش محتوا" : "محتوای تازه"}</span><h2 id="cms-modal-title">{modalMode === "create" ? `ایجاد ${config.singular}` : selected ? cmsRecordTitle(selected) : config.singular}</h2></div><button aria-label="بستن پنجره" onClick={closeModal} disabled={saving}>×</button></header>
-            {modalMode === "view" && selected ? (
-              <CmsPreview record={selected} imageUrl={selectedImage} />
-            ) : (
-              <form className="staff-cms-form" onSubmit={submit}>
-                {error && <p className="form-error staff-form-wide" role="alert">{error}</p>}
-                {resource === "banners" && <TextField label="کد یکتا" name="code" value={form.code} onChange={(value) => setValue("code", value)} error={fieldMessage(fieldErrors, "code")} required />}
-                {(resource === "pages" || resource === "health-articles") && <TextField label="نام مسیر (slug)" name="slug" value={form.slug} onChange={(value) => setValue("slug", value)} error={fieldMessage(fieldErrors, "slug")} required dir="ltr" />}
-                {config.placements.length > 0 && <SelectField label="جایگاه" name="placement" value={form.placement} onChange={(value) => setValue("placement", value)} options={config.placements} error={fieldMessage(fieldErrors, "placement")} />}
-                {resource === "announcements" && <SelectField label="نوع اطلاعیه" name="level" value={form.level} onChange={(value) => setValue("level", value)} options={[["INFO", "معلومات"], ["SUCCESS", "موفقیت"], ["WARNING", "هشدار"], ["CRITICAL", "بحرانی"]]} error={fieldMessage(fieldErrors, "level")} />}
-                {resource !== "featured-medicines" && <><TextField label="عنوان دری" name="title_dari" value={form.title_dari} onChange={(value) => setValue("title_dari", value)} error={fieldMessage(fieldErrors, "title_dari")} required /><TextField label="عنوان انگلیسی" name="title" value={form.title} onChange={(value) => setValue("title", value)} error={fieldMessage(fieldErrors, "title")} dir="ltr" />{resource === "banners" && <TextField label="عنوان پشتو" name="title_pashto" value={form.title_pashto} onChange={(value) => setValue("title_pashto", value)} error={fieldMessage(fieldErrors, "title_pashto")} />}</>}
-                {(resource === "pages" || resource === "health-articles") && <><TextArea label="خلاصه دری" name="summary_dari" value={form.summary_dari} onChange={(value) => setValue("summary_dari", value)} error={fieldMessage(fieldErrors, "summary_dari")} /><TextArea label="خلاصه انگلیسی" name="summary" value={form.summary} onChange={(value) => setValue("summary", value)} error={fieldMessage(fieldErrors, "summary")} dir="ltr" /></>}
-                {(resource === "banners" || resource === "announcements" || resource === "pages" || resource === "health-articles") && <><TextArea label="محتوای دری" name="body_dari" value={form.body_dari} onChange={(value) => setValue("body_dari", value)} error={fieldMessage(fieldErrors, "body_dari")} required={resource !== "banners"} /><TextArea label="محتوای انگلیسی" name="body" value={form.body} onChange={(value) => setValue("body", value)} error={fieldMessage(fieldErrors, "body")} dir="ltr" />{resource === "banners" && <TextArea label="محتوای پشتو" name="body_pashto" value={form.body_pashto} onChange={(value) => setValue("body_pashto", value)} error={fieldMessage(fieldErrors, "body_pashto")} />}</>}
-                {resource === "health-articles" && <TextField label="نویسنده یا منبع" name="author_source" value={form.author_source} onChange={(value) => setValue("author_source", value)} error={fieldMessage(fieldErrors, "author_source")} />}
-                {(resource === "banners" || resource === "announcements") && <><TextField label="متن دکمه دری" name="action_label_dari" value={form.action_label_dari} onChange={(value) => setValue("action_label_dari", value)} error={fieldMessage(fieldErrors, "action_label_dari")} /><TextField label="متن دکمه انگلیسی" name="action_label" value={form.action_label} onChange={(value) => setValue("action_label", value)} error={fieldMessage(fieldErrors, "action_label")} dir="ltr" />{resource === "banners" && <TextField label="متن دکمه پشتو" name="action_label_pashto" value={form.action_label_pashto} onChange={(value) => setValue("action_label_pashto", value)} error={fieldMessage(fieldErrors, "action_label_pashto")} />}<TextField label="پیوند دکمه" name="action_url" value={form.action_url} onChange={(value) => setValue("action_url", value)} error={fieldMessage(fieldErrors, "action_url")} dir="ltr" /></>}
-                {resource === "banners" && <><TextField label="توضیح تصویر پشتو" name="alt_text_pashto" value={form.alt_text_pashto} onChange={(value) => setValue("alt_text_pashto", value)} error={fieldMessage(fieldErrors, "alt_text_pashto")} /><SelectField label="جهت متن" name="text_alignment" value={form.text_alignment} onChange={(value) => setValue("text_alignment", value)} options={[["START", "آغاز"], ["CENTER", "وسط"], ["END", "پایان"]]} /><SelectField label="حالت پوشش" name="overlay_style" value={form.overlay_style} onChange={(value) => setValue("overlay_style", value)} options={[["DARK", "متن تیره"], ["LIGHT", "متن روشن"], ["NONE", "بدون پوشش"]]} /></>}
-                {config.hasImage && <><TextField label="توضیح تصویر دری" name="alt_text_dari" value={form.alt_text_dari} onChange={(value) => setValue("alt_text_dari", value)} error={fieldMessage(fieldErrors, "alt_text_dari")} required={config.imageRequired} /><TextField label="توضیح تصویر انگلیسی" name="alt_text" value={form.alt_text} onChange={(value) => setValue("alt_text", value)} error={fieldMessage(fieldErrors, "alt_text")} dir="ltr" /><label className="staff-cms-file staff-form-wide"><span>تصویر دسکتاپ {modalMode === "edit" ? "جایگزین" : ""}</span><input type="file" accept="image/jpeg,image/png,image/webp" required={config.imageRequired && modalMode === "create"} onChange={(event) => handleFile(event.target.files?.[0])} /><small>JPEG، PNG یا WebP؛ حداکثر ۵ مگابایت</small>{fieldMessage(fieldErrors, "image") && <em>{fieldMessage(fieldErrors, "image")}</em>}</label>{selectedImage && <Image className="staff-cms-form-preview staff-form-wide" src={selectedImage} alt="پیش‌نمایش تصویر محتوا" width={720} height={320} unoptimized />}{resource === "banners" && <><label className="staff-cms-file staff-form-wide"><span>تصویر موبایل (اختیاری)</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => handleMobileFile(event.target.files?.[0])}/><small>در صورت خالی‌بودن، تصویر دسکتاپ استفاده می‌شود.</small>{fieldMessage(fieldErrors, "mobile_image") && <em>{fieldMessage(fieldErrors, "mobile_image")}</em>}</label>{selectedMobileImage && <Image className="staff-cms-form-preview staff-cms-mobile-preview staff-form-wide" src={selectedMobileImage} alt="پیش‌نمایش تصویر موبایل" width={360} height={480} unoptimized/>}</>}</>}
-                {resource === "featured-medicines" && <div className="staff-medicine-picker staff-form-wide"><label htmlFor="medicine-search">جستجوی دارو</label><div><input id="medicine-search" value={medicineQuery} onChange={(event) => setMedicineQuery(event.target.value)} placeholder="نام، SKU یا ماده فعال…" /><button type="button" onClick={() => void searchMedicines()} disabled={medicineBusy}>{medicineBusy ? "…" : "جستجو"}</button></div><label htmlFor="medicine_id">انتخاب دارو</label><select id="medicine_id" value={form.medicine_id} onChange={(event) => setValue("medicine_id", event.target.value)} required><option value="">یک دارو را انتخاب کنید</option>{selected?.medicine_id && !medicines.some((item) => item.id === selected.medicine_id) && <option value={selected.medicine_id}>{selected.medicine_name_dari || selected.medicine_name}</option>}{medicines.map((medicine) => <option value={medicine.id} key={medicine.id}>{medicine.brand_name_dari || medicine.brand_name} — {medicine.sku}</option>)}</select>{fieldMessage(fieldErrors, "medicine_id") && <em>{fieldMessage(fieldErrors, "medicine_id")}</em>}</div>}
-                {resource === "featured-medicines" && <><TextField label="برچسب دری" name="label_dari" value={form.label_dari} onChange={(value) => setValue("label_dari", value)} error={fieldMessage(fieldErrors, "label_dari")} /><TextField label="برچسب انگلیسی" name="label" value={form.label} onChange={(value) => setValue("label", value)} error={fieldMessage(fieldErrors, "label")} dir="ltr" /></>}
-                <TextField label="ترتیب نمایش" name="display_order" type="number" min="0" value={form.display_order} onChange={(value) => setValue("display_order", value)} error={fieldMessage(fieldErrors, "display_order")} required />
-                <label className="staff-cms-checkbox"><input type="checkbox" checked={form.is_active} onChange={(event) => setValue("is_active", event.target.checked)} /><span><strong>فعال باشد</strong><small>غیرفعال‌کردن، نمایش عمومی را متوقف می‌کند.</small></span></label>
-                <footer className="staff-modal-actions staff-form-wide"><button type="button" onClick={closeModal} disabled={saving}>انصراف</button><button className="staff-primary-action" disabled={saving}>{saving ? "در حال ذخیره…" : modalMode === "edit" ? "ذخیره تغییرات" : "ذخیره پیش‌نویس"}</button></footer>
-              </form>
-            )}
-          </section>
+      {message && (
+        <div role="status" className={css.note}>
+          {message}
         </div>
       )}
-
-      {publishOpen && selected && <div className="staff-modal-backdrop"><section className="staff-modal staff-publish-modal" role="dialog" aria-modal="true" aria-labelledby="publish-title"><header><div><span className="staff-eyebrow">کنترل نشر</span><h2 id="publish-title">نشر {cmsRecordTitle(selected)}</h2></div><button aria-label="بستن پنجره" onClick={() => setPublishOpen(false)} disabled={saving}>×</button></header><form className="staff-cms-form" onSubmit={publish}><label><span>زمان آغاز (خالی یعنی اکنون)</span><input type="datetime-local" value={publishFrom} onChange={(event) => setPublishFrom(event.target.value)} /></label><label><span>زمان پایان (اختیاری)</span><input type="datetime-local" value={publishUntil} onChange={(event) => setPublishUntil(event.target.value)} />{fieldMessage(fieldErrors, "publish_until") && <em>{fieldMessage(fieldErrors, "publish_until")}</em>}</label>{error && <p className="form-error staff-form-wide" role="alert">{error}</p>}<footer className="staff-modal-actions staff-form-wide"><button type="button" onClick={() => setPublishOpen(false)} disabled={saving}>انصراف</button><button className="staff-primary-action" disabled={saving}>{saving ? "در حال نشر…" : "تأیید نشر"}</button></footer></form></section></div>}
-
-      {pendingMutation && <div className="staff-modal-backdrop"><section className="staff-modal staff-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="mutation-title" aria-describedby="mutation-description"><header><div><span className="staff-eyebrow">تأیید عملیات</span><h2 id="mutation-title">{pendingMutation.action === "delete" ? "حذف محتوا" : pendingMutation.action === "archive" ? "آرشیف محتوا" : pendingMutation.record.is_active ? "غیرفعال‌کردن محتوا" : "فعال‌کردن محتوا"}</h2></div><button aria-label="بستن پنجره" onClick={() => setPendingMutation(null)} disabled={saving}>×</button></header><div className="staff-confirm-copy"><strong>{cmsRecordTitle(pendingMutation.record)}</strong><p id="mutation-description">{pendingMutation.action === "delete" ? "این محتوا برای همیشه حذف می‌شود و این کار قابل برگشت نیست." : pendingMutation.action === "archive" ? "این محتوا آرشیف می‌شود و از نمایش عمومی بیرون می‌گردد." : pendingMutation.record.is_active ? "این محتوا غیرفعال می‌شود و نمایش عمومی آن متوقف می‌گردد." : "این محتوا دوباره فعال می‌شود."}</p></div><footer className="staff-modal-actions"><button type="button" onClick={() => setPendingMutation(null)} disabled={saving}>انصراف</button><button className={pendingMutation.action === "delete" ? "staff-danger-action" : "staff-primary-action"} onClick={() => void mutate(pendingMutation.record, pendingMutation.action)} disabled={saving}>{saving ? "در حال اجرا…" : "تأیید"}</button></footer></section></div>}
+      <div className={"ops-box " + css.list}>
+        {!result.data ? (
+          <p>
+            {result.failed
+              ? t(
+                  "Could not load content. Refresh to try again.",
+                  "محتوا دریافت نشد. دوباره تازه کنید.",
+                  "منځپانګه را نه غله. بیا هڅه وکړئ.",
+                )
+              : w.loading}
+          </p>
+        ) : result.data.results.length === 0 ? (
+          <p>{w.empty}</p>
+        ) : (
+          result.data.results.map((row) => {
+            const visibility = cmsVisibility(row),
+              src = imageURL(resource, row);
+            const status = row.status === "PUBLISHED";
+            return (
+              <article key={row.id} className={css.item}>
+                {src && <Image unoptimized src={src} alt="" width={84} height={62} />}
+                <div className={css.subject}>
+                  <strong dir="auto">{toTitle(row, t)}</strong>
+                  <small>
+                    {[
+                      row.placement ? w.places[row.placement] : row.slug,
+                      row.audience ? w.audience[row.audience] : "",
+                      w.order + " " + row.display_order,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                  <div>
+                    <span className={visibility === "PUBLISHED" ? css.live : css.state}>
+                      {w.states[visibility]}
+                    </span>{" "}
+                    {row.publish_from && (
+                      <small>
+                        {toLocalDateTime(row.publish_from).replace("T", " ")}
+                        {row.publish_until
+                          ? " – " + toLocalDateTime(row.publish_until).replace("T", " ")
+                          : ""}
+                      </small>
+                    )}
+                  </div>
+                </div>
+                <div className={css.tools}>
+                  <button className="ops-btn" onClick={() => setModal({ mode: "edit", row })}>
+                    {w.edit}
+                  </button>
+                  <button className="ops-btn" onClick={() => setModal({ mode: "preview", row })}>
+                    {w.preview}
+                  </button>
+                  {(!clinical || reviewer) && (
+                    <button className="ops-btn" onClick={() => setModal({ mode: "publish", row })}>
+                      {status
+                        ? t("Schedule", "زمان‌بندی", "مهالوېش")
+                        : clinical
+                          ? t("Review & publish", "بررسی و نشر", "کتنه او خپرول")
+                          : w.publish}
+                    </button>
+                  )}
+                  {status && (
+                    <button disabled={busy} onClick={() => toggle(row)}>
+                      {row.is_active ? w.deactivate : w.activate}
+                    </button>
+                  )}
+                  {status && (
+                    <button onClick={() => setModal({ mode: "unpublish", row })}>{w.unpublish}</button>
+                  )}
+                  {row.status !== "ARCHIVED" && (
+                    <button onClick={() => setModal({ mode: "archive", row })}>{w.archive}</button>
+                  )}
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+      <Pages page={page} result={result.data} change={setPage} />
+      {modal && <CmsDialog resource={resource} editor={modal} close={done} />}
     </section>
   );
 }
 
-function CmsPreview({ record, imageUrl }: { record: CmsRecord; imageUrl: string }) {
-  const visibility = cmsVisibility(record);
-  return <div className="staff-cms-preview">{imageUrl && <Image src={imageUrl} alt={record.alt_text_dari || record.alt_text || "تصویر محتوا"} width={760} height={360} unoptimized />}<div className="staff-cms-preview-copy"><span className={`staff-status status-${visibility}`}>{cmsVisibilityLabels[visibility]}</span><h3>{cmsRecordTitle(record)}</h3>{record.title && <p dir="ltr">{record.title}</p>}<p>{record.body_dari || record.summary_dari || record.label_dari || "محتوای متنی ندارد."}</p>{(record.body || record.summary || record.label) && <p dir="ltr">{record.body || record.summary || record.label}</p>}{record.action_url && <a href={record.action_url} target={record.action_url.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{record.action_label_dari || record.action_label || "بازکردن پیوند"}</a>}</div><dl><div><dt>جایگاه</dt><dd>{record.placement?.replaceAll("_", " ") || "—"}</dd></div><div><dt>ترتیب</dt><dd>{record.display_order}</dd></div><div><dt>آغاز نشر</dt><dd>{localDate(record.publish_from)}</dd></div><div><dt>پایان نشر</dt><dd>{localDate(record.publish_until)}</dd></div><div><dt>آخرین ویرایش</dt><dd>{localDate(record.updated_at)}</dd></div><div><dt>ویرایش‌کننده</dt><dd>{record.updated_by_email || "—"}</dd></div></dl></div>;
-}
-
-function TextField({ label, name, value, onChange, error, dir, type = "text", required, min }: { label: string; name: string; value: string; onChange: (value: string) => void; error?: string; dir?: "ltr" | "rtl"; type?: string; required?: boolean; min?: string }) {
-  return <label><span>{label}{required && " *"}</span><input name={name} type={type} min={min} value={value} onChange={(event) => onChange(event.target.value)} dir={dir} required={required} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} />{error && <em id={`${name}-error`}>{error}</em>}</label>;
-}
-
-function TextArea({ label, name, value, onChange, error, dir, required }: { label: string; name: string; value: string; onChange: (value: string) => void; error?: string; dir?: "ltr" | "rtl"; required?: boolean }) {
-  return <label className="staff-form-wide"><span>{label}{required && " *"}</span><textarea name={name} value={value} onChange={(event) => onChange(event.target.value)} dir={dir} required={required} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} />{error && <em id={`${name}-error`}>{error}</em>}</label>;
-}
-
-function SelectField({ label, name, value, onChange, options, error }: { label: string; name: string; value: string; onChange: (value: string) => void; options: readonly (readonly [string, string])[]; error?: string }) {
-  return <label><span>{label}</span><select name={name} value={value} onChange={(event) => onChange(event.target.value)} required aria-invalid={Boolean(error)}>{options.map(([option, optionLabel]) => <option value={option} key={option}>{optionLabel}</option>)}</select>{error && <em>{error}</em>}</label>;
+function CmsDialog({
+  resource,
+  editor,
+  close,
+}: {
+  resource: CmsResource;
+  editor: Editor;
+  close: (saved?: CmsRecord) => void;
+}) {
+  const { mode, row } = editor,
+    conf = cmsResourceConfigs[resource],
+    t = useStaffText(),
+    w = words(t);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const banner = resource === "banners",
+    article = resource === "health-articles",
+    page = resource === "pages",
+    featured = resource === "featured-medicines",
+    notice = resource === "announcements";
+  const editing = mode === "edit",
+    publishing = mode === "publish",
+    confirmation = mode === "archive" || mode === "unpublish";
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [preview, showPreview] = useState(!editing && !confirmation);
+  const [data, setData] = useState<Record<string, string>>(() => ({
+    placement: conf.placements[0]?.[0] || "",
+    audience: "BOTH",
+    level: "INFO",
+    text_alignment: "START",
+    overlay_style: "DARK",
+    display_order: "0",
+    ...Object.fromEntries(
+      Object.entries(row || {})
+        .filter(([, value]) => value != null)
+        .map(([k, v]) => [k, String(v)]),
+    ),
+  }));
+  const [language, setLanguage] = useState("_dari"),
+    [query, setQuery] = useState(""),
+    [picture, setPicture] = useState<File>(),
+    [mobile, setMobile] = useState<File>(),
+    [small, setSmall] = useState(false);
+  const [from, setFrom] = useState(toLocalDateTime(row?.publish_from)),
+    [until, setUntil] = useState(toLocalDateTime(row?.publish_until));
+  const source = useImage(picture) || imageURL(resource, row),
+    mobileSource = useImage(mobile) || imageURL(resource, row, true);
+  const media = small && mobileSource ? mobileSource : source;
+  const choices = useWorklist<PageResult<Medicine>>(
+    featured && query.trim()
+      ? "medicines/?family_listing=false&page_size=8&search=" + encodeURIComponent(query.trim())
+      : "",
+    0,
+  );
+  const selected = useWorklist<Medicine>(
+    featured && data.medicine_id ? "medicines/" + data.medicine_id + "/" : "",
+    0,
+  );
+  const placements = Object.fromEntries(conf.placements.map(([code]) => [code, w.places[code]]));
+  const pageKind = page && data.slug in w.pages ? data.slug : "";
+  const [custom, changeCustom] = useState(!pageKind);
+  const languages: Options = { _dari: "دری", _pashto: "پښتو", "": "English" };
+  const title = editing && !row ? t("Add new", "افزودن", "زیاتول") : w[mode];
+  const path = conf.endpoint + (row ? row.id + "/" : "");
+  const text = (key: string) => data[key + language] || data[key + "_dari"] || data[key] || "";
+  const update = (key: string, value: string) => setData((d) => ({ ...d, [key]: value }));
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  function select(key: string, label: string, items: Options) {
+    return (
+      <label>
+        {label}
+        <select name={key} value={data[key]} onChange={(e) => update(key, e.target.value)}>
+          {options(items)}
+        </select>
+      </label>
+    );
+  }
+  function field(key: string, label: string, required = false, lines = 0, limit?: number) {
+    const props = {
+      name: key,
+      value: data[key] || "",
+      required,
+      maxLength: limit,
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        update(key, e.target.value),
+    };
+    return (
+      <label>
+        {label}
+        {required ? " *" : ""}
+        {lines ? <textarea dir="auto" rows={lines} {...props} /> : <input dir="auto" {...props} />}
+      </label>
+    );
+  }
+  function translation(suffix: string) {
+    const required = suffix === "_dari";
+    return (
+      <div className={css.fields} lang={required ? "fa-AF" : suffix ? "ps-AF" : "en"} key={suffix}>
+        {field("title" + suffix, w.title, required, 0, 180)}
+        {(page || article) && field("summary" + suffix, w.summary, false, 2)}
+        {field("body" + suffix, w.body, required && !banner, article || page ? 8 : 3)}
+        {conf.hasImage && field("alt_text" + suffix, w.alt, required && banner, 0, 180)}
+        {(notice || banner) && field("action_label" + suffix, w.action, false, 0, 80)}
+      </div>
+    );
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy || mode === "preview") return;
+    setError("");
+    setBusy(true);
+    try {
+      let saved: CmsRecord;
+      if (editing) {
+        const payload = new FormData();
+        const keys = ["display_order"];
+        if (conf.placements.length) keys.push("placement");
+        if (featured) {
+          if (!data.medicine_id) {
+            setError(
+              t("Choose an existing product.", "یک محصول موجود را انتخاب کنید.", "شته توکی وټاکئ."),
+            );
+            return;
+          }
+          keys.push("medicine_id", "label", "label_dari");
+        } else {
+          const translated = ["title", "body"];
+          if (conf.hasImage) translated.push("alt_text");
+          if (page || article) {
+            translated.push("summary");
+            keys.push("slug", "author_source");
+          }
+          if (notice || banner) {
+            translated.push("action_label");
+            keys.push("action_url");
+          }
+          for (const suffix of Object.keys(languages))
+            for (const key of translated) keys.push(key + suffix);
+          if (banner) {
+            keys.push("audience", "text_alignment", "overlay_style");
+            if (!row) payload.set("code", "bn-" + crypto.randomUUID());
+          }
+          if (notice) keys.push("level");
+          if (picture) payload.set("image", picture);
+          if (mobile) payload.set("mobile_image", mobile);
+        }
+        for (const key of keys) payload.set(key, data[key]?.trim() || "");
+        if (banner && data.placement !== "HOME_HERO") payload.set("audience", "WEB");
+        saved = await apiFetch<CmsRecord>(path, { method: row ? "PATCH" : "POST", body: payload });
+      } else {
+        if (
+          publishing &&
+          (validateCmsSchedule(from, until) || (until && new Date(until).getTime() <= Date.now()))
+        ) {
+          setError(
+            t(
+              "Choose a future end time later than the start.",
+              "زمان پایان را بعد از آغاز و زمان فعلی انتخاب کنید.",
+              "پای باید له پیل او اوسني وخت وروسته وي.",
+            ),
+          );
+          return;
+        }
+        const body = publishing
+          ? {
+              publish_from: toApiDateTime(from),
+              publish_until: toApiDateTime(until),
+              reviewed_version: article ? row?.updated_at : undefined,
+            }
+          : {};
+        saved = await apiFetch<CmsRecord>(path + mode + "/", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+      }
+      close(saved);
+    } catch (e) {
+      setError(describe(e, t));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const selectedName = selected.data
+    ? [selected.data.brand_name, selected.data.strength, selected.data.sku].filter(Boolean).join(" · ")
+    : data.medicine_name;
+  const publicInfo = t(
+    "Use a short, unique address with Latin letters, numbers or hyphens.",
+    "نشانی کوتاه و یکتا با حروف لاتین، اعداد یا خط تیره انتخاب کنید.",
+    "له لاتیني تورو، شمېرو یا کرښو سره لنډه پته غوره کړئ.",
+  );
+  const upload = t("Main photograph", "تصویر اصلی", "اصلي انځور");
+  return (
+    <dialog
+      ref={dialog}
+      className={css.dialog}
+      aria-labelledby="cms-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <form onSubmit={submit}>
+        <div className={css.head}>
+          <h2 id="cms-title">
+            {title}
+            {row ? " · " + toTitle(row, t) : ""}
+          </h2>
+          <button type="button" disabled={busy} onClick={() => close()} aria-label={w.close}>
+            ×
+          </button>
+        </div>
+        <div className={css.scroll}>
+          {confirmation && (
+            <p>
+              {t(
+                "This removes the item from public display. You can publish it again.",
+                "این مورد از نمایش عمومی خارج می‌شود. می‌توانید دوباره آن را نشر کنید.",
+                "دا توکی له عام لید لرې کېږي. بیا یې خپرولی شئ.",
+              )}
+            </p>
+          )}
+          {editing && (
+            <div hidden={preview}>
+              {article && <p className={css.note}>{w.clinical}</p>}
+              <div className={css.grid}>
+                {conf.placements.length > 0 && select("placement", w.placement, placements)}
+                {banner &&
+                  (data.placement === "HOME_HERO" ? (
+                    select("audience", t("Show on", "نمایش در", "ښودل په"), w.audience)
+                  ) : (
+                    <p className={css.note}>{w.audience.WEB}</p>
+                  ))}
+                {notice &&
+                  select("level", t("Type", "نوع", "ډول"), {
+                    INFO: t("Information", "معلومات", "معلومات"),
+                    SUCCESS: t("Success", "موفقیت", "بریا"),
+                    WARNING: t("Warning", "هشدار", "خبرتیا"),
+                    CRITICAL: t("Urgent", "فوری", "بیړنی"),
+                  })}
+                {page && (
+                  <label>
+                    {t("Page", "صفحه", "پاڼه")}
+                    <select
+                      name="page_kind"
+                      value={custom ? "" : pageKind}
+                      onChange={(e) => {
+                        changeCustom(!e.target.value);
+                        update("slug", e.target.value);
+                      }}
+                    >
+                      <option value="">{t("Other page", "صفحه دیگر", "بله پاڼه")}</option>
+                      {options(w.pages)}
+                    </select>
+                  </label>
+                )}
+                <label>
+                  {w.order}
+                  <input
+                    type="number"
+                    min={0}
+                    max={2147483647}
+                    required
+                    name="display_order"
+                    value={data.display_order}
+                    onChange={(e) => update("display_order", e.target.value)}
+                  />
+                </label>
+              </div>
+              {(article || (page && custom)) && (
+                <label>
+                  {t("Page address", "نشانی صفحه", "د پاڼې پته")} *
+                  <input
+                    name="slug"
+                    required
+                    dir="ltr"
+                    maxLength={120}
+                    pattern={"[a-zA-Z0-9_\\-]+"}
+                    value={data.slug || ""}
+                    onChange={(e) => update("slug", e.target.value)}
+                  />
+                  <small>{publicInfo}</small>
+                </label>
+              )}
+              {featured ? (
+                <div className={css.fields}>
+                  <label>
+                    {t("Find a listed product", "جستجوی محصول نشر شده", "خپور شوی توکی ولټوئ")}
+                    <input
+                      name="product_search"
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                  </label>
+                  {query && (
+                    <div className={css.choices}>
+                      {!choices.data ? (
+                        <small>{choices.failed ? w.empty : w.loading}</small>
+                      ) : choices.data.results.length ? (
+                        choices.data.results.map((m) => (
+                          <button
+                            type="button"
+                            key={m.id}
+                            onClick={() => {
+                              setData({ ...data, medicine_id: m.id, medicine_name: m.brand_name });
+                              setQuery("");
+                            }}
+                          >
+                            {[m.brand_name, m.strength, m.sku].filter(Boolean).join(" · ")}
+                          </button>
+                        ))
+                      ) : (
+                        <small>{w.empty}</small>
+                      )}
+                    </div>
+                  )}
+                  {selectedName && (
+                    <div className={css.note} dir="auto">
+                      {selectedName}
+                    </div>
+                  )}
+                  {field("label_dari", w.label + " · دری", false, 0, 80)}
+                  {field("label", w.label + " · English", false, 0, 80)}
+                </div>
+              ) : (
+                <>
+                  {conf.hasImage && (
+                    <div className={css.fields}>
+                      <div className={css.grid}>
+                        <label>
+                          {upload}
+                          {banner && !source ? " *" : ""}
+                          <input
+                            name="image"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            required={banner && !row?.image_url}
+                            onChange={(e) => setPicture(e.target.files?.[0])}
+                          />
+                        </label>
+                        {banner && (
+                          <label>
+                            {t(
+                              "Mobile image (optional)",
+                              "تصویر موبایل (اختیاری)",
+                              "د موبایل انځور (اختیاري)",
+                            )}
+                            <input
+                              name="mobile_image"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={(e) => setMobile(e.target.files?.[0])}
+                            />
+                          </label>
+                        )}
+                      </div>
+                      <small dir="ltr">JPG · PNG · WebP · 128–6000 px · ≤ 5 MB</small>
+                      <div className={css.thumbs}>
+                        {[source, mobileSource].map(
+                          (url, i) =>
+                            url && (
+                              <Image unoptimized key={i} src={url} alt="" width={122} height={74} />
+                            ),
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <h3>دری</h3>
+                  {translation("_dari")}
+                  <details>
+                    <summary>پښتو</summary>
+                    {translation("_pashto")}
+                  </details>
+                  <details>
+                    <summary>English</summary>
+                    {translation("")}
+                  </details>
+                  {(page || article) && field("author_source", w.source, false, 0, 180)}
+                  {(notice || banner) &&
+                    field(
+                      "action_url",
+                      t("Link destination", "نشانی لینک", "د تړوني پته"),
+                      false,
+                      0,
+                      500,
+                    )}
+                  {banner && (
+                    <div className={css.grid}>
+                      {select("text_alignment", t("Alignment", "جهت متن", "د متن لوری"), {
+                        START: t("Start", "آغاز", "پیل"),
+                        CENTER: t("Center", "وسط", "منځ"),
+                        END: t("End", "پایان", "پای"),
+                      })}
+                      {select("overlay_style", t("Text style", "سبک متن", "د متن بڼه"), {
+                        LIGHT: t("Light", "روشن", "روښانه"),
+                        DARK: t("Dark", "تیره", "تیاره"),
+                        NONE: t("No overlay", "بدون پوشش", "بې پوښه"),
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {preview && (
+            <>
+              <div className={css.bar}>
+                {!featured && (
+                  <select
+                    aria-label={t("Language", "زبان", "ژبه")}
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                  >
+                    {options(languages)}
+                  </select>
+                )}
+                {banner && (
+                  <button type="button" className="ops-btn" onClick={() => setSmall(!small)}>
+                    {small ? t("Desktop", "کمپیوتر", "کمپیوټر") : t("Mobile", "موبایل", "موبایل")}
+                  </button>
+                )}
+                {data.placement && <small>{w.places[data.placement]}</small>}
+              </div>
+              <article
+                className={css.preview}
+                dir={language ? "rtl" : "ltr"}
+                data-style={banner ? data.overlay_style : ""}
+                data-size={small ? "phone" : "large"}
+              >
+                {media && (
+                  <Image unoptimized src={media} alt={text("alt_text")} width={720} height={280} />
+                )}
+                <div
+                  style={{
+                    textAlign: banner
+                      ? (data.text_alignment.toLowerCase() as "start" | "center" | "end")
+                      : undefined,
+                  }}
+                >
+                  {featured && selected.data?.retail?.image_url && (
+                    <Image
+                      unoptimized
+                      alt=""
+                      src={selected.data.retail.image_url}
+                      width={136}
+                      height={126}
+                    />
+                  )}
+                  <h3 dir="auto">{featured ? selectedName : text("title")}</h3>
+                  {featured && <p>{data.label_dari || data.label}</p>}
+                  <strong>{text("summary")}</strong>
+                  <p>{text("body")}</p>
+                  {data.author_source && (
+                    <small>
+                      {w.source} · {data.author_source}
+                    </small>
+                  )}
+                  {data.action_url && (
+                    <p>
+                      <strong>{text("action_label")}</strong> · <bdi>{data.action_url}</bdi>
+                    </p>
+                  )}
+                </div>
+              </article>
+            </>
+          )}
+          {publishing && (
+            <>
+              <div className={css.grid}>
+                <label>
+                  {t("Start (blank for now)", "آغاز (خالی برای حالا)", "پیل (تش د اوس لپاره)")}
+                  <input
+                    type="datetime-local"
+                    dir="ltr"
+                    value={from}
+                    onChange={(e) => setFrom(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {t("End (optional)", "پایان (اختیاری)", "پای (اختیاري)")}
+                  <input
+                    type="datetime-local"
+                    dir="ltr"
+                    value={until}
+                    onChange={(e) => setUntil(e.target.value)}
+                  />
+                </label>
+              </div>
+              <small>{Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
+              {article && (
+                <label className={css.check}>
+                  <input type="checkbox" required />
+                  {t(
+                    "I reviewed the medical content, translations and source.",
+                    "محتوای طبی، ترجمه‌ها و منبع را بررسی کردم.",
+                    "طبي منځپانګه، ژباړې او سرچینه مې وکتل.",
+                  )}
+                </label>
+              )}
+            </>
+          )}
+        </div>
+        {error && <div role="alert">{error}</div>}
+        <div className={css.footer}>
+          <button type="button" className="ops-btn" disabled={busy} onClick={() => close()}>
+            {w.close}
+          </button>
+          {editing && (
+            <button type="button" className="ops-btn" onClick={() => showPreview(!preview)}>
+              {preview ? w.edit : w.preview}
+            </button>
+          )}
+          {mode !== "preview" && !(editing && preview) && (
+            <button type="submit" disabled={busy} className="ops-btn primary">
+              {busy ? w.loading : editing ? (!row || article ? w.draft : w.save) : title}
+            </button>
+          )}
+        </div>
+      </form>
+    </dialog>
+  );
 }

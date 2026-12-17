@@ -1,62 +1,39 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { parentPath,staffNavigation,staffNavigationForRole } from "../lib/staff-navigation.ts";
+import { financeDates } from "../lib/staff-finance.ts";
+const shell=fs.readFileSync("components/staff/StaffShell.tsx","utf8");
+const home=fs.readFileSync("app/staff/page.tsx","utf8");
+const pharmacy=["/staff","/staff/medicines","/staff/orders","/staff/customers","/staff/inventory","/staff/finance"];
+const content=["banners","announcements","pages","health-articles","featured-medicines"].map(s=>"/staff/cms/"+s);
+const paths=(role,rights)=>staffNavigationForRole(role,rights).map(g=>g.items.map(([url])=>url));
 
-import { dashboardMetricsForRole } from "../lib/staff-dashboard.ts";
-import { staffNavigation, staffNavigationForRole } from "../lib/staff-navigation.ts";
-
-const shell = fs.readFileSync("components/staff/StaffShell.tsx", "utf8");
-
-function paths(role) {
-  return staffNavigationForRole(role).flatMap((group) => group.items.map(([href]) => href));
-}
-
-test("staff navigation is grouped without duplicate operational destinations", () => {
-  const allPaths = staffNavigation.map(([href]) => href);
-  assert.equal(new Set(allPaths).size, allPaths.length);
-  assert.ok(allPaths.includes("/staff/medicines"));
-  assert.ok(allPaths.includes("/staff/manufacturers"));
-  assert.ok(allPaths.includes("/staff/cms/banners"));
+test("six pharmacy links and five content links, translated without duplicates",()=>{
+  assert.deepEqual(paths("ADMIN"),[pharmacy,content]);
+  assert.equal(new Set(staffNavigation.map(([url])=>url)).size,11);
+  for(const [,labels] of staffNavigation)assert.ok(labels.length===3&&labels.every(s=>s.trim()));
 });
-
-test("sensitive navigation follows backend role permissions", () => {
-  assert.equal(paths("STAFF").includes("/staff/prescriptions"), false);
-  assert.equal(paths("PHARMACIST").includes("/staff/prescriptions"), true);
-  assert.equal(paths("PHARMACIST").includes("/staff/users"), false);
-  assert.equal(paths("ADMIN").includes("/staff/users"), true);
+test("role navigation and account settings match delegated access",()=>{
+  assert.deepEqual(paths("CONTENT"),[content]);
+  assert.deepEqual(paths("COURIER"),[]);
+  assert.deepEqual(paths("CUSTOMER"),[]);
+  assert.deepEqual(paths("PHARMACIST",{pharmacy:true,content:true}),[pharmacy.slice(0,5),content]);
+  assert.deepEqual(paths("STAFF",{content:false,pharmacy:false}),[["/staff","/staff/orders","/staff/customers"]]);
+  assert.match(shell,/a\.payments&&<Link href="\/staff\/payment-methods"/);
+  assert.match(shell,/account\.role === "COURIER".*router.replace\("\/staff\/deliveries"\)/);
 });
-
-test("dashboard does not show inaccessible prescription work to ordinary staff", () => {
-  assert.equal(dashboardMetricsForRole("STAFF").some(([key]) => key.includes("prescription")), false);
-  assert.equal(dashboardMetricsForRole("ADMIN").some(([key]) => key === "new_prescriptions"), false);
-  assert.equal(dashboardMetricsForRole("ADMIN", true).some(([key]) => key === "new_prescriptions"), true);
-  assert.deepEqual(dashboardMetricsForRole("COURIER", true), []);
-  assert.equal(paths("ADMIN").includes("/staff/clinical-safety"), false);
-  for (const role of ["ADMIN", "STAFF"]) {
-    const links = staffNavigationForRole(role, true).flatMap(group => group.items.map(([href]) => href));
-    assert.ok(links.includes("/staff/clinical-safety") && links.includes("/staff/prescriptions"));
-  }
+test("stats open the selected filter, privileges guard inventory and sales",()=>{
+  for (const filter of ["available","out","low","expiring","expired"])assert.ok(home.includes("inventory?filter="+filter));
+  assert.ok(home.includes("orders?status=PENDING")&&home.includes("orders?scope=today"));
+  assert.ok(home.includes("a.pharmacy&&action")&&home.includes("stock?.stock_visible")&&home.includes("d.finance&&"));
 });
-
-test("nested operational routes suppress the broader parent active state", () => {
-  assert.match(shell, /moreSpecificMatch/);
-  assert.match(shell, /!moreSpecificMatch/);
+test("nested tools highlight their operational parent",()=>{
+  for(const [path,target] of [["returns","orders"],["deliveries","orders"],["purchase","inventory"],["medicines/import","medicines"],["cms/pages","cms/pages"]])
+    assert.equal(parentPath("/staff/"+path),"/staff/"+target);
 });
-
-test("couriers can navigate only to their assigned deliveries", () => {
-  assert.deepEqual(paths("COURIER"), ["/staff/deliveries"]);
-});
-
-test("pharmacists can complete supplier, stock and support work, and finance requires admin", () => {
-  assert.deepEqual(paths("PHARMACIST").sort(), ["/staff", "/staff/inventory", "/staff/medicines",
-    "/staff/orders", "/staff/prescriptions", "/staff/products", "/staff/catalogue", "/staff/settings", "/staff/support", "/staff/clinical-safety", "/staff/returns", "/staff/reports", "/staff/deliveries"].sort());
-  assert.ok(paths("ADMIN").includes("/staff/catalogue"));
-  assert.ok(!paths("STAFF").includes("/staff/catalogue"));
-  for (const role of ["ADMIN", "STAFF", "PHARMACIST", "COURIER", "CUSTOMER"]) {
-    for (const path of ["/staff/finance", "/staff/payment-methods"]) {
-      assert.equal(paths(role).includes(path), role === "ADMIN");
-    }
-  }
-  assert.deepEqual(paths("CUSTOMER"), []);
-  for (const [, labels] of staffNavigation) assert.ok(labels.length === 3 && labels.every(label => label.trim()));
+test("Kabul date presets include the full prior month across year boundaries",()=>{
+  const ranges=financeDates(new Date("2026-12-31T19:31:00Z"));
+  assert.deepEqual(ranges[4],{from:"2026-12-01",to:"2026-12-31"});
+  assert.deepEqual(ranges[2],{from:"2026-12-26",to:"2027-01-01"});
 });

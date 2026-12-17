@@ -25,6 +25,8 @@ export type CmsRecord = {
   code?: string;
   slug?: string;
   placement?: string;
+  audience?: "WEB" | "APP" | "BOTH";
+  summary_pashto?: string;
   level?: string;
   title?: string;
   title_dari?: string;

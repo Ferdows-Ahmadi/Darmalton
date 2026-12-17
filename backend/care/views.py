@@ -220,6 +220,8 @@ class StaffThreads(ThreadViews):
     def get_queryset(self):
         cases = super().get_queryset().select_related("assigned_to", "resolved_by", "order")
         if self.action == "list" and not getattr(self, "swagger_fake_view", False):
+            if customer := self.request.query_params.get("customer"):
+                cases = cases.filter(customer_id=serializers.UUIDField().run_validation(customer))
             filters = {
                 "mine": {"assigned_to": self.request.user, "closed": False},
                 "escalated": {"escalated": True, "closed": False},

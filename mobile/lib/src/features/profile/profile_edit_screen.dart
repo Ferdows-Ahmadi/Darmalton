@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
+import '../../core/home_back.dart';
 import '../../core/models.dart';
 import '../../core/phone_number.dart';
 import '../../core/providers.dart';
@@ -289,7 +290,8 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       validator: (value) =>
           (value ?? '').trim().runes.length > 150 ? copy.nameTooLong : null,
     );
-    return PopScope(
+    return SavingPopScope(
+      saving: saving,
       canPop: !saving && context.canPop(),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !saving) back();

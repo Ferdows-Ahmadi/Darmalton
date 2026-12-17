@@ -29,7 +29,13 @@ from .throttles import digest
 
 CLINICAL = "PHARMACY"
 Duty = DeliveryMembership.Duty
-EMPLOYEE_ROLES = (User.Role.STAFF, User.Role.PHARMACIST, User.Role.COURIER, User.Role.ADMIN)
+EMPLOYEE_ROLES = (
+    User.Role.CONTENT,
+    User.Role.STAFF,
+    User.Role.PHARMACIST,
+    User.Role.COURIER,
+    User.Role.ADMIN,
+)
 
 
 def audit(user, actor, action, purpose="workforce"):
@@ -293,7 +299,8 @@ def manage(actor, *, action, approval, target=None, branch=None, duty=None, **ac
         try:
             with transaction.atomic():
                 user = User.objects.create_user(
-                    **account, is_staff=account["role"] != User.Role.COURIER
+                    **account,
+                    is_staff=account["role"] not in (User.Role.COURIER, User.Role.CONTENT),
                 )
         except IntegrityError as exc:
             raise ValidationError({"email": "That email or phone is already in use."}) from exc

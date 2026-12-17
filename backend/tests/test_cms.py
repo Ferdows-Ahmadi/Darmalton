@@ -178,7 +178,9 @@ def test_public_filtering_ordering_and_bilingual_fields(api_client):
     assert response_results(filtered)[0]["title_dari"] == "اطلاعیه پرداخت"
 
 
-@pytest.mark.parametrize("role", [User.Role.STAFF, User.Role.PHARMACIST, User.Role.ADMIN])
+@pytest.mark.parametrize(
+    "role", [User.Role.STAFF, User.Role.PHARMACIST, User.Role.ADMIN, User.Role.CONTENT]
+)
 def test_authorized_roles_can_create_and_edit_drafts(api_client, role):
     staff = create_user(role, email=f"{role.lower()}-cms@example.test")
     api_client.force_authenticate(staff)
@@ -405,6 +407,85 @@ def test_all_cms_routes_are_available(api_client):
         "cms-featured-medicine-list",
     ):
         assert api_client.get(reverse(route)).status_code == 200
+
+
+def test_content_manager_scoped_banner_channels_images_and_unpublish(
+    api_client,
+    settings,
+    tmp_path,
+    django_capture_on_commit_callbacks,
+):
+    settings.PRIVATE_MEDIA_ROOT = tmp_path
+    actor = create_user(User.Role.CONTENT)
+    assert not actor.is_staff
+    api_client.force_authenticate(actor)
+    assert api_client.get("/api/v1/staff/products/").status_code == 403
+    assert api_client.get("/api/v1/staff/access/").json()["content"]
+    listing = reverse("cms-banner-list")
+    created = api_client.post(
+        listing,
+        {
+            "title_dari": "عنوان",
+            "title_pashto": "سرلیک",
+            "code": "training-banner",
+            "alt_text_dari": "تصویر",
+            "image": image_upload(),
+            "audience": "APP",
+        },
+    )
+    assert created.status_code == 201
+    item = reverse("cms-banner-detail", args=(created.data["id"],))
+    assert api_client.post(item + "publish/").status_code == 200
+    api_client.force_authenticate(None)
+    assert not response_results(api_client.get(listing + "?channel=web"))
+    public = response_results(api_client.get(listing + "?channel=app"))[0]
+    assert public["title_pashto"] == "سرلیک" and "created_by_email" not in public
+    api_client.force_authenticate(actor)
+    previous = PromotionalBanner.objects.get(pk=created.data["id"]).image
+    with django_capture_on_commit_callbacks(execute=True):
+        updated = api_client.patch(item, {"audience": "WEB", "image": image_upload()})
+        assert previous.storage.exists(previous.name)
+    assert not previous.storage.exists(previous.name)
+    assert updated.status_code == 200
+    api_client.force_authenticate(None)
+    assert not response_results(api_client.get(listing + "?channel=app"))
+    revised = response_results(api_client.get(listing + "?channel=web"))[0]
+    assert revised["image_url"] != public["image_url"]
+    api_client.force_authenticate(actor)
+    assert api_client.post(item + "unpublish/").status_code == 200
+    api_client.force_authenticate(None)
+    assert api_client.get(item).status_code == 404
+    assert api_client.get(item + "image/").status_code == 404
+    courier = create_user(User.Role.COURIER)
+    courier.is_staff = True
+    api_client.force_authenticate(courier)
+    assert api_client.post(item + "publish/").status_code == 403
+
+
+def test_reviewed_health_article_uses_latest_content_and_edit_resets_approval(api_client):
+    editor = create_user(User.Role.CONTENT)
+    pharmacist = create_user(User.Role.PHARMACIST)
+    article = create_health_article()
+    item = reverse("cms-health-article-detail", args=(article.pk,))
+    api_client.force_authenticate(editor)
+    review = {"reviewed_version": article.updated_at.isoformat()}
+    assert api_client.post(item + "publish/", review).status_code == 403
+    api_client.force_authenticate(pharmacist)
+    assert api_client.post(item + "publish/").status_code == 400
+    assert api_client.post(item + "publish/", review).status_code == 200
+    api_client.force_authenticate(editor)
+    edited = api_client.patch(item, {"body_pashto": "د مقالې متن"})
+    assert edited.data["status"] == PublicationStatus.DRAFT
+    assert edited.data["published_by_email"] is None
+    api_client.force_authenticate(None)
+    assert api_client.get(item).status_code == 404
+    api_client.force_authenticate(pharmacist)
+    assert api_client.post(item + "publish/", review).status_code == 400
+    review = {"reviewed_version": edited.data["updated_at"]}
+    assert api_client.post(item + "publish/", review).status_code == 200
+    blank_source = api_client.patch(item, {"author_source": ""})
+    review = {"reviewed_version": blank_source.data["updated_at"]}
+    assert api_client.post(item + "publish/", review).status_code == 400
 
 
 def test_django_admin_preview_serves_private_draft_image(client, tmp_path, settings):

@@ -11,12 +11,11 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** One authenticated, encrypted retry per courier and branch. No tokens or GPS. */
-internal class RecoveryStore(context: Context) {
-    private val data = context.getSharedPreferences("dispatch_retry_v1", Context.MODE_PRIVATE)
+/** Private AES-GCM records. The refresh credential and retries use different keys. */
+internal class RecoveryStore(context: Context, private val alias: String = "dispatch_retry_v1") {
+    private val data = context.getSharedPreferences(alias, Context.MODE_PRIVATE)
 
     private fun key(): SecretKey {
-        val alias = "dispatch_retry_v1"
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(alias, null) as? SecretKey)?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
@@ -30,6 +29,16 @@ internal class RecoveryStore(context: Context) {
                 .build()
         )
         return generator.generateKey()
+    }
+
+    fun erase() {
+        // Destroying the key makes an interrupted preferences deletion harmless.
+        try {
+            val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            if (store.containsAlias(alias)) store.deleteEntry(alias)
+        } finally {
+            check(data.edit().clear().commit())
+        }
     }
 
     fun update(scope: String, value: String?, read: Boolean): String? {

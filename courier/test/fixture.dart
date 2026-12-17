@@ -82,10 +82,19 @@ class Device extends RouteBridge {
   }
 
   Fault? permissionError;
+  bool saved = false;
+  Future<void>? resumeGate;
+  @override
+  Future<bool> resume(String root) async {
+    await resumeGate;
+    return authenticated = saved;
+  }
+
   Future<void>? permissionGate;
   String state = 'live';
   @override
   Future<void> begin(String root, String access, String refresh) async {
+    saved = true;
     authenticated = true;
     begins++;
   }
@@ -95,6 +104,7 @@ class Device extends RouteBridge {
       authenticated ? 'test-session' : throw Fault.expired;
   @override
   Future<void> logout() async {
+    saved = false;
     authenticated = false;
     tracking = null;
     logoutCount++;
@@ -202,6 +212,14 @@ class Fixture implements HttpClientAdapter {
       return json({}, 403);
     }
     final path = uri.path.replaceFirst('/api/v1/', '');
+    if (path == 'auth/me/') {
+      return json({
+        'id': courierId,
+        'role': role,
+        'first_name': 'Courier',
+        'last_name': 'A',
+      });
+    }
     const root = CourierApi.endpoint;
     if (path == 'notifications/unread-count/') return json({'count': 0});
     if (path == '${root}updates/') {

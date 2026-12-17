@@ -1,4 +1,4 @@
-export const staffRoles = ["STAFF", "PHARMACIST", "ADMIN", "COURIER"] as const;
+export const staffRoles = ["STAFF", "PHARMACIST", "ADMIN", "COURIER", "CONTENT"] as const;
 
 import type { User } from "@/lib/types";
 
@@ -16,6 +16,7 @@ export const userRoleLabels: Record<string, string> = {
   CUSTOMER: "مشتری",
   STAFF: "کارمند",
   COURIER: "پیک",
+  CONTENT: "مدیر محتوا",
   PHARMACIST: "فارمسست",
   ADMIN: "مدیر"
 };

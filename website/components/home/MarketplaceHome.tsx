@@ -154,7 +154,7 @@ function CategoriesSection({
   );
 }
 
-function ProductGrid({
+export function ProductGrid({
   title,
   href,
   families,
@@ -226,6 +226,10 @@ export function MarketplaceHome({
   const cmsFamilies = groupMedicineFamilies(
     cms.featuredMedicines.map((item) => item.medicine).filter(suitable),
   );
+  const recommended = take(
+    groupMedicineFamilies(cms.recommended.map(({medicine})=>medicine).filter(suitable)),
+    4,
+  );
   const promotions = take(
     groupMedicineFamilies(
       offers.filter((m) => suitable(m) && m.pricing?.promotion_id),
@@ -285,6 +289,13 @@ export function MarketplaceHome({
           families={promotions}
           href="/shop?offers=true"
         />
+        {cms.secondary.length>0&&<div className="ps-campaigns"><HeroCarousel slides={cms.secondary}/></div>}
+        <ProductGrid
+          locale={locale}
+          title={locale==="en"?"Recommended":locale==="ps-AF"?"وړاندیز شوي":"پیشنهادی"}
+          families={recommended}
+          href="/shop"
+        />
         <ProductGrid
           locale={locale}
           title={marketplaceText(locale, "vitamins")}
@@ -334,7 +345,7 @@ export function MarketplaceHome({
             <h2>{marketplaceText(locale, "healthArticles")}</h2>
             {cms.articles.map((article) => (
               <Link href={`/health/${article.slug}`} key={article.id}>
-                {cmsText(article.title, article.title_dari, locale)}
+                {cmsText(article.title, article.title_dari, locale, article.title_pashto)}
                 <span aria-hidden="true">{locale === "en" ? "→" : "←"}</span>
               </Link>
             ))}

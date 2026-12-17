@@ -1,5 +1,6 @@
 import "./staff.css";
 import "./operations.css";
+import "./desk.css";
 import { StaffShell } from "@/components/staff/StaffShell";
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {

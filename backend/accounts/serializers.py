@@ -134,6 +134,7 @@ class DeactivateAccountSerializer(serializers.Serializer):
 
 class StaffCustomerSerializer(UserSerializer):
     order_count = serializers.IntegerField(read_only=True)
+    last_order = serializers.DateTimeField(read_only=True, allow_null=True)
     total_spent = serializers.DecimalField(max_digits=16, decimal_places=2, read_only=True)
 
     class Meta(UserSerializer.Meta):
@@ -141,6 +142,7 @@ class StaffCustomerSerializer(UserSerializer):
             "is_active",
             "created_at",
             "order_count",
+            "last_order",
             "total_spent",
         )
         read_only_fields = fields

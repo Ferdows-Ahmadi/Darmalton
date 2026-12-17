@@ -1,5 +1,6 @@
 import 'category_directory_design.dart';
 import '../home/stitch_discovery.dart';
+import '../home/published_content.dart';
 import 'package:flutter/material.dart';
 import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -257,6 +258,11 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
         : homeCategoryLabel(category);
     final brand = brands.where((b) => b.id == q.manufacturer).firstOrNull;
     final live = !_listing.offline && !ref.watch(offlineProvider);
+    // Preserve all query, category and sort results. The unfiltered catalogue
+    // alone has editorial placement above the ordinary discovery sequence.
+    final curatedPacks = live && q == const CatalogueQuery()
+        ? ref.watch(featuredPacksProvider).asData?.value['CATALOGUE_FEATURED']
+        : null;
     final chips = <(String, VoidCallback)>[
       if (q.shopperCategory.isNotEmpty && _departmentPrescription == null)
         (
@@ -692,7 +698,12 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                         SliverPadding(
                           padding: V2.gutter,
                           sliver: V2MedicineGrid(
-                            items: _listing.items,
+                            items: curatedPacks == null
+                                ? _listing.items
+                                : withFeaturedPacks(
+                                    curatedPacks,
+                                    _listing.items,
+                                  ),
                             presentation: ProductCardPresentation.catalogue,
                             live: live,
                             sliver: true,

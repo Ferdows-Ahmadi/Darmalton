@@ -130,7 +130,7 @@ def test_financial_workbook(api_client, administrator, branch):
     assert api_client.get(url).status_code == 403
     DeliveryMembership.objects.create(user=administrator, branch=branch, duty="FINANCE")
     x = api_client.get(url)
-    assert load_workbook(BytesIO(x.content)).sheetnames == ["Summary", "Transactions"]
+    assert load_workbook(BytesIO(x.content)).sheetnames == ["Summary", "Transactions", "Products"]
     data = dict(
         as_of=timezone.now(),
         transactions=[

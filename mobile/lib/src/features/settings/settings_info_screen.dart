@@ -1,9 +1,11 @@
 import '../support/support_center.dart';
+import '../home/published_content.dart';
 import '../../presentation/v2/care_layout.dart';
 import '../../presentation/v2/workflow_header.dart';
 import '../../presentation/v2/tokens.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart' hide Text;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design_system.dart';
 import '../../core/localized_text.dart';
@@ -11,13 +13,13 @@ import '../../core/strings.dart';
 
 enum SettingsInfoKind { about, terms, privacy, help, contact }
 
-class SettingsInfoScreen extends StatelessWidget {
+class SettingsInfoScreen extends ConsumerWidget {
   const SettingsInfoScreen({required this.kind, super.key});
 
   final SettingsInfoKind kind;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (kind == SettingsInfoKind.help || kind == SettingsInfoKind.contact) {
       return SupportCenter(
         compose:
@@ -27,16 +29,26 @@ class SettingsInfoScreen extends StatelessWidget {
         ).uri.queryParameters['conversation'],
       );
     }
-    final content = _content(kind);
+    final fallback = _content(kind);
+    final page = ref
+        .watch(publishedPagesProvider)
+        .asData
+        ?.value
+        .where((item) => item.slug == kind.name)
+        .firstOrNull;
+    final body = page?.displayBody ?? fallback.body;
     if (kind == SettingsInfoKind.privacy) {
       return SupportHistoryScreen(
-        privacyNotice: content.body,
+        privacyNotice: body,
         showPrivacyFirst:
             GoRouterState.of(context).uri.queryParameters['tab'] != 'support',
       );
     }
     return Scaffold(
-      appBar: WorkflowHeader(content.title, fallback: '/profile'),
+      appBar: WorkflowHeader(
+        page?.displayTitle ?? fallback.title,
+        fallback: '/profile',
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -45,10 +57,10 @@ class SettingsInfoScreen extends StatelessWidget {
             decoration: careSurface(context, color: V2.of(context).tint),
             alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Icon(content.icon, color: V2.of(context).action, size: 37),
+            child: Icon(fallback.icon, color: V2.of(context).action, size: 37),
           ),
           const SizedBox(height: 12),
-          for (final paragraph in content.body.split('\n\n'))
+          for (final paragraph in body.split('\n\n'))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: DarmaltonCard(
@@ -58,12 +70,7 @@ class SettingsInfoScreen extends StatelessWidget {
                 ),
               ),
             ),
-          if (kind == SettingsInfoKind.contact)
-            TextButton.icon(
-              onPressed: () => context.push('/settings/help'),
-              icon: const Icon(Icons.help_outline),
-              label: Text(DariStrings.t('مرکز کمک', 'Help center')),
-            ),
+          if (kind == SettingsInfoKind.about) const PublishedLibrary(),
         ],
       ),
     );

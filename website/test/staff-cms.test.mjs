@@ -27,10 +27,10 @@ function record(overrides = {}) {
   };
 }
 
-test("staff navigation exposes one dedicated CMS destination", () => {
-  const entries = staffNavigation.filter(([href]) => href === "/staff/cms");
-  assert.equal(entries.length, 1);
-  assert.deepEqual(entries[0][1], ["Content centre", "مرکز محتوا", "د منځپانګې مرکز"]);
+test("staff navigation exposes exactly the five content tools", () => {
+  const entries = staffNavigation.filter(([href]) => href.startsWith("/staff/cms"));
+  assert.deepEqual(entries.map(([href])=>href),cmsResources.map(key=>"/staff/cms/"+key));
+  assert.ok(entries.every(([,labels])=>labels.length===3&&labels.every(Boolean)));
 });
 
 test("health articles have a dedicated CMS collection", () => {

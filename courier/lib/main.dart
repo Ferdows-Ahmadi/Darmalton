@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'controller.dart';
 import 'delivery.dart';
 import 'finances.dart';
+import 'home_back.dart';
 import 'kit.dart';
 import 'models.dart';
 import 'network.dart';
@@ -16,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final dispatch = Dispatch(CourierApi(RouteBridge()));
   await dispatch.restoreLanguage();
+  unawaited(dispatch.restoreSession());
   runApp(
     ProviderScope(
       overrides: [dispatchProvider.overrideWith((ref) => dispatch)],
@@ -24,28 +28,52 @@ Future<void> main() async {
   );
 }
 
-class Courier extends ConsumerWidget {
+class Courier extends ConsumerStatefulWidget {
   const Courier({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<Courier> createState() => _CourierState();
+}
+
+class _CourierState extends ConsumerState<Courier> {
+  final navigator = GlobalKey<NavigatorState>();
+  final messenger = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  Widget build(BuildContext context) {
     final lang = ref.watch(dispatchProvider.select((c) => c.lang));
-    return MaterialApp(
-      title: 'Darmalton Courier',
-      debugShowCheckedModeBanner: false,
-      theme: const CourierStyle(false).theme,
-      darkTheme: const CourierStyle(true).theme,
-      themeMode: ref.watch(dispatchProvider.select((c) => c.theme)),
-      locale: lang.locale,
-      supportedLocales: [
-        for (final language in Language.values) language.locale,
-      ],
-      localizationsDelegates: const [
-        PashtoControlsDelegate(),
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      builder: (context, child) =>
-          Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: const Shell(),
+    return AndroidHomeBack(
+      navigator: navigator,
+      messenger: messenger,
+      atHome: () => !ref.read(dispatchProvider).backable,
+      goHome: () => ref.read(dispatchProvider).tab(0),
+      prompt: lang.t(
+        'Press Back again to close the app.',
+        'برای خروج، دکمه برگشت را دوباره فشار دهید.',
+        'د وتلو لپاره د شاتګ تڼۍ بیا کېکاږئ.',
+      ),
+      child: MaterialApp(
+        navigatorKey: navigator,
+        scaffoldMessengerKey: messenger,
+        onNavigationNotification: AndroidHomeBack.enabled
+            ? AndroidHomeBack.handleNavigation
+            : null,
+        title: 'Darmalton Courier',
+        debugShowCheckedModeBanner: false,
+        theme: const CourierStyle(false).theme,
+        darkTheme: const CourierStyle(true).theme,
+        themeMode: ref.watch(dispatchProvider.select((c) => c.theme)),
+        locale: lang.locale,
+        supportedLocales: [
+          for (final language in Language.values) language.locale,
+        ],
+        localizationsDelegates: const [
+          PashtoControlsDelegate(),
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        builder: (context, child) =>
+            Directionality(textDirection: TextDirection.rtl, child: child!),
+        home: const Shell(),
+      ),
     );
   }
 }
@@ -84,7 +112,10 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
       Icons.person_outline_rounded,
     ];
     if (c.board == null) {
-      return Directionality(textDirection: l.direction, child: SignIn(c));
+      return Directionality(
+        textDirection: l.direction,
+        child: c.restoring ? _Restoring(c) : SignIn(c),
+      );
     }
     final detail = job != null || c.history;
     final title = job != null
@@ -205,6 +236,60 @@ class _ShellState extends ConsumerState<Shell> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Restoring extends StatelessWidget {
+  const _Restoring(this.c);
+  final Dispatch c;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = c.lang;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(26),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.local_shipping_outlined, size: 48),
+                gap,
+                Text('Darmalton Courier', style: CourierStyle.of(context).bold),
+                space,
+                if (c.busy) ...[
+                  const CircularProgressIndicator(),
+                  space,
+                  Text(
+                    l.t(
+                      'Checking your session…',
+                      'در حال بررسی حساب شما…',
+                      'ستاسې حساب کتل کېږي…',
+                    ),
+                  ),
+                ] else ...[
+                  Text(
+                    l.error(c.fault ?? Fault.offline),
+                    textAlign: TextAlign.center,
+                  ),
+                  space,
+                  FilledButton.icon(
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l.retry),
+                    onPressed: c.restoreSession,
+                  ),
+                  TextButton(
+                    onPressed: () => c.logout(),
+                    child: Text(l.t('Sign out', 'خروج', 'وتل')),
+                  ),
+                ],
+              ],
             ),
           ),
         ),

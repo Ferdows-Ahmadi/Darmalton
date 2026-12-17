@@ -3,6 +3,7 @@ import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/api_client.dart';
+import '../../core/home_back.dart';
 import '../../core/form_validation.dart';
 import '../../core/strings.dart';
 import '../../core/app_settings.dart' show localCacheProvider;
@@ -284,7 +285,8 @@ class _AddressEditorScreenState extends ConsumerState<AddressEditorScreen> {
   Widget build(BuildContext context) {
     final copy = AddressCopy.of(context);
     final offline = ref.watch(offlineProvider);
-    return PopScope(
+    return SavingPopScope(
+      saving: saving,
       canPop: !saving,
       child: Scaffold(
         backgroundColor: V2.of(context).surface,

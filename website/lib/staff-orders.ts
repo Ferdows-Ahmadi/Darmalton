@@ -1,6 +1,11 @@
 export const orderStatuses = ["PENDING","CONFIRMED","PREPARING","READY_FOR_DELIVERY","OUT_FOR_DELIVERY","DELIVERED","CANCELLED","REJECTED"] as const;
 export function orderActions(status:string){return ({PENDING:["CONFIRMED","CANCELLED","REJECTED"],CONFIRMED:["PREPARING","CANCELLED"],PREPARING:["READY_FOR_DELIVERY","CANCELLED"],READY_FOR_DELIVERY:["CANCELLED"],OUT_FOR_DELIVERY:["DELIVERED"]} as Record<string,string[]>)[status]||[];}
 const labels: Record<string, [string, string, string]> = {
+  PURCHASE:["Purchase","خرید","پېر"],
+  SALE:["Sale","فروش","پلور"],
+  CASH:["Cash","نقد","نغدې"],
+  CREDIT:["Credit","نسیه","پور"],
+  BANK:["Bank","بانک","بانک"],
   BANK_TRANSFER: ["Bank transfer","انتقال بانکی","بانکي لېږد"],
   HESABPAY: ["HesabPay","HesabPay","HesabPay"],
   HANDOVER_CASH: ["Cash handover submitted","درخواست تحویل پول ثبت شد","د نغدو سپارلو غوښتنه ثبت شوه"],
@@ -28,7 +33,7 @@ export function orderStatusLabel(value: string, locale = "fa-AF") {
   return labels[value]?.[locale === "en" ? 0 : locale === "ps-AF" ? 2 : 1] || value.replaceAll("_", " ");
 }
 
-export function staffOrderLink(path: "/staff/orders" | "/staff/inventory/ledger", reference: string) {
+export function staffOrderLink(path: "/staff/orders" | "/staff/returns" | "/staff/inventory/ledger", reference: string) {
   return path + "?" + new URLSearchParams({ search: reference });
 }
 

@@ -20,6 +20,7 @@ export function AndroidDownloads({admin}:{admin:boolean}) {
     <h2>{t("Signed Android apps","برنامه‌های اندروید","د انډرایډ اپونه")}</h2>
     <div className="ops-actions">{["customer","courier"].map(key=>
       <div className="ops-actions" key={key}>{key==="customer"?t("Customer","مشتری","پېرودونکی"):t("Courier","پیک","لېږدوونکی")}
+        <bdi dir="ltr">{key==="customer"?"1.0.7 (13)":"1.0.5 (6)"}</bdi>
         {(admin?["apk","aab"]:["apk"]).map(ext=><a key={ext} className="ops-btn" href={backendProxyPath("staff/downloads/"+key+"."+ext)} download>{ext.toUpperCase()}</a>)}
       </div>)}</div>
   </section>;
@@ -74,7 +75,7 @@ export function StoreSettings(){
  <div className="ops-actions"><button type="submit" className="ops-btn primary" formNoValidate value="profile" disabled={saving}>{t("Save profile & alerts","ذخیره مشخصات و هشدارها","پېژندنه او خبرتیاوې ثبت کړئ")}</button>
  {rules&&!rules.suspended&&<button type="submit" className="ops-btn" value="pause" formNoValidate disabled={saving}>{t("Pause orders","توقف سفارش","فرمایشونه ودروئ")}</button>}</div>
  {!data.released&&<p>{t("Commercial ordering is locked. Delivery settings can be saved while closed.","سفارش تجارتی بسته است. تنظیمات تحویل ذخیره می‌شود.","سوداګریز فرمایشونه بند دي. د سپارلو امستنې ثبتېږي.")}</p>}
- {(!data.locked||data.selected===site.branch)&&<details><summary>{t("Opening hours, delivery area & support","ساعات کار، ساحه تحویل و پشتیبانی","کاري ساعتونه، د سپارلو ساحه او مرسته")}</summary>
+ {(!data.locked||data.selected===site.branch)&&<details id="delivery" open={typeof window!=="undefined"&&window.location.hash==="#delivery"}><summary>{t("Opening hours, delivery area & support","ساعات کار، ساحه تحویل و پشتیبانی","کاري ساعتونه، د سپارلو ساحه او مرسته")}</summary>
  <p>{t("Saving selects this branch for fulfilment. Hours are in Kabul time. The delivery radius is restricted by the approved coverage area.","با ذخیره، همین شعبه برای تحویل انتخاب می‌شود. ساعت کابل و ساحهٔ مجاز اعمال می‌شود.","په ثبت سره دا څانګه د سپارلو لپاره ټاکل کېږي. د کابل وخت او تایید شوې ساحه پلي کېږي.")}</p>
  <div className="store-grid">
  <label>{t("Opens","آغاز کار","پرانیستل")}<input type="time" name="opens" defaultValue={rules?.opens.slice(0,5)} required/></label>

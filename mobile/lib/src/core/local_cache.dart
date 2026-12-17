@@ -6,7 +6,7 @@ import 'models.dart';
 import 'favorite_ledger.dart';
 
 const _categoriesKey = 'cache_public_categories_v1';
-const _promotionalBannersKey = 'cache_public_promotional_banners_v1';
+const _promotionalBannersKey = 'cache_app_promotional_banners_v2';
 const _healthArticlesKey = 'cache_public_health_articles_v1';
 const _favoritesKey = 'cache_favorite_medicine_ids_v1';
 const _recentSearchesKey = 'cache_recent_searches_v2_guest';

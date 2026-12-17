@@ -381,7 +381,11 @@ def add_authorized_medicines_to_cart(
         raise ValidationError("The selected prescription has expired.")
 
     Order = apps.get_model("commerce", "Order")
-    if Order.objects.filter(prescription=locked).exists():
+    CounterTransaction = apps.get_model("operations", "CounterTransaction")
+    if (
+        Order.objects.filter(prescription=locked).exists()
+        or CounterTransaction.objects.filter(prescription=locked).exists()
+    ):
         raise ValidationError("This prescription has already been used for an order.")
 
     authorizations = list(locked.authorized_medicines.all())
@@ -525,7 +529,11 @@ def validate_prescription_authorization(*, prescription, customer, medicine, qua
         raise ValidationError("The selected prescription has expired.")
 
     Order = apps.get_model("commerce", "Order")
-    if Order.objects.filter(prescription=locked).exists():
+    CounterTransaction = apps.get_model("operations", "CounterTransaction")
+    if (
+        Order.objects.filter(prescription=locked).exists()
+        or CounterTransaction.objects.filter(prescription=locked).exists()
+    ):
         raise ValidationError("This prescription has already been used for an order.")
 
     authorization = locked.authorized_medicines.filter(medicine=medicine).first()

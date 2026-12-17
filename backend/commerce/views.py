@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import filters, generics, mixins, response, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -330,9 +331,23 @@ class StaffOrderViewSet(
         queryset = (
             super()
             .get_queryset()
-            .select_related("customer", "branch", "prescription", "delivery")
+            .select_related("customer", "branch", "prescription", "delivery__courier")
             .prefetch_related("items", "status_history")
         )
+        params = self.request.query_params
+        if customer := params.get("customer"):
+            queryset = queryset.filter(customer_id=serializers.UUIDField().run_validation(customer))
+        scope = params.get("scope")
+        if scope == "today":
+            queryset = queryset.filter(placed_at__date=timezone.localdate())
+        elif scope == "progress":
+            queryset = queryset.filter(
+                status__in=["CONFIRMED", "PREPARING", "READY_FOR_DELIVERY", "OUT_FOR_DELIVERY"]
+            )
+        elif scope == "complete":
+            queryset = queryset.filter(status=Order.Status.DELIVERED)
+        elif scope == "cancelled":
+            queryset = queryset.filter(status__in=["REJECTED", "CANCELLED"])
         for field in ("status", "payment_status", "branch"):
             value = self.request.query_params.get(field)
             if value:

@@ -7,10 +7,12 @@ import { staffNavigationForRole } from "../lib/staff-navigation.ts";
 
 test("bulk import is visible only to administrators", () => {
   for (const role of ["ADMIN", "STAFF", "PHARMACIST", "COURIER"]) {
-    const visible = staffNavigationForRole(role, true).some(group =>
+    const visible = staffNavigationForRole(role).some(group =>
       group.items.some(([path]) => path === "/staff/medicines/import"));
-    assert.equal(visible, role === "ADMIN");
+    assert.equal(visible, false);
   }
+  const products=fs.readFileSync("components/staff/UnifiedProducts.tsx","utf8");
+  assert.match(products,/admin\s*&&\s*\(?\s*<details>[\s\S]*href="\/staff\/medicines\/import"/);
   assert.match(component, /viewer\?\.role !== "ADMIN"/);
 });
 

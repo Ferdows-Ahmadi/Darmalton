@@ -1,12 +1,14 @@
 import hashlib
 import mimetypes
 
+from django.db import transaction
 from django.http import FileResponse, HttpResponseNotModified
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import filters, permissions, response, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 
 from catalog.models import Medicine
@@ -21,7 +23,7 @@ from .serializers import (
     PromotionalBannerSerializer,
     PublicationScheduleSerializer,
 )
-from .services import archive_content, publish_content
+from .services import archive_content, is_article, mark_draft, publish_content, unpublish_content
 
 
 class PublishableContentViewSet(viewsets.ModelViewSet):
@@ -38,6 +40,8 @@ class PublishableContentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        if self.action in ("update", "partial_update"):
+            queryset = queryset.select_for_update()
         staff_request = is_cms_staff(self.request.user)
         if not staff_request:
             queryset = queryset.visible()
@@ -61,7 +65,16 @@ class PublishableContentViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user, updated_by=self.request.user)
 
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        return super().update(request, *args, **kwargs)
+
     def perform_update(self, serializer):
+        if is_article(serializer.instance) and serializer.validated_data.keys() - {
+            "is_active",
+            "display_order",
+        }:
+            mark_draft(serializer.instance)
         serializer.save(updated_by=self.request.user)
 
     @extend_schema(request=PublicationScheduleSerializer)
@@ -69,13 +82,23 @@ class PublishableContentViewSet(viewsets.ModelViewSet):
     def publish(self, request, pk=None):
         schedule = PublicationScheduleSerializer(data=request.data)
         schedule.is_valid(raise_exception=True)
+        instance = self.get_object()
+        if is_article(instance) and not schedule.validated_data.get("reviewed_version"):
+            raise ValidationError({"reviewed_version": "Confirm your clinical review."})
         updated = publish_content(
-            instance=self.get_object(),
+            instance=instance,
+            reviewed_version=schedule.validated_data.get("reviewed_version"),
             actor=request.user,
             publish_from=schedule.validated_data.get("publish_from") or timezone.now(),
             publish_until=schedule.validated_data.get("publish_until"),
         )
         return response.Response(self.serializer_class(updated, context={"request": request}).data)
+
+    @extend_schema(request=None)
+    @action(detail=True, methods=("post",), permission_classes=(IsCmsStaff,))
+    def unpublish(self, request, pk=None):
+        updated = unpublish_content(instance=self.get_object(), actor=request.user)
+        return response.Response(self.get_serializer(updated).data)
 
     @extend_schema(request=None)
     @action(detail=True, methods=("post",), permission_classes=(IsCmsStaff,))
@@ -98,7 +121,9 @@ class ImageContentViewSet(PublishableContentViewSet):
             return HttpResponseNotModified()
         content_type = mimetypes.guess_type(image.name)[0] or "application/octet-stream"
         result = FileResponse(storage.open(image.name, "rb"), content_type=content_type)
-        result["Cache-Control"] = "public, no-cache"
+        result["Cache-Control"] = (
+            "private, no-store" if is_cms_staff(request.user) else "public, no-cache"
+        )
         result["ETag"] = f'"{etag}"'
         result["X-Content-Type-Options"] = "nosniff"
         return result
@@ -110,6 +135,14 @@ class ImageContentViewSet(PublishableContentViewSet):
 
 
 class PromotionalBannerViewSet(ImageContentViewSet):
+    def get_queryset(self):
+        records = super().get_queryset()
+        if self.action == "list" and not is_cms_staff(self.request.user):
+            channel = self.request.query_params.get("channel", "").upper()
+            if channel in {"WEB", "APP"}:
+                records = records.filter(audience__in=("BOTH", channel))
+        return records
+
     serializer_class = PromotionalBannerSerializer
     queryset = PromotionalBanner.objects.all()
     search_fields = (
@@ -132,14 +165,14 @@ class PromotionalBannerViewSet(ImageContentViewSet):
 class AnnouncementViewSet(PublishableContentViewSet):
     serializer_class = AnnouncementSerializer
     queryset = Announcement.objects.all()
-    search_fields = ("title", "title_dari", "body", "body_dari")
+    search_fields = ("title", "title_dari", "body", "body_dari", "title_pashto", "body_pashto")
     filter_fields = ("placement", "level")
 
 
 class ContentPageViewSet(ImageContentViewSet):
     serializer_class = ContentPageSerializer
     queryset = ContentPage.objects.filter(content_type=ContentPage.ContentType.INFORMATIONAL)
-    search_fields = ("slug", "title", "title_dari", "summary", "summary_dari")
+    search_fields = ("slug", "title", "title_dari", "summary", "summary_dari", "title_pashto")
     filter_fields = ("slug",)
 
     def perform_create(self, serializer):
@@ -161,6 +194,8 @@ class HealthArticleViewSet(ImageContentViewSet):
         "summary_dari",
         "body",
         "body_dari",
+        "title_pashto",
+        "body_pashto",
         "author_source",
     )
     filter_fields = ("slug",)

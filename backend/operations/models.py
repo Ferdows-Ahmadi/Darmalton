@@ -913,3 +913,6 @@ class CourierLocation(models.Model):
 
     def __str__(self):
         return str(self.delivery_id)
+
+
+from .counter_models import CounterLine, CounterOffer, CounterTransaction  # noqa: E402, F401

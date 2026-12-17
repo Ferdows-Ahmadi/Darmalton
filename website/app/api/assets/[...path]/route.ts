@@ -71,7 +71,7 @@ export async function GET(request: Request, context: RouteContext) {
       "X-Content-Type-Options": "nosniff",
       // Django serves a neutral SVG when a pack photo is temporarily absent.
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-      "Cache-Control": type === "image/svg+xml" ? "no-store" : "public, max-age=3600, stale-while-revalidate=86400",
+      "Cache-Control": isCmsImage || type === "image/svg+xml" ? "no-store" : "public, max-age=3600, stale-while-revalidate=86400",
       ETag: backend.headers.get("etag") || ""
     }
   });

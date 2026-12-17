@@ -14,7 +14,7 @@ def statement(data, start, end):
     summary.title = "Summary"
     summary.append(["Kabul reporting period", str(start), str(end)])
     for key, value in data.items():
-        if key not in {"transactions", "as_of"}:
+        if key not in {"transactions", "as_of", "performance"}:
             summary.append(
                 [key.replace("_", " ").title(), Decimal(value) if value else None, "AFN"]
             )
@@ -33,6 +33,11 @@ def statement(data, start, end):
         )
         for col in range(2, 5):
             events.cell(events.max_row, col).data_type = "s"
+    products = book.create_sheet("Products")
+    products.append(["Product", "Units sold", "Line sales (AFN)"])
+    for item in data.get("performance", []):
+        products.append([item["name"], item["units"], Decimal(item["sales"])])
+        products.cell(products.max_row, 1).data_type = "s"
     for sheet in book:
         sheet.freeze_panes = "A2"
         for cell in sheet[1]:

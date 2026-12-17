@@ -300,6 +300,9 @@ export type PublicBanner = {
 };
 
 export type PublicAnnouncement = {
+  title_pashto?: string;
+  body_pashto?: string;
+  action_label_pashto?: string;
   id: string;
   level: "INFO" | "SUCCESS" | "WARNING" | "CRITICAL";
   placement: "GLOBAL" | "HOME" | "CHECKOUT";
@@ -318,6 +321,10 @@ export type PublicAnnouncement = {
 };
 
 export type PublicContentPage = {
+  title_pashto?: string;
+  body_pashto?: string;
+  summary_pashto?: string;
+  alt_text_pashto?: string;
   id: string;
   content_type: "INFORMATIONAL" | "HEALTH_ARTICLE";
   slug: string;

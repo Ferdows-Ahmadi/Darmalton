@@ -12,7 +12,10 @@ export function proxiedAssetUrl(value: string) {
   try {
     const url = new URL(value, "https://asset-path.invalid");
     if (guardedAssetPath.test(url.pathname)) {
-      const variant = url.pathname.includes("/medicine-images/") ? medicineImageQuery(url.searchParams) : "";
+      const version = url.searchParams.get("v");
+      const variant = url.pathname.includes("/medicine-images/")
+        ? medicineImageQuery(url.searchParams)
+        : version && /^\d{14,18}$/.test(version) ? "?v=" + version : "";
       return `/api/assets${url.pathname.replace(/\/$/, "")}${variant}`;
     }
     if (

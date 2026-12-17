@@ -463,6 +463,10 @@ def record_manual_payment(*, order, actor, reference, bank=False):
         raise ValidationError("This order is not eligible for that payment confirmation.")
     if locked.payment_status == Order.PaymentStatus.PAID and locked.transfer_reference == reference:
         return locked
+    if bank:
+        from operations.counter import reserve_transfer
+
+        reserve_transfer(reference)
     if locked.payment_status != (
         Order.PaymentStatus.PENDING if bank else Order.PaymentStatus.UNPAID
     ):

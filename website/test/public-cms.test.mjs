@@ -30,8 +30,10 @@ const infoPage = readFileSync(
 
 test("public CMS reads only anonymous visibility-filtered collections", () => {
   assert.match(publicCms, /publicApi<PageResult<T>>/);
-  assert.match(publicCms, /placement=HOME_HERO/);
-  assert.match(publicCms, /placement=HOME_FEATURED/);
+  assert.match(publicCms, /publicBanners\("HOME_HERO"\)/);
+  assert.match(publicCms, /channel=web/);
+  assert.match(publicCms, /publicFeatures\("HOME_FEATURED"\)/);
+  assert.match(publicCms, /publicFeatures\("HOME_RECOMMENDED"\)/);
   assert.match(publicCms, /cms\/health-articles/);
   assert.doesNotMatch(publicCms, /apiFetch|status=PUBLISHED|is_active=true/);
 });

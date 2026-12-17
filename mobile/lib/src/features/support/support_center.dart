@@ -12,6 +12,7 @@ import '../../presentation/v2/tokens.dart';
 import '../../presentation/v2/workflow_header.dart';
 import '../prescription/prescription_picker.dart';
 import '../prescription/private_document.dart';
+import '../home/published_content.dart';
 
 typedef Json = Map<String, dynamic>;
 final _t = DariStrings.t;
@@ -195,6 +196,19 @@ class _CenterState extends ConsumerState<SupportCenter> {
                 ),
               ),
             ),
+            if (ref
+                    .watch(publishedPagesProvider)
+                    .asData
+                    ?.value
+                    .where((item) => item.slug == 'contact')
+                    .firstOrNull
+                case final contact?)
+              Card(
+                child: ListTile(
+                  title: Text(contact.displayTitle),
+                  subtitle: Text(contact.displayBody),
+                ),
+              ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),

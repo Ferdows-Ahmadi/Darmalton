@@ -56,7 +56,7 @@ const medicines = Array.from({ length: 40 }, (_, i) => ({
 }));
 const photographed = medicines.slice(20).map(m => ({...m, retail: {image_url: "/unit.png", curated: true}}));
 const data = {
-  cms: { heroes: [], announcements: [], featuredMedicines: [], articles: [] }, medicines: [...medicines.slice(0,20), ...photographed], photographed: [...photographed.slice(8,14), ...photographed],
+  cms: { heroes: [], secondary: [], recommended: [], announcements: [], featuredMedicines: [], articles: [] }, medicines: [...medicines.slice(0,20), ...photographed], photographed: [...photographed.slice(8,14), ...photographed],
   categories: [{ id: "category", name: "Antibiotic", slug: "antibiotic" }],
   manufacturers: [{ id: "maker", name: "Original Maker", product_count: 1 }]
 };
@@ -91,13 +91,13 @@ test("homepage CMS source titles stay source content when Pashto fields do not e
   assert.equal(content(fa.find(n => n.props.href === "/health/fixture")), "عنوان اصلی←");
 });
 
-test("CMS features resolve a family's catalogue representative even outside the Home listing page", async () => {
-  const representative = { ...photographed[0], id: "canonical", sku: "A" };
+test("CMS features keep the first selected exact pack in each family even outside the Home listing page", async () => {
+  const representative = { ...photographed[0], id: "other-pack", sku: "A" };
   const singleton = { ...photographed[2], family_code: "" };
   const paths = [];
   const { publicHomeCms } = loadComponent("../lib/public-cms.ts", {
     "./server-api": { publicApi: async path => {
-      if (path.startsWith("cms/featured-medicines/")) return { results: [
+      if (path.startsWith("cms/featured-medicines/") && path.includes("placement=HOME_FEATURED")) return { results: [
         { medicine_id: "other-pack", family_code: representative.family_code },
         { medicine_id: "sibling", family_code: representative.family_code },
         { medicine_id: singleton.id, family_code: "" }
@@ -105,11 +105,8 @@ test("CMS features resolve a family's catalogue representative even outside the 
       if (path.startsWith("cms/")) return { results: [] };
       paths.push(path);
       if (path === `medicines/${singleton.id}/`) return singleton;
-      const query = new URL(path, "https://example.test/").searchParams;
-      assert.equal(query.get("family_listing"), "true");
-      assert.equal(query.get("include_variants"), "false");
-      assert.equal(query.get("family_code"), representative.family_code);
-      return { results: [representative] };
+      assert.equal(path, "medicines/other-pack/");
+      return representative;
     } }
   });
   const cms = await publicHomeCms();

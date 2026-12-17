@@ -4,6 +4,19 @@ Flutter client for the Darmalton customer storefront. The application uses
 Riverpod for state, Dio for API requests, go_router for navigation, and platform
 secure storage for authentication tokens.
 
+On Android, system Back returns to Home and displays a localized prompt.
+Press Back again within two seconds to close. From Home the first press
+shows the prompt. In-app navigation arrows retain their usual behavior.
+
+The public CMS feeds supply app banners (`channel=app`), announcements
+for Home and Checkout, and selected medicine IDs. The catalogue supplies
+each pack's current product details, price and prescription requirements.
+Pull to refresh Home to fetch updated content.
+Profile → About Darmalton lists current informational pages, delivery policy
+and published health articles. Privacy and Terms use their own profile links.
+Support displays the public contact page alongside the service channels.
+The bundled About, Privacy and Terms text remains available offline.
+
 ## Android development
 
 Start the local stack and automatic connectivity support with:

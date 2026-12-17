@@ -29,6 +29,8 @@ class RouteBridge {
 
   Future<void> begin(String root, String access, String refresh) =>
       invoke('begin', {'root': root, 'access': access, 'refresh': refresh});
+  Future<bool> resume(String root) async =>
+      await invoke<bool>('resume', {'root': root}) ?? false;
   Future<String> token() async =>
       await invoke<String>('token') ?? (throw Fault.expired);
   Future<void> logout() => invoke('logout');
@@ -168,6 +170,7 @@ class CourierApi {
   }
 
   Future<Board> login(String email, String password, String factor) async {
+    final start = epoch;
     final result =
         await request(
               'auth/login/',
@@ -181,23 +184,33 @@ class CourierApi {
             as Json;
     final user = result['user'];
     if (user['role'] != 'COURIER') throw Fault.denied;
+    if (start != epoch) throw Fault.expired;
     await device.begin(
       root,
       result['access'] as String,
       result['refresh'] as String,
     );
-    try {
-      return await load(
-        uuid(user['id']),
-        [
-          user['first_name'],
-          user['last_name'],
-        ].whereType<String>().join(' ').trim(),
-      );
-    } catch (_) {
-      await close();
-      rethrow;
-    }
+    if (start != epoch) throw Fault.expired;
+    return _loadUser(user as Json);
+  }
+
+  Future<Board?> resume() async {
+    final start = epoch;
+    if (!await device.resume(root)) return null;
+    if (start != epoch) throw Fault.expired;
+    final current = await request('auth/me/');
+    if (current is! Json || current['role'] != 'COURIER') throw Fault.denied;
+    return _loadUser(current);
+  }
+
+  Future<Board> _loadUser(Json user) {
+    return load(
+      uuid(user['id']),
+      [
+        user['first_name'],
+        user['last_name'],
+      ].whereType<String>().join(' ').trim(),
+    );
   }
 
   Future<Person> identity(String id, String name) async {
@@ -274,10 +287,14 @@ class CourierApi {
     );
   }
 
-  Future<void> close() {
+  void cancelRequests() {
     epoch++;
     _sessionRequests.cancel();
     _sessionRequests = CancelToken();
+  }
+
+  Future<void> close() {
+    cancelRequests();
     return device.logout();
   }
 }

@@ -5,7 +5,7 @@ import type {
   PublicAnnouncement,
   PublicBanner,
   PublicContentPage,
-  PublicFeaturedMedicine
+  PublicFeaturedMedicine,
 } from "./types";
 
 export async function publicCmsList<T>(path: string): Promise<T[]> {
@@ -17,60 +17,60 @@ export async function publicCmsList<T>(path: string): Promise<T[]> {
 }
 
 export async function publicContentPage(slug: string) {
-  const pages = await publicCmsList<PublicContentPage>(
-    `cms/pages/?slug=${encodeURIComponent(slug)}`
-  );
+  const pages = await publicCmsList<PublicContentPage>(`cms/pages/?slug=${encodeURIComponent(slug)}`);
   return pages[0] ?? null;
 }
 
+export async function publicFeatures(
+  placement: "HOME_FEATURED" | "HOME_RECOMMENDED" | "CATALOGUE_FEATURED",
+) {
+  const rows = await publicCmsList<PublicFeaturedMedicine>(
+    "cms/featured-medicines/?ordering=display_order&page_size=6&placement=" + placement,
+  );
+  // Keep the selected pack. A family representative can differ in strength, price or Rx rules.
+  const seen = new Set<string>();
+  const selected = rows.filter((feature) => {
+    const key = feature.family_code || feature.medicine_id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const items = await Promise.all(
+    selected.slice(0, 6).map(async (feature) => {
+      try {
+        const medicine = await publicApi<Medicine>("medicines/" + feature.medicine_id + "/");
+        return { feature, medicine };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return items.filter((item) => item !== null);
+}
+
+export function publicBanners(placement: "HOME_HERO" | "HOME_SECONDARY" | "CATALOGUE") {
+  return publicCmsList<PublicBanner>(
+    "cms/banners/?channel=web&ordering=display_order&placement=" + placement,
+  );
+}
+
 export async function publicHomeCms() {
-  const [heroes, announcements, features, articles] = await Promise.all([
-    publicCmsList<PublicBanner>(
-      "cms/banners/?placement=HOME_HERO&ordering=display_order"
-    ),
-    publicCmsList<PublicAnnouncement>(
-      "cms/announcements/?placement=HOME&ordering=display_order"
-    ),
-    publicCmsList<PublicFeaturedMedicine>(
-      "cms/featured-medicines/?placement=HOME_FEATURED&ordering=display_order"
-    ),
-    publicCmsList<PublicContentPage>(
-      "cms/health-articles/?ordering=display_order"
-    )
-  ]);
-  const uniqueFeatures = new Map<string, PublicFeaturedMedicine>();
-  for (const feature of features) {
-    const key = feature.family_code || `id:${feature.medicine_id}`;
-    if (!uniqueFeatures.has(key)) uniqueFeatures.set(key, feature);
-  }
-  const featuredMedicines = (
-    await Promise.all(
-      [...uniqueFeatures.values()].slice(0, 6).map(async (feature) => {
-        try {
-          if (!feature.family_code) {
-            const medicine = await publicApi<Medicine>(`medicines/${feature.medicine_id}/`);
-            return { feature, medicine };
-          }
-          const query = new URLSearchParams({
-            family_code: feature.family_code,
-            family_listing: "true",
-            include_variants: "false"
-          });
-          const page = await publicApi<PageResult<Medicine>>(`medicines/?${query}`);
-          return page.results[0] ? { feature, medicine: page.results[0] } : null;
-        } catch {
-          return null;
-        }
-      })
-    )
-  ).filter(
-    (item): item is { feature: PublicFeaturedMedicine; medicine: Medicine } =>
-      item !== null
+  const [heroes, secondary, announcements, featuredMedicines, recommended, articles] = await Promise.all(
+    [
+      publicBanners("HOME_HERO"),
+      publicBanners("HOME_SECONDARY"),
+      publicCmsList<PublicAnnouncement>("cms/announcements/?placement=HOME&ordering=display_order"),
+      publicFeatures("HOME_FEATURED"),
+      publicFeatures("HOME_RECOMMENDED"),
+      publicCmsList<PublicContentPage>("cms/health-articles/?ordering=display_order"),
+    ],
   );
   return {
-    heroes: heroes.slice(0, 3),
+    heroes,
+    secondary,
     announcements,
     featuredMedicines,
-    articles: articles.slice(0, 3)
+    recommended,
+    articles: articles.slice(0, 3),
   };
 }

@@ -227,6 +227,8 @@ class DeliveryViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
         rows = (
             visible_deliveries(self.request.user).select_related("order").prefetch_related("events")
         )
+        if self.action == "list" and (order := self.request.query_params.get("order")):
+            rows = rows.filter(order_id=serializers.UUIDField().run_validation(order))
         if self.action == "list" and self.request.query_params.get("active") == "true":
             rows = rows.filter(
                 Q(state__in=["ASSIGNED", "IN_TRANSIT", "FAILED", "REFUSED"])

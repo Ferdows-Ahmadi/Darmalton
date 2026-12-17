@@ -8,7 +8,7 @@ from django.utils.html import format_html
 
 from .models import Announcement, ContentPage, FeaturedMedicine, PromotionalBanner
 from .permissions import is_cms_staff
-from .services import archive_content, publish_content
+from .services import archive_content, is_article, mark_draft, publish_content
 
 
 class CmsAdminPermissionMixin:
@@ -32,6 +32,13 @@ class CmsAdminPermissionMixin:
 def publish_selected(modeladmin, request, queryset):
     updated = 0
     for instance in queryset:
+        if is_article(instance):
+            modeladmin.message_user(
+                request,
+                "Review and publish articles individually in Health Articles.",
+                messages.WARNING,
+            )
+            continue
         publish_content(
             instance=instance,
             actor=request.user,
@@ -67,6 +74,8 @@ class PublishableAdmin(CmsAdminPermissionMixin, admin.ModelAdmin):
         if not change or not obj.created_by_id:
             obj.created_by = request.user
         obj.updated_by = request.user
+        if is_article(obj):
+            mark_draft(obj)
         super().save_model(request, obj, form, change)
 
 
@@ -151,6 +160,10 @@ class AnnouncementAdmin(PublishableAdmin):
 
 @admin.register(ContentPage)
 class ContentPageAdmin(ImagePreviewMixin, PublishableAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return (*fields, "content_type") if obj else fields
+
     list_display = (
         "slug",
         "content_type",

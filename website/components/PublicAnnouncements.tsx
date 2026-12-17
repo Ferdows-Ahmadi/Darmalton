@@ -20,15 +20,15 @@ export function PublicAnnouncements({
           key={announcement.id}
         >
           <div>
-            <strong dir="auto">{cmsText(announcement.title, announcement.title_dari, locale)}</strong>
-            <p dir="auto">{cmsText(announcement.body, announcement.body_dari, locale)}</p>
+            <strong dir="auto">{cmsText(announcement.title, announcement.title_dari, locale, announcement.title_pashto)}</strong>
+            <p dir="auto">{cmsText(announcement.body, announcement.body_dari, locale, announcement.body_pashto)}</p>
           </div>
           {announcement.action_url &&
-            (cmsText(announcement.action_label, announcement.action_label_dari, locale)) && (
+            (cmsText(announcement.action_label, announcement.action_label_dari, locale, announcement.action_label_pashto)) && (
               <CmsActionLink
                 className="announcement-action"
                 href={announcement.action_url}
-                label={cmsText(announcement.action_label, announcement.action_label_dari, locale)}
+                label={cmsText(announcement.action_label, announcement.action_label_dari, locale, announcement.action_label_pashto)}
               />
             )}
         </article>

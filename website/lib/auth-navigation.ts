@@ -21,7 +21,7 @@ export function loginPath(returnTo: string) {
   }).toString()}`;
 }
 
-export const staffRoles = ["STAFF", "ADMIN", "PHARMACIST", "COURIER"] as const;
+export const staffRoles = ["STAFF", "ADMIN", "PHARMACIST", "COURIER", "CONTENT"] as const;
 
 export function isStaffRole(role?: string | null) {
   return staffRoles.includes(role as (typeof staffRoles)[number]);

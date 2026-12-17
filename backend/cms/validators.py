@@ -15,6 +15,7 @@ def validate_cms_image_size(value):
 
 
 def validate_cms_image(value):
+    was_closed = getattr(value, "closed", False)
     position = value.tell() if hasattr(value, "tell") else 0
     try:
         value.seek(0)
@@ -27,7 +28,9 @@ def validate_cms_image(value):
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise ValidationError("Upload a valid JPEG, PNG, or WebP image.") from exc
     finally:
-        if hasattr(value, "seek"):
+        if was_closed:
+            value.close()
+        elif hasattr(value, "seek"):
             value.seek(position)
 
     if image_format not in CMS_IMAGE_TYPES:
@@ -41,6 +44,8 @@ def validate_cms_image(value):
 def validate_action_url(value):
     if not value:
         return
+    if "\\" in value or any(ord(c) < 32 for c in value):
+        raise ValidationError("Use an internal path or an absolute HTTP(S) URL.")
     if value.startswith("/") and not value.startswith("//"):
         return
     parsed = urlparse(value)

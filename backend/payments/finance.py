@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.db.models import DecimalField, F, Max, Sum
+from django.db.models import Count, DecimalField, F, Max, OuterRef, Subquery, Sum
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
@@ -9,6 +9,7 @@ from operations.delivery import Duty, duties
 from operations.models import Delivery, DeliveryEvent, InventoryTransaction, ReturnRequest
 
 from .models import Entry
+from .trading import combine
 
 
 def finance_branches(user):
@@ -75,12 +76,52 @@ def report(branches, start, end, *, limit=100):
         order__in=earnings, transaction_type="SALE", direction="DEDUCTION"
     )
     quantities = earnings.aggregate(q=Sum("items__quantity", default=0))["q"]
-    # Never reconstruct historical purchase costs from today's batch price.
-    known = (
-        not costs.filter(unit_cost__isnull=True).exists() and total(costs, "quantity") == quantities
+    # An inspected return restores cost on the restocking day. A refund alone
+    # (including a quarantined counter refund) does not return stock to sale.
+    # Match the original order and exact lot. Never infer historical cost
+    # from a later purchase or from an ambiguous/missing sale snapshot.
+    original = (
+        InventoryTransaction.objects.filter(
+            order_id=OuterRef("order_id"),
+            batch_id=OuterRef("batch_id"),
+            quantity__gte=OuterRef("quantity"),
+            transaction_type="SALE",
+            direction="DEDUCTION",
+        )
+        .order_by()
+        .values("order_id", "batch_id")
+        .annotate(matches=Count("pk"), snapshot=Max("unit_cost"))
+        .filter(matches=1)
+        .values("snapshot")
     )
-    cost = total(costs, F("unit_cost") * F("quantity")) if known else None
-    gross = total(earnings, "grand_total") - refunds - cost if known else None
+    restored = period(
+        InventoryTransaction.objects.filter(
+            order__in=verified.filter(status="DELIVERED"),
+            transaction_type="CUSTOMER_RETURN",
+            direction="ADDITION",
+            return_request__isnull=False,
+        ),
+        "created_at",
+    ).annotate(original_cost=Subquery(original))
+    known = (
+        not costs.filter(unit_cost__isnull=True).exists()
+        and total(costs, "quantity") == quantities
+        and not restored.filter(original_cost__isnull=True).exists()
+    )
+    cost = (
+        total(costs, F("unit_cost") * F("quantity"))
+        - total(restored, F("original_cost") * F("quantity"))
+        if known
+        else None
+    )
+    lines = []
+    trade, counter_cost, counter_refunds = combine(
+        branches, start, end, earnings, cod, payments, lines, limit
+    )
+    refunds += counter_refunds
+    receipts += Decimal(trade["in_store"])
+    cost = cost + counter_cost if known else None
+    gross = Decimal(trade["sales"]) - refunds - cost if known else None
     # Expense completeness needs affirmative closing evidence for every business day.
     closed = False
     if start and end and end < timezone.localdate():
@@ -103,7 +144,6 @@ def report(branches, start, end, *, limit=100):
         - total(Delivery.objects.filter(order__in=unpaid, collected__gt=F("expected")), "expected")
     )
     held = Delivery.objects.filter(order__in=orders, state="DELIVERED", settled_at__isnull=True)
-    lines = []
 
     def line(order, method, status, amount, at):
         lines.append(
@@ -156,6 +196,7 @@ def report(branches, start, end, *, limit=100):
         Entry.objects.filter(branch_id__in=branches, action="ELECTRONIC_SETTLEMENT"), "created_at"
     )
     return {
+        **trade,
         "order_value": money(total(booked, "grand_total")),
         "received": money(receipts),
         "unpaid": money(due),

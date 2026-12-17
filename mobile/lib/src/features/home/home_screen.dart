@@ -18,6 +18,7 @@ import '../catalog/promotion_carousel.dart';
 import 'home_feed.dart';
 import 'home_offers.dart';
 import 'home_sections.dart';
+import 'published_content.dart';
 import 'stitch_discovery.dart';
 
 class V2HomeScreen extends ConsumerStatefulWidget {
@@ -26,12 +27,14 @@ class V2HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<V2HomeScreen> createState() => _V2HomeScreenState();
 }
 
-class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
+class _V2HomeScreenState extends ConsumerState<V2HomeScreen>
+    with WidgetsBindingObserver {
   late final ScrollController scroll;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final memory = ref.read(homeScrollProvider);
     scroll = ScrollController(initialScrollOffset: memory.offset)
       ..addListener(() {
@@ -46,7 +49,19 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) _refreshContent();
+  }
+
+  void _refreshContent() {
+    ref.invalidate(promotionalBannersProvider);
+    ref.invalidate(featuredPacksProvider);
+    ref.invalidate(publishedNoticesProvider);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     scroll.dispose();
     super.dispose();
   }
@@ -83,14 +98,16 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
               .toList()
         : const <Medicine>[];
     final reserved = offers.map((m) => m.id).toSet();
-    final items = feedItems
-        .where((m) => !reserved.contains(homeCatalogueBaseVariant(m).id))
-        .toList();
+    final featured = online
+        ? ref.watch(featuredPacksProvider).asData?.value
+        : null;
+    final items = withFeaturedPacks(
+      [...?featured?['HOME_FEATURED'], ...?featured?['HOME_RECOMMENDED']],
+      feedItems,
+    ).where((m) => !reserved.contains(homeCatalogueBaseVariant(m).id)).toList();
     final cms = online
         ? (ref.watch(promotionalBannersProvider).value ??
-                  const <PromotionalBanner>[])
-              .where((b) => bannerAppLocation(b.actionUrl) != null)
-              .toList()
+              const <PromotionalBanner>[])
         : const <PromotionalBanner>[];
     // Keep the editorial area stable as the feed grows. Never take a newly
     // paginated product out of a customer's scroll position to fill a shelf.
@@ -134,7 +151,7 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
       ref.invalidate(homeOffersProvider);
       ref.invalidate(homeWellnessPreviewProvider('daily-supplements'));
       ref.invalidate(homeRecentProductsProvider);
-      ref.invalidate(promotionalBannersProvider);
+      _refreshContent();
       await ref.read(homeFeedProvider.notifier).refresh();
     }
 
@@ -422,6 +439,10 @@ class _V2HomeScreenState extends ConsumerState<V2HomeScreen> {
                       else ...[
                         const EditorialHero(),
                         const SizedBox(height: 16),
+                        const Padding(
+                          padding: V2.gutter,
+                          child: PublishedNotices(placement: 'HOME'),
+                        ),
                         const DepartmentPhotos(),
                         const SizedBox(height: 2),
                         Padding(

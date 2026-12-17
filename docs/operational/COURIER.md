@@ -2,14 +2,14 @@
 
 ## Daily use
 
-Couriers use individual accounts and enrolled second factors. Use **Activate or recover access** with a one-use invitation from a manager. Return to the app after setting your credentials and authenticator. **Check connection** contacts the public health endpoint without submitting any login fields. Dari opens by default. Pashto and English are selectable at sign-in and in Profile. Android retains language and theme across sign-outs and restarts. Each new process requires a fresh sign-in. Use one active branch membership per courier. The phone must be online to authenticate and confirm delivery or payment.
+Couriers use individual accounts and enrolled second factors. Use **Activate or recover access** with a one-use invitation from a manager. Return to the app after setting your credentials and authenticator. **Check connection** contacts the public health endpoint without submitting any login fields. Dari opens by default. Pashto and English are selectable at sign-in and in Profile. Android retains language and theme across sign-outs and restarts. Reopening the app or restarting the phone restores the courier session after online verification. If the server is unavailable, use Retry. A revoked or expired session requires fresh sign-in with a second factor. Android Back returns to Deliveries first. From there or from sign-in, press Back again within two seconds of the prompt to close. Closing does not sign out. Use one active branch membership per courier. The phone must be online to authenticate and confirm delivery or payment.
 
 1. In **Profile**, check the branch, availability and Android notifications. Ask dispatch to correct a missing or ambiguous assignment.
 2. Open **Deliveries** and select the order. If you cannot take it, decline before accepting and provide a reason. Dispatch can reassign it. Otherwise accept, collect the correct sealed package and confirm pickup. Check the recipient, address, landmarks and instructions. Use Call or Map as needed. Contact dispatch if the address is unclear.
 3. Start delivery from the open app. Android requests location and notification permission. Enable phone location services and look for the ongoing notification. If permission is lost, check Android settings and use Share location again on the active delivery. A stale or waiting position is not proof of arrival.
 4. Confirm physical handover. For cash on delivery, check the prefilled amount and enter the actual amount received. Explain every difference. A verified prepaid order asks for zero cash. A pending electronic payment blocks completion. Use Unsuccessful or Customer refused with a reason if the handover failed. Return the sealed package separately for pharmacy review. A courier cannot put returned stock back on sale.
 5. Under **Finances**, review daily transactions, open cash and history. Submit each reconciled collection once. Only administration can independently confirm a submission. Resolve a rejected handover or collection difference with administration before trying again.
-6. If the network fails during a change, check the physical delivery and actual cash with dispatch. Never collect twice. After a restart, sign in again. A matching assignment lets you retry the saved request with its original reference. A newer server record blocks replay. The app does not resubmit automatically or resume location sharing on its own.
+6. If the network fails during a change, check the physical delivery and actual cash with dispatch. Never collect twice. After a restart, wait for online verification. A matching assignment lets you retry the saved request with its original reference. A newer server record blocks replay. The app does not resubmit automatically or resume location sharing on its own.
 
 ### راهنمای کوتاه پیک
 
@@ -24,7 +24,7 @@ Couriers use individual accounts and enrolled second factors. Use **Activate or 
 - Sign-in uses `auth/login/` with the password and staff factor. After role and duty checks the app reads `operations/deliveries/context/`, the paginated active list, `finances/`, recent dispatch and finance notices at `updates/`, and personal `transactions/?date=YYYY-MM-DD` in Kabul time. The unfiltered paginated list supplies personal history. Delivery details retain only necessary contact fields in active states.
 - Courier mutations use `{id}/event/` with one random reference per attempt and exact decimal AFN strings. Available actions are ACCEPT, DECLINE, PICKUP, START, DELIVER, FAIL, REFUSE and HANDOVER_CASH. DECLINE requires a reason before acceptance. The resulting DECLINED assignment remains visible to dispatch for reassignment or cancellation. Customer refusal is separate. Settlement and stock disposition remain restricted to authorized staff. Amounts accept Latin, Persian and Arabic digits.
 - Android protects one interrupted request per courier, branch and endpoint with AES-GCM and a key held in Android Keystore. It includes the reference, action, financial fields, reason if provided and assignment revision. It excludes credentials, destination fields and GPS. Sign-in and a fresh server comparison precede any retry.
-- Tokens live only in the Android process. UI and service share synchronized refresh rotation. Sign-out clears visible information, cancels UI operations, stops the service and invalidates local authorization before attempting server refresh revocation. Remote logout cannot be guaranteed offline. Existing access tokens remain subject to server expiry and account checks. An interrupted process needs a fresh sign-in. Screen capture is blocked on Android.
+- The password, MFA codes and access token are never saved to disk by the app. An Android Keystore key protects the refresh token with AES-GCM, scoped to the app and API. UI and service share synchronized refresh rotation. Sign-out clears visible information, cancels UI operations, stops the service and invalidates local authorization before attempting server refresh revocation. Remote logout cannot be guaranteed offline. Existing access tokens remain subject to server expiry and account checks. On a cold start the app refreshes, verifies identity and requests the courier context before displaying the board. It clears rejected credentials and keeps interrupted work separate. Screen capture is blocked on Android.
 - The open app polls assignments, financial changes and the existing unread notification count every 36 seconds and refreshes on resume. Generic in-app banners and optional private Android alerts avoid order, address and medical details. There is no always-on alert worker or certified Firebase registration for this new package. An active location notification continues under the Android foreground service.
 - The non-exported Android location service starts only from a visible authorized trip. It requires an ongoing notification and foreground location permission. It obtains the assigned delivery detail before listening and sends only a fresh current fix to `{id}/location/`. The default sampling interval is 12 seconds. `COURIER_INTERVAL_SECONDS` is bounded to 10–15 seconds. GPS and network providers may report less frequently. Coordinates use six decimal places, accuracy one decimal and UTC observation time. No GPS trail, replay queue or location logging is implemented on the phone.
 - Stale, mocked and non-increasing fixes are discarded. Offline requests suspend collection and retry authorization with backoff up to one minute, ending after twelve consecutive failures. A stalled authorization lease expires in 45 seconds. Reconnect or reopen the route to resume. Delivery completion, refusal, failure, access loss, cancellation detection, sign-out or task removal stop sharing. Django independently checks every request. Its current marker becomes stale at 45 seconds and is hidden after five minutes. Ended deliveries clear the marker and the scheduled pharmacy job prunes expired rows.
@@ -72,3 +72,29 @@ The release remains internal. Physical GPS reception, background execution durin
 ## Integrated recheck
 
 After `addd5a5`, the real Django PostgreSQL server and Flutter HTTP scenario passed again in 97.34 seconds with no warnings. Every settlement requires a pending, matching courier submission and independent branch finance administrator. This includes deliveries with legacy events. The signed courier APK launched on a disposable emulator. Dari and Pashto sign-in surfaces were checked using accessibility output. Android capture protection remained enabled. The interface archive contains controlled widget captures.
+
+## Session recovery checks for 1.0.5
+
+The previous version kept credentials in memory. After upgrading, sign in
+once with the enrolled second factor. To repeat the recovery checks, use a
+disposable Android test device, a separate application ID and a local HTTPS
+Django test service backed by an isolated PostgreSQL database.
+
+1. Sign in to the test account, open Deliveries, force-stop the app and
+   reopen it. Reboot Android and reopen Courier again. Each cold start must
+   rotate the refresh token and verify the courier and duty before displaying
+   the board. It must never replay an assignment event.
+2. Disconnect the test service and relaunch. Verify that the app hides
+   assignments. Reconnect and choose Retry. The same board should return.
+3. Deactivate the disposable account, then force-stop and reopen Courier.
+   Verify a rejected refresh and empty sign-in fields. Reopen once more and
+   verify there is no further refresh request.
+4. In a fresh authorized session, choose Sign out. Reopen the app and
+   confirm it stays signed out. Check that Back goes to Deliveries first
+   and that the second press only closes the screen within two seconds.
+
+On 18 December 2026, steps 1–3 passed on an isolated Android API 37 emulator
+using a test build with local TLS trust. The test included one MFA sign-in,
+three successful refreshes, one rejected refresh and no new delivery events.
+Flutter tests covered explicit logout and the Back timeout. This check did
+not involve a physical Pixel, production account or real location.

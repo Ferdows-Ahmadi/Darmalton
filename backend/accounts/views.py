@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, DecimalField, Sum, Value
-from django.db.models.functions import Coalesce
+from django.db.models import Count, Max, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from rest_framework import filters, generics, permissions, response, status, viewsets
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -150,17 +150,67 @@ class StaffCustomerListView(generics.ListAPIView):
     permission_classes = (IsOperationsStaff,)
     filter_backends = (filters.SearchFilter, filters.OrderingFilter)
     search_fields = ("email", "phone", "first_name", "last_name")
-    ordering_fields = ("created_at", "email", "order_count", "total_spent")
+    ordering_fields = ("created_at", "email", "order_count", "last_order")
     ordering = ("-created_at",)
 
     def get_queryset(self):
-        return User.objects.filter(role=User.Role.CUSTOMER).annotate(
-            order_count=Count("orders", distinct=True),
-            total_spent=Coalesce(
-                Sum("orders__grand_total"),
-                Value(0),
-                output_field=DecimalField(max_digits=16, decimal_places=2),
-            ),
+        from commerce.models import Order
+        from operations.counter_views import receipts
+        from operations.delivery import Duty, duties
+        from operations.models import ReturnRequest
+
+        actor = self.request.user
+        sales = receipts(actor).filter(kind="SALE", customer_id=OuterRef("pk")).order_by()
+        customers = (
+            User.objects.filter(role=User.Role.CUSTOMER)
+            .annotate(
+                order_count=Count("orders", distinct=True)
+                + Coalesce(
+                    Subquery(sales.values("customer_id").annotate(n=Count("pk")).values("n")), 0
+                ),
+                online_last=Max("orders__placed_at"),
+                counter_last=Subquery(sales.order_by("-created_at").values("created_at")[:1]),
+            )
+            .annotate(
+                last_order=Greatest(
+                    Coalesce("online_last", "counter_last"), Coalesce("counter_last", "online_last")
+                )
+            )
+        )
+        if actor.role != User.Role.ADMIN:
+            return customers
+        branches = duties(actor, Duty.FINANCE).values("branch_id")
+        if not branches.exists():
+            return customers
+        paid = Order.objects.filter(
+            customer_id=OuterRef("pk"),
+            branch_id__in=branches,
+            payment_verified_at__isnull=False,
+            payment_status__in=["PAID", "REFUNDED"],
+            currency_code="AFN",
+        )
+        refunds = ReturnRequest.objects.filter(
+            customer_id=OuterRef("pk"),
+            order__branch_id__in=branches,
+            order__payment_verified_at__isnull=False,
+            refund_status="COMPLETED",
+            order__currency_code="AFN",
+        )
+
+        def amount(rows, field):
+            from decimal import Decimal
+
+            return Coalesce(
+                Subquery(
+                    rows.order_by().values("customer_id").annotate(value=Sum(field)).values("value")
+                ),
+                Value(Decimal("0.00")),
+            )
+
+        return customers.annotate(
+            total_spent=amount(paid, "grand_total")
+            + amount(sales.filter(branch_id__in=branches, refund__isnull=True), "total")
+            - amount(refunds, "approved_refund_amount")
         )
 
 

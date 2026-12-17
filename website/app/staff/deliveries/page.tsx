@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/components/LocaleProvider";
 import { CourierPosition } from "@/components/CourierPosition";
@@ -28,6 +29,11 @@ type Entry = { action: string; amount: string | null; reference: string; reason:
 const base = "operations/deliveries/";
 
 export default function Deliveries() {
+  return <Suspense><DeliveryList/></Suspense>;
+}
+
+function DeliveryList() {
+  const orderId = useSearchParams().get("order");
   const t = useStaffText();
   const { locale } = useLocale();
   const { revision, busy, message, refresh, submit } = useWorklistActions();
@@ -40,7 +46,7 @@ export default function Deliveries() {
   const duties = useWorklist<Duty[]>(base + "context/", revision);
   const has = (duty: Duty["duty"], branch?: string) =>
     duties.data?.some(row => row.duty === duty && (!branch || row.branch_id === branch));
-  const deliveries = useWorklist<PageResult<Delivery>>(duties.data?.length ? base + "?page=" + page + (activeOnly?"&active=true":"") : "", revision);
+  const deliveries = useWorklist<PageResult<Delivery>>(duties.data?.length ? base + "?page=" + page + (orderId?"&order="+encodeURIComponent(orderId):"") + (activeOnly?"&active=true":"") : "", revision);
   const names = useWorklist<{cash_names: Record<string,string>}>(has("FINANCE") ? "staff/overview/" : "", revision);
   const nameFor=(id:string)=>names.data?.cash_names[id]||t("Courier","پیک","لېږدوونکی");
   const ready = useWorklist<Order[]>(has("DISPATCH") ? base + "ready/" : "", revision);
@@ -87,6 +93,8 @@ export default function Deliveries() {
     const options = couriers.data?.filter(c => c.branch_id === order.branch_id && c.available);
     return <form key={order.order_id} onSubmit={async event => {
       event.preventDefault();
+      const ref=event.currentTarget.elements.namedItem("reference") as HTMLInputElement;
+      if (!ref.value.trim()) ref.value="ASSIGN-"+crypto.randomUUID();
       const values = new FormData(event.currentTarget);
       await submit(base, { order_id: order.order_id, courier_id: values.get("courier"), reference: values.get("reference") });
     }}>
@@ -101,7 +109,8 @@ export default function Deliveries() {
         "در این شعبه پیک آماده نیست. پس از آغاز نوبت پیک، فهرست را تازه کنید.",
         "په دې څانګه کې لېږدوونکی نشته. د لېږدوونکي د نوبت له پیل وروسته لړلیک تازه کړئ."
       )}</p>}
-      <label>{proof}<input name="reference" required maxLength={120} /></label>
+      <label>{t("Assignment reference (optional)","شماره تعیین پیک (اختیاری)","د ټاکنې شمېره (اختیاري)")}
+        <input name="reference" maxLength={120} placeholder={t("Generated automatically","خودکار ساخته می‌شود","په خپله جوړېږي")}/></label>
       <button type="submit" disabled={busy || !options?.length}>{labels.ASSIGN}</button>
     </form>;
   }
@@ -131,7 +140,7 @@ export default function Deliveries() {
         {d.available ? t("Available · end shift", "آماده · پایان نوبت", "چمتو یم · دنده پای ته رسول") : t("Start shift", "آغاز نوبت", "دنده پیل کړئ")}
       </button>
     </header>)}
-    {!!ready.data?.length && <section><h2>{t("Ready for pickup", "آمادهٔ دریافت", "اخیستلو ته چمتو")}</h2>{ready.data.map(assignment)}</section>}
+    {!!ready.data?.length && <section><h2>{t("Ready for pickup", "آمادهٔ دریافت", "اخیستلو ته چمتو")}</h2>{ready.data.filter(o=>!orderId||o.order_id===orderId).map(assignment)}</section>}
     {!!balances.data?.length && <section><h2>{t("Unsettled cash by courier", "مبالغ تصفیه‌نشده نزد پیک", "له لېږدوونکي سره پاتې پیسې")}</h2>
       {balances.data.map(b => <div key={b.branch_id + b.courier_id}><bdi>{nameFor(b.courier_id)}</bdi> · {collected} {money(b.collected)} · {total} {money(b.expected)}</div>)}
     </section>}

@@ -15,7 +15,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const page = await publicContentPage((await params).slug);
   const locale = await serverLocale();
-  return { title: page ? cmsText(page.title, page.title_dari, locale) : textFor(locale, "cmsContext") };
+  return { title: page ? cmsText(page.title, page.title_dari, locale, page.title_pashto) : textFor(locale, "cmsContext") };
 }
 
 export default async function PublicCmsPage({

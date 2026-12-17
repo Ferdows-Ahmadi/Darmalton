@@ -7,11 +7,8 @@ def is_cms_staff(user):
     return bool(
         user
         and user.is_authenticated
-        and (
-            user.is_superuser
-            or user.is_staff
-            or user.role in {User.Role.ADMIN, User.Role.STAFF, User.Role.PHARMACIST}
-        )
+        and user.is_active
+        and user.role in {User.Role.CONTENT, User.Role.ADMIN, User.Role.STAFF, User.Role.PHARMACIST}
     )
 
 

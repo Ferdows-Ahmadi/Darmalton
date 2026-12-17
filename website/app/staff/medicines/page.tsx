@@ -1,5 +1,10 @@
-import { PharmacyWorkspace } from "@/components/staff/PharmacyWorkspace";
+import { Suspense } from "react";
+import { UnifiedProducts } from "@/components/staff/UnifiedProducts";
 
-export default function StaffMedicinesPage() {
-  return <PharmacyWorkspace kind="medicine"/>;
+export default function MedicinesPage() {
+  return (
+    <Suspense fallback={<span className="staff-loader" />}>
+      <UnifiedProducts />
+    </Suspense>
+  );
 }

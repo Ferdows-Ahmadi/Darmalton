@@ -17,7 +17,7 @@ test("only administrators receive account-management controls", () => {
 });
 
 test("new staff roles exclude customer self-registration", () => {
-  assert.deepEqual(staffRoles, ["STAFF", "PHARMACIST", "ADMIN", "COURIER"]);
+  assert.deepEqual(staffRoles, ["STAFF", "PHARMACIST", "ADMIN", "COURIER", "CONTENT"]);
   assert.equal(userRoleLabels.CUSTOMER, "مشتری");
 });
 

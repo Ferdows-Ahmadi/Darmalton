@@ -559,3 +559,32 @@ For assigned clinical staff, GET `/staff/branches/{id}/pack-readiness/` for comm
 Under `/operations/deliveries/`, GET `context/`, `ready/` or `couriers/` according to duty. Couriers POST `availability/`. Dispatch POSTs `order_id`, `courier_id` and `reference` to the collection. GET `{id}/history/` for the event record. POST `{id}/event/` with `action`, `reference`, and the amount or reason required by the action. Actions are PICKUP, DELIVER, REFUSE, FAIL, CANCEL_DISPATCH, RECEIVE_RETURN, DISPOSE and ADJUST. Reuse the same reference and payload on uncertain retries.
 
 Finance reads `balances/` and `daily/?date=YYYY-MM-DD` and POSTs actual `amount`, `reference` and any required `reason` to `{id}/settle/`. Reconcile expected, collected, remitted, settlement difference and refunds separately. A collection mismatch must be reconciled before close. Couriers cannot settle their own deliveries. Customers cannot attest their own sale. Keep bank transfer disabled for the COD pilot.
+
+## Staff workspaces and counter transactions
+
+All paths use the existing /api/v1 prefix. Authenticated responses are private.
+GET `staff/access/` reports the signed-in user's authorized workspaces and branch
+duties. GET `staff/today/` returns Kabul-day order counts and only the stock or
+financial information authorized for that user. The `CONTENT` role uses the
+existing staff login and MFA, with publishing subject to clinical review.
+See [Products and content](operational/PRODUCTS_AND_CONTENT.md).
+
+Under `staff/counter/`, GET `context/` for assigned branches and the separate
+walk-in sales switch. GET `products/` or `customers/` to search within scope.
+POST `purchase/`, `sale/` and `refund/` with a stable UUID key and branch_id.
+Retry uncertain writes with the same key and payload. Query `history/?key=…`
+to find a posted receipt. GET `receipt/{id}/` for details. A purchase line
+records product, selling unit, quantity, unit cost and available batch data.
+Use `complete/` for a held purchase. A sale line specifies the product, unit,
+quantity and expected price. The server checks the current price, any offer,
+prescription, FEFO allocation, received amount and change. A full walk-in
+refund references the original transaction and keeps returned stock on hold.
+`DARMALTON_COUNTER_SALES_OPEN` defaults to false independently of online ordering.
+
+GET `staff/orders/` supports customer UUID and scopes today, online, progress,
+complete and cancelled. Customer summaries omit spending outside authorized
+finance duties. Spending includes verified payments less refunds for covered
+branches. GET `staff/finance/` separates purchase spending, recognized revenue,
+cash and cost of goods sold. Returned goods reverse cost only on verified
+restocking. Inventory value is current physical stock at cost including holds.
+Unknown costs leave profit unavailable. Excel adds the Products sheet.

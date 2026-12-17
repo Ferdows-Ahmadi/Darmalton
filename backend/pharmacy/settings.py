@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 PRODUCTION = os.getenv("DJANGO_PRODUCTION", "false").lower() == "true"
 # A public catalogue or a newly cleared lot must never open commercial orders.
+COUNTER_SALES_OPEN = os.getenv("DARMALTON_COUNTER_SALES_OPEN") == "true"
 COMMERCIAL_ORDERING_OPEN = os.getenv("DARMALTON_COMMERCIAL_ORDERING_OPEN") == "true"
 _secret_key = os.getenv("DJANGO_SECRET_KEY", "").strip()
 if PRODUCTION and (len(_secret_key) < 50 or _secret_key.startswith("unsafe-")):

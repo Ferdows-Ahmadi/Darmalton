@@ -569,6 +569,7 @@ final categoriesProvider = StreamProvider<List<Category>>((ref) async* {
 final promotionalBannersProvider = StreamProvider<List<PromotionalBanner>>((
   ref,
 ) async* {
+  if (!ref.mounted) return;
   final cache = ref.read(localCacheProvider);
   final endpointManager = ref.read(apiEndpointManagerProvider);
   final cached = normalizePromotionalBanners(
@@ -578,7 +579,8 @@ final promotionalBannersProvider = StreamProvider<List<PromotionalBanner>>((
       ),
     ),
   );
-  if (cached.isNotEmpty) yield cached;
+  if (cached.isNotEmpty && ref.mounted) yield cached;
+  if (!ref.mounted) return;
   try {
     final response = await ref
         .read(apiClientProvider)
@@ -586,11 +588,13 @@ final promotionalBannersProvider = StreamProvider<List<PromotionalBanner>>((
           '/cms/banners/',
           skipAuthorization: true,
           query: {
+            'channel': 'app',
             'placement': 'HOME_HERO',
             'ordering': 'display_order',
             'page_size': 10,
           },
         );
+    if (!ref.mounted) return;
     final fresh = normalizePromotionalBanners(
       (response.data!['results'] as List<dynamic>).map((item) {
         final banner = PromotionalBanner.fromJson(item as Map<String, dynamic>);
@@ -603,6 +607,7 @@ final promotionalBannersProvider = StreamProvider<List<PromotionalBanner>>((
       }),
     );
     await cache.writePromotionalBanners(fresh);
+    if (!ref.mounted) return;
     ref.read(offlineProvider.notifier).markOnline();
     yield fresh;
   } on ApiException catch (error) {

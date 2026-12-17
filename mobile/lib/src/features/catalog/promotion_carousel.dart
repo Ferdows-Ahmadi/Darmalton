@@ -156,7 +156,13 @@ class _BannerImageState extends State<_BannerImage> {
   int _attempt = 0;
   bool _timedOut = false;
 
-  String get _cacheKey => 'cms-banner-${widget.banner.id}';
+  String get _cacheKey {
+    final key = 'cms-banner-${widget.banner.id}';
+    // Stable IDs survive image replacements. Include the CMS revision so an
+    // updated image also replaces the cached memory and disk entries.
+    final revision = Uri.tryParse(widget.banner.imageUrl)?.queryParameters['v'];
+    return revision == null || revision.isEmpty ? key : '$key-$revision';
+  }
 
   @override
   void initState() {

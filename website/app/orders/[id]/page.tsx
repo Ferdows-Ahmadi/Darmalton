@@ -16,6 +16,7 @@ import { useLocale } from "@/components/LocaleProvider";
 import { formatDateTime, formatMoney, formatNumber, localizeDigits, productPackCount } from "@/lib/locale";
 import { snapshotPack } from "@/lib/storefront";
 import { MedicineMedia } from "@/components/MedicineMedia";
+import { OrderReturn } from "@/components/OrderReturn";
 import { orderStatus } from "@/lib/status";
 import type { Order } from "@/lib/types";
 
@@ -188,6 +189,7 @@ export default function OrderPage() {
           {order.delivery_address.city}، {order.delivery_address.province}
         </p>
       </div>
+      {!demo && order.status === "DELIVERED" && <OrderReturn key={order.id} order={order} />}
       </AccountShell>
     </section>
   );

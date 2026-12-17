@@ -136,7 +136,7 @@ def export_book(branches):
     return response
 
 
-def lines(raw):
+def lines(raw, *, sheet="Drafts"):
     message = (
         "Use the exported Excel format with at most 1000 draft rows. Remove formulas and macros."
     )
@@ -153,7 +153,7 @@ def lines(raw):
                     raise ValidationError(message)
         book = load_workbook(BytesIO(raw), read_only=True, data_only=False, keep_links=False)
         try:
-            page = book["Drafts"]
+            page = book[sheet]
             if not page.max_row or page.max_row > 1001 or page.max_column != len(HEADERS):
                 raise ValidationError(message)
             rows = iter(page.iter_rows())
@@ -166,7 +166,7 @@ def lines(raw):
                 if any(c.data_type in ("f", "e") for c in row):
                     raise ValidationError(message)
                 sku = str(row[0].value or "").strip()
-                if not sku or sku.casefold() in seen:
+                if (not sku and sheet == "Drafts") or (sku and sku.casefold() in seen):
                     raise ValidationError({"file": f"Check the product code on row {number}."})
                 seen.add(sku.casefold())
                 yield (

@@ -75,12 +75,17 @@ class ImageContentSerializer(PublishableContentSerializer):
     image_url = serializers.SerializerMethodField()
     image_route_name = ""
 
+    def image_path(self, path, obj):
+        request = self.context.get("request")
+        if request and not is_cms_staff(request.user):
+            path += f"?v={int(obj.updated_at.timestamp() * 1_000_000)}"
+        return request.build_absolute_uri(path) if request else path
+
     def get_image_url(self, obj) -> str | None:
         if not obj.image:
             return None
         path = reverse(self.image_route_name, kwargs={"pk": obj.pk})
-        request = self.context.get("request")
-        return request.build_absolute_uri(path) if request else path
+        return self.image_path(path, obj)
 
     def validate_image(self, value):
         if getattr(value, "content_type", "") not in CMS_IMAGE_CONTENT_TYPES:
@@ -96,8 +101,7 @@ class PromotionalBannerSerializer(ImageContentSerializer):
         if not obj.mobile_image:
             return None
         path = reverse("cms-banner-mobile-image", kwargs={"pk": obj.pk})
-        request = self.context.get("request")
-        return request.build_absolute_uri(path) if request else path
+        return self.image_path(path, obj)
 
     def validate_mobile_image(self, value):
         return self.validate_image(value)
@@ -106,6 +110,7 @@ class PromotionalBannerSerializer(ImageContentSerializer):
         model = PromotionalBanner
         fields = PUBLICATION_FIELDS + (
             "code",
+            "audience",
             "placement",
             "title",
             "title_dari",
@@ -148,6 +153,9 @@ class AnnouncementSerializer(PublishableContentSerializer):
         fields = PUBLICATION_FIELDS + (
             "level",
             "placement",
+            "title_pashto",
+            "body_pashto",
+            "action_label_pashto",
             "title",
             "title_dari",
             "body",
@@ -175,6 +183,10 @@ class ContentPageSerializer(ImageContentSerializer):
         fields = PUBLICATION_FIELDS + (
             "content_type",
             "slug",
+            "title_pashto",
+            "summary_pashto",
+            "body_pashto",
+            "alt_text_pashto",
             "title",
             "title_dari",
             "summary",
@@ -211,7 +223,7 @@ class FeaturedMedicineSerializer(PublishableContentSerializer):
     family_code = serializers.CharField(source="medicine.family_code", read_only=True)
     medicine_id = serializers.PrimaryKeyRelatedField(
         source="medicine",
-        queryset=Medicine.objects.all(),
+        queryset=Medicine.objects.filter(status=Medicine.Status.ACTIVE),
     )
     medicine_name = serializers.CharField(source="medicine.brand_name", read_only=True)
     medicine_name_dari = serializers.CharField(source="medicine.brand_name_dari", read_only=True)
@@ -239,13 +251,16 @@ class FeaturedMedicineSerializer(PublishableContentSerializer):
 
 
 class PublicationScheduleSerializer(serializers.Serializer):
+    reviewed_version = serializers.DateTimeField(required=False)
     publish_from = serializers.DateTimeField(required=False, allow_null=True)
     publish_until = serializers.DateTimeField(required=False, allow_null=True)
 
     def validate(self, attrs):
         publish_from = attrs.get("publish_from")
         publish_until = attrs.get("publish_until")
-        if publish_from and publish_until and publish_until <= publish_from:
+        from django.utils import timezone
+
+        if publish_until and publish_until <= (publish_from or timezone.now()):
             raise serializers.ValidationError(
                 {"publish_until": "Publication end must be later than publication start."}
             )

@@ -4,6 +4,8 @@ import '../../presentation/v2/stitch_symbols.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api_client.dart';
+import '../../core/home_back.dart';
+import '../home/published_content.dart';
 import '../../core/auth_gate.dart';
 import '../../core/guest_session.dart';
 import '../../core/models.dart';
@@ -411,7 +413,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 9),
       sliver: SliverToBoxAdapter(child: child),
     );
-    return PopScope(
+    return SavingPopScope(
+      saving: _busy,
       canPop: !_busy,
       child: Scaffold(
         backgroundColor: V2.of(context).surface,
@@ -540,6 +543,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
+                section(const PublishedNotices(placement: 'CHECKOUT')),
                 const SliverToBoxAdapter(child: SizedBox(height: 6)),
                 section(const CheckoutProgress()),
                 section(

@@ -1,7 +1,10 @@
-import { LotRegister } from "@/components/staff/LotRegister";
-import { StaffInventoryManager } from "@/components/staff/StaffInventoryManager";
+import { Suspense } from "react";
+import { UnifiedProducts } from "@/components/staff/UnifiedProducts";
 
-export default async function StaffInventoryPage({searchParams}: {searchParams:Promise<{status?:string}>}) {
-  const {status}=await searchParams;
-  return <><LotRegister/><StaffInventoryManager initialStatus={status==="QUARANTINED"?status:""} /></>;
+export default function InventoryPage() {
+  return (
+    <Suspense fallback={<span className="staff-loader" />}>
+      <UnifiedProducts inventory />
+    </Suspense>
+  );
 }

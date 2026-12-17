@@ -7,6 +7,7 @@ import { useLocale } from "./LocaleProvider";
 import { CmsActionLink } from "./CmsActionLink";
 import type { PublicBanner } from "@/lib/types";
 import { formatNumber } from "@/lib/locale";
+import styles from "./HeroCarousel.module.css";
 
 function localized(
   locale: "en" | "fa-AF" | "ps-AF",
@@ -14,7 +15,7 @@ function localized(
   dari: string,
   pashto: string
 ) {
-  if (locale === "en") return english;
+  if (locale === "en") return english || dari || pashto;
   if (locale === "ps-AF") return pashto || dari || english;
   return dari || english;
 }
@@ -105,7 +106,7 @@ export function HeroCarousel({ slides, imageSizes = "100vw" }: { slides: PublicB
       </div>
       <div className="hero-carousel-shade" aria-hidden="true" />
       <div className="wrap hero-carousel-content">
-        <div className="hero-carousel-copy" aria-live="polite">
+        <div className={"hero-carousel-copy " + (current ? styles.copy : "")} data-style={current?.overlay_style} aria-live="polite">
           <p className="eyebrow">{t("heroKicker")}</p>
           <h1>{title}</h1>
           {body && <p>{body}</p>}

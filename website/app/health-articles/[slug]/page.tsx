@@ -23,7 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const article = await articleFor((await params).slug);
   const locale = await serverLocale();
-  return { title: article ? cmsText(article.title, article.title_dari, locale) : textFor(locale, "articleContext") };
+  return { title: article ? cmsText(article.title, article.title_dari, locale, article.title_pashto) : textFor(locale, "articleContext") };
 }
 
 export default async function HealthArticlePage({
@@ -34,9 +34,9 @@ export default async function HealthArticlePage({
   const locale = await serverLocale();
   const article = await articleFor((await params).slug);
   if (!article) notFound();
-  const title = cmsText(article.title, article.title_dari, locale);
-  const summary = cmsText(article.summary, article.summary_dari, locale);
-  const body = cmsText(article.body, article.body_dari, locale);
+  const title = cmsText(article.title, article.title_dari, locale, article.title_pashto);
+  const summary = cmsText(article.summary, article.summary_dari, locale, article.summary_pashto);
+  const body = cmsText(article.body, article.body_dari, locale, article.body_pashto);
   const copy = locale === "en" ? { article: "Health article", source: "Source" } : locale === "fa-AF" ? { article: "مقاله سلامت", source: "منبع" } : { article: "روغتیایي لیکنه", source: "سرچینه" };
   return (
     <article className={`public-article ${styles.article}`}>
@@ -52,7 +52,7 @@ export default async function HealthArticlePage({
         <div className="public-article-image">
           <CmsImage
             src={article.image_url}
-            alt={cmsText(article.alt_text, article.alt_text_dari, locale) || title}
+            alt={cmsText(article.alt_text, article.alt_text_dari, locale, article.alt_text_pashto) || title}
             priority
           />
         </div>

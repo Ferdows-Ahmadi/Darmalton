@@ -6,6 +6,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from accounts.favorites import FavoritesView
 from accounts.web_actions import account_action_page, android_association, apple_association
+from operations.desk import Today, Workspace
 from pharmacy.health import HealthView
 
 urlpatterns = [
@@ -18,6 +19,10 @@ urlpatterns = [
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/v1/auth/", include("accounts.urls")),
+    path("api/v1/staff/access/", Workspace.as_view()),
+    path("api/v1/staff/today/", Today.as_view()),
+    path("api/v1/staff/products/", include("catalog.unified_urls")),
+    path("api/v1/staff/counter/", include("operations.counter_urls")),
     path("api/v1/", include("catalog.urls")),
     path("api/v1/", include("payments.urls")),
     path("api/v1/", include("commerce.urls")),

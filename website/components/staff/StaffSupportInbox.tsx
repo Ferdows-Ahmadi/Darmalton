@@ -49,7 +49,7 @@ function Pages({ data, page, change }: {
   </div>;
 }
 
-export function StaffSupportInbox() {
+export function StaffSupportInbox({customer=""}:{customer?:string}) {
   const copy = useCopy();
   const { t, locale } = copy;
   const [page, setPage] = useState(1);
@@ -73,6 +73,7 @@ export function StaffSupportInbox() {
           return;
         }
         const params = new URLSearchParams({page: String(page), queue});
+        if(customer)params.set("customer",customer);
         const list = await apiFetch<PageResult<SupportThread>>(`${supportRoot}?${params}`);
         if (active) {
           setResult(list);
@@ -83,7 +84,7 @@ export function StaffSupportInbox() {
       }
     })();
     return () => { active = false; };
-  }, [selected, page, refresh, queue]);
+  }, [selected, page, refresh, queue, customer]);
 
   return <section className={`staff-page ${styles.inbox}`} dir={locale === "en" ? "ltr" : "rtl"}>
     <h1>{t("Customer support", "پشتیبانی مشتریان", "د پېرودونکو ملاتړ")}</h1>

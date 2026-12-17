@@ -18,10 +18,10 @@ export default function StaffSettingsPage() {
     {user.role==="ADMIN" && <section className="ops-box">
       <h2>{t("Business settings","تنظیمات کاری","د سوداګرۍ امستنې")}</h2>
       <div className="ops-actions">
-        <Link href="/staff/payment-methods" className="ops-btn">{t("Payment methods","روش‌های پرداخت","د پیسو ورکولو لارې")}</Link>
-        <Link href="/staff/users" className="ops-btn">{t("Accounts & roles","حساب‌ها و نقش‌ها","حسابونه او رولونه")}</Link>
+        {user.access.payments&&<Link href="/staff/payment-methods" className="ops-btn">{t("Payment methods","روش‌های پرداخت","د پیسو ورکولو لارې")}</Link>}
+        {user.access.manager&&<Link href="/staff/users" className="ops-btn">{t("Accounts & roles","حساب‌ها و نقش‌ها","حسابونه او رولونه")}</Link>}
         <Link href="/staff/cms" className="ops-btn">{t("Storefront content","محتوای فروشگاه","د پلورنځي منځپانګه")}</Link>
-        <Link href="/staff/promotions" className="ops-btn">{t("Discounts","تخفیف‌ها","تخفیفونه")}</Link>
+        {user.access.finance&&<Link href="/staff/promotions" className="ops-btn">{t("Discounts","تخفیف‌ها","تخفیفونه")}</Link>}
         <Link href="/staff/inventory" className="ops-btn">{t("Check stock and expiry","بررسی موجودی و تاریخ انقضا","زېرمه او د پای نېټه وګورئ")}</Link>
       </div>
     </section>}

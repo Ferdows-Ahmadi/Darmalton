@@ -17,6 +17,8 @@ class Dispatch extends ChangeNotifier {
   Dispatch(this.api);
   final CourierApi api;
   Board? board;
+  bool restoring = false;
+  bool _mustForget = false;
   Language lang = Language.fa;
   ThemeMode theme = ThemeMode.system;
   Future<void> chooseTheme(ThemeMode mode) async {
@@ -155,6 +157,10 @@ class Dispatch extends ChangeNotifier {
 
   void lifecycle(bool active) {
     visible = active;
+    if (active && restoring && !busy) {
+      unawaited(restoreSession());
+      return;
+    }
     if (active && board != null) {
       unawaited(refresh());
       unawaited(status());
@@ -191,26 +197,43 @@ class Dispatch extends ChangeNotifier {
       _guard(() async {
         final session = _generation;
         final result = await api.login(email, password, factor);
-        final (bool, Attempt?) restored;
-        try {
-          restored = await api.restore(result);
-        } catch (_) {
-          await api.close();
-          rethrow;
-        }
-        if (_disposed || _generation != session) {
-          await api.close();
-          return;
-        }
-        board = result;
-        pending = restored.$2;
-        if (restored.$1) {
-          selected = pending?.job.id;
-          fault = pending != null ? Fault.retry : Fault.conflict;
-        }
-        _schedule();
-        await _alerts(false);
+        await _activate(result, session);
       });
+
+  Future<void> restoreSession() async {
+    if (_disposed || busy || board != null) return;
+    if (_mustForget) {
+      await logout();
+      return;
+    }
+    restoring = true;
+    await _guard(() async {
+      final generation = _generation;
+      final verified = await api.resume();
+      if (_disposed || generation != _generation) return;
+      if (verified == null) {
+        restoring = false;
+        return;
+      }
+      await _activate(verified, generation);
+    });
+  }
+
+  Future<void> _activate(Board result, int generation) async {
+    if (_disposed || generation != _generation) return;
+    final restored = await api.restore(result);
+    if (_disposed || generation != _generation) return;
+    board = result;
+    restoring = false;
+    pending = restored.$2;
+    if (restored.$1) {
+      selected = pending?.job.id;
+      fault = pending != null ? Fault.retry : Fault.conflict;
+    }
+    _schedule();
+    await _alerts(false);
+  }
+
   void _schedule() {
     _poll?.cancel();
     _report?.cancel();
@@ -439,6 +462,7 @@ class Dispatch extends ChangeNotifier {
     _poll?.cancel();
     _report?.cancel();
     board = null;
+    restoring = false;
     selected = null;
     mapId = null;
     pending = null;
@@ -452,9 +476,25 @@ class Dispatch extends ChangeNotifier {
     history = false;
     change = false;
     fault = reason;
-    busy = false;
+    busy = true;
     _update();
-    await api.close();
+    final generation = _generation;
+    try {
+      await api.close();
+      _mustForget = false;
+    } catch (_) {
+      if (generation == _generation) {
+        // Stay locked until the device confirms removal of the saved session.
+        _mustForget = true;
+        restoring = true;
+        fault = Fault.unavailable;
+      }
+    } finally {
+      if (generation == _generation) {
+        busy = false;
+        _update();
+      }
+    }
   }
 
   @override
@@ -463,7 +503,7 @@ class Dispatch extends ChangeNotifier {
     _generation++;
     _poll?.cancel();
     _report?.cancel();
-    if (board != null) unawaited(api.close());
+    api.cancelRequests();
     super.dispose();
   }
 }

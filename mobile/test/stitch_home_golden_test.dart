@@ -8,6 +8,7 @@ import 'package:darmalton_pharmacy/src/core/providers.dart';
 import 'package:darmalton_pharmacy/src/core/strings.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_feed.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_screen.dart';
+import 'package:darmalton_pharmacy/src/features/home/published_content.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_offers.dart';
 import 'package:darmalton_pharmacy/src/features/home/home_sections.dart';
 import 'package:darmalton_pharmacy/src/features/home/stitch_discovery.dart';
@@ -114,6 +115,8 @@ void main() {
             homeRecentProductsProvider.overrideWith((_) async => []),
             homeOffersProvider.overrideWith((_) async => []),
             promotionalBannersProvider.overrideWith((_) => Stream.value([])),
+            featuredPacksProvider.overrideWith((_) async => {}),
+            publishedNoticesProvider.overrideWith((_) async => []),
           ],
           child: MaterialApp(
             theme: buildV2Theme(),

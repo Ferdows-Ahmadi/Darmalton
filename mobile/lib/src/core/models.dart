@@ -108,7 +108,10 @@ class PromotionalBanner {
         title: json['title'] as String? ?? '',
         titleDari: json['title_dari'] as String? ?? '',
         titlePashto: json['title_pashto'] as String? ?? '',
-        imageUrl: json['image_url'] as String? ?? '',
+        imageUrl: switch (json['mobile_image_url']) {
+          final String url when url.trim().isNotEmpty => url.trim(),
+          _ => json['image_url'] as String? ?? '',
+        },
         altText: json['alt_text'] as String? ?? '',
         altTextDari: json['alt_text_dari'] as String? ?? '',
         altTextPashto: json['alt_text_pashto'] as String? ?? '',

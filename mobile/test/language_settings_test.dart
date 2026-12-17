@@ -234,8 +234,8 @@ void main() {
       await tester.binding.handlePopRoute();
       await pumpUi(tester);
       expect(tester.takeException(), isNull);
-      await tester.binding.handlePopRoute();
-      await pumpUi(tester);
+      // System Back dismisses the sheet and returns to Home in one action.
+      expect(find.byKey(const Key('home-search')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('nav-account')));
       await pumpUi(tester);
