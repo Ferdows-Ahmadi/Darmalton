@@ -4,6 +4,7 @@ import Image from "next/image";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 import { ApiError, apiFetch } from "@/lib/api";
+import { useStaffText } from "./worklist";
 import {
   apiAssetUrl,
   catalogueConfigs,
@@ -60,6 +61,7 @@ function manufacturerToForm(item: Manufacturer): ManufacturerForm {
 }
 
 export function StaffCatalogueManager({ resource }: { resource: CatalogueResource }) {
+  const t=useStaffText();
   const config = catalogueConfigs[resource];
   const medicineMode = resource === "medicines";
   const manufacturerMode = resource === "manufacturers";
@@ -220,7 +222,13 @@ export function StaffCatalogueManager({ resource }: { resource: CatalogueResourc
   }
 
   return <main className="staff-page staff-catalogue-page">
-    <header className="staff-page-heading"><div><span>کاتالوگ</span><h1>{config.title}</h1><p>اطلاعات و رسانه‌های کاتالوگ را بدون نیاز به Django Admin مدیریت کنید.</p></div><button className="staff-primary-link" onClick={openCreate}>ایجاد {config.singular}</button></header>
+    <header className="staff-page-heading">
+      <div><span>{t("Medicines & Products","دواها و محصولات","درمل او توکي")}</span>
+        <h1>{manufacturerMode?t("Manufacturers",config.title,"جوړوونکي"):
+          medicineMode?t("Medicines","دواها","درمل"):t("Categories",config.title,"کټګورۍ")}</h1>
+      </div>
+      <button className="staff-primary-link" onClick={openCreate}>{t("Add new","ایجاد "+config.singular,"نوی زیات کړئ")}</button>
+    </header>
     {notice && <div className="staff-cms-notice" role="status">{notice}<button aria-label="بستن پیام" onClick={() => setNotice("")}>×</button></div>}
     {error && !modal && !confirm && <p className="form-error" role="alert">{error}</p>}
     <div className="staff-toolbar staff-catalogue-toolbar">

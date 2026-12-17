@@ -209,6 +209,10 @@
   font-size: 14px;
   line-height: 1.4;
 }
+.desk :is(button.product, button.inlineBtn):hover {
+  color: var(--ink);
+  background: var(--soft);
+}
 .product:hover strong {
   color: var(--btn-ink);
 }
